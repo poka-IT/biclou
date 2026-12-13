@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../core/kv_store.dart';
 import '../core/log/log.dart';
+import '../core/log/redact.dart';
 import '../core/pref_keys.dart';
 import '../platform/stores.dart';
 import '../state/environment.dart';
@@ -19,9 +20,19 @@ typedef Boot = ({AppEnvironment env, KeyValueStore prefs});
 /// From `--dart-define-from-file=keys.json` (git-ignored), docs/api.md §11.2.
 const _cartoKey = String.fromEnvironment('CARTO_KEY');
 
+/// Masks secrets in whatever packages print through [debugPrint], which
+/// reaches logcat in a release build too: flutter_map prints the error of a
+/// failed tile, its URL and CARTO key included.
+void redactConsole() {
+  final inner = debugPrint;
+  debugPrint = (message, {wrapWidth}) =>
+      inner(message == null ? null : redactString(message), wrapWidth: wrapWidth);
+}
+
 /// Hooks every error source into the log before anything else runs:
 /// framework errors, uncaught async errors, and errors of the root isolate.
 void installErrorHandlers() {
+  redactConsole();
   final previous = FlutterError.onError;
   FlutterError.onError = (details) {
     final silent = details.silent;
