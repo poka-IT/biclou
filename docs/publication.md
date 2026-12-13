@@ -67,6 +67,14 @@ BICLOU_UPLOAD_KEY_PASSWORD="$(security find-generic-password -s biclou-upload-ke
 
 `BICLOU_UPLOAD_KEY_PASSWORD` sert de mot de passe au fichier et à la clé ; `storePassword` et `keyPassword` dans `key.properties` restent possibles et passent avant la variable.
 
+**Clé créée le 2026-12-13** avec ces commandes, sur ce Mac : `~/Documents/biclou-keys/biclou-upload.jks`, alias `upload`, mot de passe dans le trousseau (service `biclou-upload-key`, compte `upload`), `android/key.properties` écrit. Empreinte SHA-256 du certificat (`CN=Biclou`) :
+
+```
+EF:A3:DE:25:B8:E0:83:50:FB:9C:63:73:9C:34:A8:55:45:62:99:47:5A:A5:FA:BA:14:55:0F:54:24:FA:07:08
+```
+
+Elle signe aussi les APK publiées dans les releases GitHub, dès la 1.0.2 : une mise à jour installée par-dessus doit porter la même clé, sinon Android la refuse et il faut désinstaller. Une APK de Google Play, signée par la clé de Google, ne pourra pas remplacer une APK de GitHub, ni l'inverse (hypothèse, à vérifier à l'inscription de l'app sur la Play Console : l'option de fournir sa propre clé de signature).
+
 Sauvegarder le fichier `.jks` et son mot de passe ailleurs que sur ce Mac. Une clé d'envoi perdue se remplace : « If compromised or lost, Google can reset it for you » (GP 9842756). Une nouvelle app est inscrite d'office à la signature par Google : « Your app will be automatically enrolled in quantum-ready, hybrid signing with Google-generated keys » (GP 9842756).
 
 ## 4. Google Play, compte personnel

@@ -1337,14 +1337,6 @@ main,
   color: var(--text-2);
 }
 
-.placeholder {
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--electric-tint);
-  color: var(--electric-text);
-  font-weight: 600;
-}
-
 .table-wrap {
   overflow-x: auto;
   margin: 0 0 var(--s-5);

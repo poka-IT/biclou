@@ -4,7 +4,6 @@
 // network or storage behaviour, change this page and its date.
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import Placeholder from '../components/Placeholder.astro';
 import { legalDates, publisher, site } from '../config';
 import { longDate } from '../lib/format';
 
@@ -98,8 +97,8 @@ const toc = [
 
     <h2 id="responsables">1. Qui est responsable de quoi</h2>
     <p>
-      Biclou est édité par <Placeholder text={publisher.name} /> (voir les <a href="/mentions-legales/"
-        >mentions légales</a
+      Biclou est édité à titre non professionnel par un particulier (voir les <a
+        href="/mentions-legales/">mentions légales</a
       >). L'éditeur ne reçoit aucune de vos données : Biclou n'a ni serveur, ni base de données, ni
       compte utilisateur.
     </p>
@@ -352,7 +351,9 @@ const toc = [
       >, avec son historique.
     </p>
     <p>
-      Pour une question sur cette politique : <Placeholder text={publisher.contact} />. Vous pouvez aussi
+      Pour une question sur cette politique : <a href={`mailto:${publisher.contact}`}
+        >{publisher.contact}</a
+      >. Vous pouvez aussi
       ouvrir une <a href={site.issues}>issue sur GitHub</a>. Les issues sont publiques : n'y mettez ni
       adresse e-mail, ni information de compte.
     </p>

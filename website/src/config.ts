@@ -61,15 +61,13 @@ export const downloads: Download[] = [
 ];
 
 /**
- * Publisher shown on the legal pages. Unknown for now: the bracketed
- * values are placeholders and must be replaced before the stores review
- * the privacy policy.
+ * The publisher, an individual publishing without a professional purpose,
+ * keeps their identity off the site as the LCEN allows: the legal notice
+ * names the host. The address forwards to the publisher's mailbox
+ * (Cloudflare Email Routing).
  */
 export const publisher = {
-  name: "[Nom de l'éditeur]",
-  address: '[Adresse]',
-  contact: '[Contact]',
-  director: "[Nom du directeur de la publication]",
+  contact: 'support@biclou-city.fr',
 };
 
 /** Date of the privacy policy and the legal notice, shown on the pages. */

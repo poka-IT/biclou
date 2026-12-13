@@ -1,7 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import Placeholder from '../components/Placeholder.astro';
 import { publisher, site } from '../config';
 import { cities } from '../data/cities';
 
@@ -96,9 +95,9 @@ const common = [
       (détails dans la <a href="/confidentialite/#journal">politique de confidentialité</a>).
     </p>
     <p>
-      Les issues GitHub sont publiques. Relisez le journal avant de le joindre, ou envoyez-le à <Placeholder
-        text={publisher.contact}
-      />.
+      Les issues GitHub sont publiques. Relisez le journal avant de le joindre, ou envoyez-le à <a
+        href={`mailto:${publisher.contact}`}>{publisher.contact}</a
+      >.
     </p>
 
     <h2 id="villes">Les services de chaque ville</h2>

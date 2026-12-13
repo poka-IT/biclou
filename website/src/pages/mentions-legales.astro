@@ -1,6 +1,5 @@
 ---
 import Base from '../layouts/Base.astro';
-import Placeholder from '../components/Placeholder.astro';
 import { legalDates, publisher, site } from '../config';
 import { longDate } from '../lib/format';
 
@@ -22,12 +21,12 @@ const updated = longDate(legalDates.legal);
   <div class="container prose">
     <h2 id="editeur">Éditeur</h2>
     <p>
-      Le site biclou-city.fr et l'application Biclou sont édités par :<br />
-      <Placeholder text={publisher.name} /><br />
-      <Placeholder text={publisher.address} /><br />
-      <Placeholder text={publisher.contact} />
+      Le site biclou-city.fr et l'application Biclou sont édités à titre non professionnel par un
+      particulier. Comme la loi pour la confiance dans l'économie numérique (LCEN) le permet à un
+      éditeur non professionnel, son identité n'est pas publiée : elle est connue de l'hébergeur
+      ci-dessous.
     </p>
-    <p>Directeur de la publication : <Placeholder text={publisher.director} />.</p>
+    <p>Contact : <a href={`mailto:${publisher.contact}`}>{publisher.contact}</a></p>
 
     <h2 id="hebergeur">Hébergeur</h2>
     <p>
