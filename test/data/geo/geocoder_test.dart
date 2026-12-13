@@ -139,6 +139,50 @@ void main() {
     });
   });
 
+  group('reverse', () {
+    const daurade = LatLng(43.6000123, 1.4400049);
+
+    setUp(() => respond = (_) => FakeResponse(200, readFixture('geo/reverse_daurade.json')));
+
+    test('asks Photon in French for the few places at the pressed point', () async {
+      await geocoder.reverse(daurade);
+      final r = adapter.last;
+      expect(r.options.uri.host, 'photon.komoot.io');
+      expect(r.path, '/reverse');
+      // About a metre: the label of a house, no finer.
+      expect(r.query['lat'], ['43.60001']);
+      expect(r.query['lon'], ['1.44']);
+      expect(r.query['lang'], ['fr']);
+      expect(r.query['limit'], ['3']);
+      expect(r.query.containsKey('q'), isFalse);
+      expect(r.header('user-agent'), 'Biclou/1.2.3');
+      expect(r.header('authorization'), isNull);
+    });
+
+    test('reads the answer as places, nearest first', () async {
+      final places = await geocoder.reverse(daurade);
+      expect(
+        [for (final p in places) '${p.kind.name} | ${p.label} | ${p.detail}'],
+        [
+          'address | 4 Quai de la Daurade | 31000 Toulouse',
+          'poi | Le Café Cerise | 4 Quai de la Daurade, Toulouse',
+          'address | 2 Rue du Tabac | 31000 Toulouse',
+        ],
+      );
+    });
+
+    test('a failure says it was the reverse lookup', () async {
+      respond = (_) => const FakeResponse(502, 'Bad gateway', contentType: 'text/plain');
+      try {
+        await geocoder.reverse(daurade);
+        fail('no failure');
+      } on AppFailure catch (f) {
+        expect(f.kind, FailureKind.serviceDown);
+        expect(f.operation, 'reverse-geocode');
+      }
+    });
+  });
+
   group('failures', () {
     Future<AppFailure> failure() async {
       try {

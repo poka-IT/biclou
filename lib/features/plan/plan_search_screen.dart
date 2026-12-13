@@ -401,9 +401,27 @@ class _Results extends ConsumerWidget {
               ],
             ),
           );
+        // The other way to a destination: a long press on the map.
+        if (state.editing == PlannerField.destination) {
+          children.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.page, Space.l, Space.page, 0),
+              child: Text(l.planPressMapHint, style: TextStyles.secondary),
+            ),
+          );
+        }
       } else if (state.editing == PlannerField.destination) {
         children.add(
-          EmptyState(icon: LucideIcons.mapPinned, title: l.planEmptyTitle, body: l.planEmptyBody),
+          EmptyState(
+            icon: LucideIcons.mapPinned,
+            title: l.planEmptyTitle,
+            body: l.planEmptyBody,
+            action: Text(
+              l.planPressMapHint,
+              style: TextStyles.secondary,
+              textAlign: TextAlign.center,
+            ),
+          ),
         );
       }
     } else {

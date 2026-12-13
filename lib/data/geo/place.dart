@@ -23,6 +23,9 @@ enum PlaceKind {
 
   /// A bike-share station of the contract.
   station,
+
+  /// A point the user pressed on the map, whatever is there.
+  point,
 }
 
 /// A place the user can go to or start from: a geocoder result, a station,

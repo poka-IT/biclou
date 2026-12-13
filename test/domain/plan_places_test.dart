@@ -60,4 +60,43 @@ void main() {
       expect(stationNear(stations, capitole, maxMetres: 100), isNull);
     });
   });
+
+  group('namePoint', () {
+    final pressed = east(capitole, 1000);
+    final point = Place(
+      label: 'Point sur la carte',
+      detail: 'près de Esquirol',
+      position: pressed,
+      kind: PlaceKind.point,
+    );
+    Place found(String label, LatLng at, {String detail = '31000 Toulouse'}) =>
+        Place(label: label, detail: detail, position: at, kind: PlaceKind.address);
+
+    test("takes the nearest answer's name, and keeps the pressed point", () {
+      final named = namePoint(point, [
+        found('6 Rue de Metz', north(pressed, 40)),
+        found('4 Rue de Metz', north(pressed, 20)),
+      ])!;
+      expect(named.label, '4 Rue de Metz');
+      expect(named.detail, '31000 Toulouse');
+      expect(named.position, pressed);
+      expect(named.kind, PlaceKind.point);
+    });
+
+    test('an answer about 100 m away, in a park or over the river, still names it', () {
+      expect(
+        namePoint(point, [found('Prairie des Filtres', north(pressed, 120))])?.label,
+        'Prairie des Filtres',
+      );
+    });
+
+    test('an answer too far would mislead: no name', () {
+      expect(namePoint(point, [found('Chemin du Turel', north(pressed, 170))]), isNull);
+      expect(pointNameRadius, lessThan(170));
+    });
+
+    test('no answer, no name', () {
+      expect(namePoint(point, const []), isNull);
+    });
+  });
 }

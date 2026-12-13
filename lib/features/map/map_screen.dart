@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,14 +12,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/error/failure.dart';
 import '../../core/geo.dart';
 import '../../core/log/log.dart';
+import '../../data/geo/place.dart';
 import '../../data/stations/station.dart';
 import '../../domain/nearby.dart';
+import '../../domain/plan_places.dart';
 import '../../domain/stations_view.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/city.dart';
 import '../../state/environment.dart';
 import '../../state/location.dart';
 import '../../state/news.dart';
+import '../../state/planner.dart';
 import '../../state/stations.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/chips.dart';
@@ -60,6 +64,10 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   /// the locate button resumes it.
   bool _follow = true;
   late final LatLng _initial;
+
+  /// The point a long press made the destination, pinned while the route
+  /// view it opened is open.
+  LatLng? _pressed;
 
   static const _sheetMin = 0.14;
   static const _sheetMid = 0.42;
@@ -155,6 +163,44 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
       );
     }
     _flyTo(s.position);
+  }
+
+  /// A long press anywhere on the map. Outside a ride, that point becomes
+  /// the destination and the route view opens at once, leaving from the
+  /// user's position, as if the point had been picked in the search. During
+  /// a ride the map is about docking: the station with a free dock nearest
+  /// to the point shows in the sheet.
+  void _pressAt(LatLng point) {
+    final stations = ref.read(stationsProvider(widget.contract)).stations;
+    if (ref.read(ridingProvider)) {
+      final dock = nearestUsable(stations, point, MapFilter.docks);
+      if (dock == null) return;
+      unawaited(HapticFeedback.mediumImpact());
+      log.i('map', 'long press while riding', {'station': dock.station.number});
+      _follow = false;
+      _select(dock.station);
+      return;
+    }
+    unawaited(HapticFeedback.mediumImpact());
+    final l = L10n.of(context);
+    final near = stationNear(stations, point);
+    final destination = Place(
+      label: near == null ? l.planMapPoint : l.planMapPointNear(near),
+      position: point,
+      kind: PlaceKind.point,
+    );
+    log.i('map', 'long press: destination');
+    setState(() => _pressed = point);
+    // The planner lives while a screen watches it: held here until the
+    // route view, built in the next frame, watches it.
+    final hold = ref.listenManual(plannerProvider, (_, _) {});
+    ref.read(plannerProvider.notifier).choosePoint(destination);
+    WidgetsBinding.instance.addPostFrameCallback((_) => hold.close());
+    unawaited(
+      context.push('/plan/route').whenComplete(() {
+        if (mounted) setState(() => _pressed = null);
+      }),
+    );
   }
 
   Future<void> _locate() async {
@@ -254,7 +300,12 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                 interactionOptions: const InteractionOptions(
                   flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                 ),
-                onTap: (_, _) => ref.read(selectedStationProvider.notifier).select(null),
+                onTap: (_, _) {
+                  ref.read(selectedStationProvider.notifier).select(null);
+                  // A pin left by a route view closed without going back.
+                  if (_pressed != null) setState(() => _pressed = null);
+                },
+                onLongPress: (_, point) => _pressAt(point),
                 onPositionChanged: (camera, hasGesture) {
                   if (hasGesture) {
                     _userMovedCamera = true;
@@ -271,6 +322,18 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                   selected: highlighted,
                   onTap: _select,
                 ),
+                if (_pressed case final point?)
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        key: const Key('map.pressed'),
+                        point: point,
+                        width: _PressedPin.size,
+                        height: _PressedPin.size,
+                        child: const _PressedPin(),
+                      ),
+                    ],
+                  ),
               ],
             ),
             // Top: planner entry, filters, service state.
@@ -653,6 +716,28 @@ class _UserDot extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// The destination a long press set, marked as the route view marks it: a
+/// flag in a round badge, centred on the point.
+class _PressedPin extends StatelessWidget {
+  const _PressedPin();
+
+  static const size = 36.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Palette.drop;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Palette.background,
+        border: Border.all(color: accent, width: 2.5),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2))],
+      ),
+      child: Center(child: Icon(LucideIcons.flag, size: 18, color: accent)),
     );
   }
 }

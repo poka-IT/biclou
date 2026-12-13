@@ -724,6 +724,14 @@ class L10nFr extends L10n {
   }
 
   @override
+  String get planMapPoint => 'Point sur la carte';
+
+  @override
+  String planMapPointNear(String station) {
+    return 'Point sur la carte · près de $station';
+  }
+
+  @override
   String get planOriginHint => 'D\'où partez-vous ?';
 
   @override
@@ -782,6 +790,9 @@ class L10nFr extends L10n {
   @override
   String get planEmptyBody =>
       'Cherchez une adresse, un lieu ou une station. Biclou choisit une station de départ avec des vélos et une station d\'arrivée avec des places.';
+
+  @override
+  String get planPressMapHint => 'Ou appuyez longuement sur la carte, à l\'endroit où vous allez.';
 
   @override
   String planDetailDistance(String detail, String distance) {

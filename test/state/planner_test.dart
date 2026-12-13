@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:biclou/core/error/failure.dart';
 import 'package:biclou/core/geo.dart';
 import 'package:biclou/core/kv_store.dart';
 import 'package:biclou/core/pref_keys.dart';
@@ -237,6 +238,102 @@ void main() {
       expect(container.read(plannerProvider).arrivalPick, 4);
       planner().choose(_theatre);
       expect(container.read(plannerProvider).arrivalPick, isNull);
+    });
+  });
+
+  group('a point pressed on the map', () {
+    final pressed = east(capitole, 1000);
+    final point = Place(
+      label: 'Point sur la carte · près de Esquirol',
+      position: pressed,
+      kind: PlaceKind.point,
+    );
+    final daurade = Place(
+      label: '4 Quai de la Daurade',
+      detail: '31000 Toulouse',
+      position: north(pressed, 25),
+      kind: PlaceKind.address,
+    );
+
+    test('becomes the destination at once, from my position, and is not remembered', () async {
+      container.listen(plannerProvider, (_, _) {});
+      planner()
+        ..edit(PlannerField.origin)
+        ..choose(_theatre)
+        ..pickDeparture(3)
+        ..choosePoint(point);
+      final s = container.read(plannerProvider);
+      expect(s.origin, isNull);
+      expect(s.destination, point);
+      expect(s.editing, PlannerField.destination);
+      expect(s.departurePick, isNull);
+      expect(geocoder.reverses, [pressed]);
+      await pumpEventQueue();
+      expect(container.read(recentPlacesProvider), isEmpty);
+    });
+
+    test('takes the name of the nearby address when the geocoder answers', () async {
+      geocoder.reversePending = Completer();
+      container.listen(plannerProvider, (_, _) {});
+      planner().choosePoint(point);
+      expect(container.read(plannerProvider).destination!.label, point.label);
+
+      geocoder.reversePending!.complete([daurade]);
+      await pumpEventQueue();
+      final named = container.read(plannerProvider).destination!;
+      expect(named.label, '4 Quai de la Daurade');
+      expect(named.detail, '31000 Toulouse');
+      expect(named.position, pressed);
+    });
+
+    test('keeps its first name when the answer is too far or fails', () async {
+      geocoder.reverseResults = [
+        Place(label: 'Chemin du Turel', position: north(pressed, 400), kind: PlaceKind.street),
+      ];
+      container.listen(plannerProvider, (_, _) {});
+      planner().choosePoint(point);
+      await pumpEventQueue();
+      expect(container.read(plannerProvider).destination, point);
+
+      geocoder.reverseFailure = AppFailure(FailureKind.offline);
+      planner().choosePoint(point);
+      await pumpEventQueue();
+      expect(container.read(plannerProvider).destination, point);
+    });
+
+    test('a late answer never replaces a destination chosen since', () async {
+      geocoder.reversePending = Completer();
+      container.listen(plannerProvider, (_, _) {});
+      planner()
+        ..choosePoint(point)
+        ..choose(_theatre);
+      geocoder.reversePending!.complete([daurade]);
+      await pumpEventQueue();
+      expect(container.read(plannerProvider).destination, _theatre);
+    });
+
+    test('is remembered once a trip to it starts, with its name', () async {
+      final here = east(capitole, -2000);
+      container = make(fixes: [UserLocation(here, accuracy: 8, at: clock.now())]);
+      geocoder.reverseResults = [daurade];
+      container.listen(tripPlanProvider(_contract), (_, _) {});
+      container.read(_viewProvider.notifier).set([
+        station(1, at: east(here, 100), mechanical: 4),
+        station(2, at: east(pressed, 50), docks: 6),
+      ]);
+      container.read(plannerProvider.notifier).choosePoint(point);
+      await pumpEventQueue();
+      final ready = container.read(tripPlanProvider(_contract)) as PlanReady;
+      expect(container.read(recentPlacesProvider), isEmpty);
+      expect(container.read(plannerProvider.notifier).start(_contract, ready), isTrue);
+      await pumpEventQueue();
+      final recent = container.read(recentPlacesProvider).single;
+      expect(recent.label, '4 Quai de la Daurade');
+      expect(recent.position, pressed);
+      expect(
+        container.read(activePlanControllerProvider)!.destinationLabel,
+        '4 Quai de la Daurade',
+      );
     });
   });
 

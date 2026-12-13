@@ -229,10 +229,14 @@ void main() {
       await pumpApp(tester, stations: bikeTrip);
       expect(find.text('RÉCENTS'), findsOneWidget);
       expect(find.text('Théâtre du Capitole'), findsOneWidget);
+      // The other way to a destination, with or without recents.
+      const pressHint = "Ou appuyez longuement sur la carte, à l'endroit où vous allez.";
+      expect(find.text(pressHint), findsOneWidget);
       await tester.tap(find.byTooltip('Retirer des récents'));
       await tester.pump();
       expect(find.text('Théâtre du Capitole'), findsNothing);
       expect(prefs.getString(PrefKeys.recentPlaces), '[]');
+      expect(find.text(pressHint), findsOneWidget);
     });
 
     testWidgets('the origin can be another place, or my position again', (tester) async {
