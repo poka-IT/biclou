@@ -1,10 +1,12 @@
 import 'package:biclou/core/error/failure.dart';
 import 'package:biclou/core/format.dart';
 import 'package:biclou/core/geo.dart';
+import 'package:biclou/core/pref_keys.dart';
 import 'package:biclou/data/account/models/common.dart';
 import 'package:biclou/data/account/models/rewards.dart';
 import 'package:biclou/data/account/models/trip.dart';
 import 'package:biclou/data/api/api_client.dart';
+import 'package:biclou/data/stations/bike.dart';
 import 'package:biclou/ui/widgets/swipe_confirm.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -249,6 +251,58 @@ void main() {
 
     await swipe(tester);
     expect(api.unlocks, isEmpty);
+  });
+
+  group('kind preferred in Préférences', () {
+    final better = bike(101, station: 1, stand: 6, rating: 95, ratingCount: 30);
+    final electric = bike(
+      102,
+      station: 1,
+      stand: 7,
+      type: BikeType.electrical,
+      battery: 80,
+      rating: 70,
+      ratingCount: 5,
+    );
+
+    Future<void> openPreferring(WidgetTester tester, String location, List<Bike> bikes) => pumpRide(
+      tester,
+      location: location,
+      api: signedIn(),
+      stations: [here],
+      bikes: bikes,
+      fixes: [UserLocation(capitole, accuracy: 10, at: clock.now())],
+      prefs: {PrefKeys.preferredBike: 'electric'},
+    );
+
+    testWidgets('opened from the station: the best bike of that kind, over a better rated one', (
+      tester,
+    ) async {
+      await openPreferring(tester, '/unlock/1', [better, electric]);
+      expect(find.text('Vélo 102'), findsOneWidget);
+      expect(find.text('Vélo 101'), findsNothing);
+    });
+
+    testWidgets('none of that kind free: the best of the other, and the screen says so', (
+      tester,
+    ) async {
+      await openPreferring(tester, '/unlock/1', [better]);
+      expect(find.text('Vélo 101'), findsOneWidget);
+      expect(
+        find.text('Aucun vélo électrique libre ici : celui-ci est mécanique.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a bike tapped in the list wins', (tester) async {
+      await openPreferring(tester, '/unlock/1?bike=101', [better, electric]);
+      expect(find.text('Vélo 101'), findsOneWidget);
+    });
+
+    testWidgets('the kind asked by the planner wins', (tester) async {
+      await openPreferring(tester, '/unlock/1?kind=mechanical', [better, electric]);
+      expect(find.text('Vélo 101'), findsOneWidget);
+    });
   });
 
   testWidgets('without a bike, the bikes of the station are the screen: one tap, then swipe', (

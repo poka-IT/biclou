@@ -68,6 +68,7 @@ Future<GoRouter> pumpRide(
   Map<int, Offer> offers = const {},
   List<Override> overrides = const [],
   List<RouteBase> extra = const [],
+  Map<String, String> prefs = const {},
 }) async {
   final city = contract ?? rideContract();
   addTearDown(() => tester.pump(const Duration(seconds: 2)));
@@ -85,7 +86,7 @@ Future<GoRouter> pumpRide(
     ProviderScope(
       overrides: [
         ...testOverrides(
-          prefs: MemoryKeyValueStore({PrefKeys.city: city.name}),
+          prefs: MemoryKeyValueStore({PrefKeys.city: city.name, ...prefs}),
           location: FakeLocationSource(fixes: fixes),
         ),
         currentContractProvider.overrideWithValue(city),

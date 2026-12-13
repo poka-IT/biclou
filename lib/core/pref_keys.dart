@@ -18,6 +18,10 @@ abstract final class PrefKeys {
   /// `false` lets the screen sleep during a ride; on by default.
   static const rideScreenOn = 'ride.screenOn';
 
+  /// `any`, `electric` or `mechanical`: the kind of bike preselected on the
+  /// unlock screen (Préférences, Vélo présélectionné); `any` by default.
+  static const preferredBike = 'unlock.preferredBike';
+
   /// A ticket purchase whose outcome is not settled yet (docs/api.md §4.4).
   static const pendingPurchase = 'pay.pendingPurchase';
 
@@ -35,5 +39,6 @@ abstract final class PrefKeys {
     recentPlaces,
     pendingPurchase,
     rideScreenOn,
+    preferredBike,
   };
 }

@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/error/failure.dart';
 import '../../core/log/log.dart';
+import '../../domain/planner.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/appearance.dart';
+import '../../state/bike_preference.dart';
 import '../../state/city.dart';
 import '../../state/environment.dart';
 import '../../state/screen_wake.dart';
@@ -19,8 +21,8 @@ import 'links.dart';
 import 'widgets.dart';
 
 /// Preferences (mockup 12, "Application" and the account actions): city,
-/// screen during a ride, theme, connected devices, diagnostics, sign out,
-/// account deletion.
+/// preselected bike, screen during a ride, theme, connected devices,
+/// diagnostics, sign out, account deletion.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -52,53 +54,42 @@ class SettingsScreen extends ConsumerWidget {
     if (context.mounted) context.go('/account');
   }
 
-  /// Système, Clair, Sombre: the choice applies at once and closes the
-  /// sheet.
+  /// Système, Clair, Sombre.
   Future<void> _chooseTheme(BuildContext context, WidgetRef ref, ThemeChoice current) {
     final l = L10n.of(context);
-    return showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(Space.page, 0, Space.page, Space.l),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l.settingsTheme, style: TextStyles.section),
-              const SizedBox(height: Space.m),
-              InfoList(
-                children: [
-                  for (final c in ThemeChoice.values)
-                    MergeSemantics(
-                      child: Semantics(
-                        selected: c == current,
-                        inMutuallyExclusiveGroup: true,
-                        child: InfoRow(
-                          key: Key('settings.theme.${c.name}'),
-                          icon: switch (c) {
-                            ThemeChoice.system => LucideIcons.smartphone,
-                            ThemeChoice.light => LucideIcons.sun,
-                            ThemeChoice.dark => LucideIcons.moon,
-                          },
-                          title: _themeLabel(l, c),
-                          subtitle: c == ThemeChoice.system ? l.settingsThemeSystemHint : null,
-                          trailing: c == current
-                              ? Icon(LucideIcons.circleCheck, size: 20, color: Palette.brick)
-                              : const SizedBox(width: 20),
-                          onTap: () {
-                            ref.read(themeSettingProvider.notifier).set(c);
-                            Navigator.pop(context);
-                          },
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    return _chooseOne(
+      context,
+      title: l.settingsTheme,
+      keyPrefix: 'settings.theme',
+      values: ThemeChoice.values,
+      current: current,
+      icon: (c) => switch (c) {
+        ThemeChoice.system => LucideIcons.smartphone,
+        ThemeChoice.light => LucideIcons.sun,
+        ThemeChoice.dark => LucideIcons.moon,
+      },
+      label: (c) => _themeLabel(l, c),
+      hint: (c) => c == ThemeChoice.system ? l.settingsThemeSystemHint : null,
+      onPick: ref.read(themeSettingProvider.notifier).set,
+    );
+  }
+
+  /// Indifférent, Mécanique, Électrique: the kind the unlock screen
+  /// preselects.
+  Future<void> _chooseBike(BuildContext context, WidgetRef ref, BikeChoice current) {
+    final l = L10n.of(context);
+    return _chooseOne(
+      context,
+      title: l.settingsBike,
+      note: l.settingsBikeFallback,
+      keyPrefix: 'settings.bike',
+      values: const [BikeChoice.any, BikeChoice.mechanical, BikeChoice.electric],
+      current: current,
+      icon: _bikeIcon,
+      iconColor: _bikeColor,
+      label: (c) => _bikeLabel(l, c),
+      hint: (c) => c == BikeChoice.any ? l.settingsBikeAnyHint : null,
+      onPick: ref.read(preferredBikeProvider.notifier).set,
     );
   }
 
@@ -140,6 +131,7 @@ class SettingsScreen extends ConsumerWidget {
     final env = ref.watch(appEnvironmentProvider);
     final screenOn = ref.watch(rideScreenOnChoiceProvider);
     final theme = ref.watch(themeSettingProvider);
+    final bike = ref.watch(preferredBikeProvider);
     return AccountPage(
       title: l.settingsTitle,
       children: [
@@ -151,6 +143,14 @@ class SettingsScreen extends ConsumerWidget {
               title: l.settingsCity,
               value: contract?.displayName,
               onTap: () => context.push('/city'),
+            ),
+            MenuRow(
+              key: const Key('settings.bike'),
+              icon: LucideIcons.bike,
+              title: l.settingsBike,
+              subtitle: l.settingsBikeHint,
+              value: _bikeLabel(l, bike),
+              onTap: () => _chooseBike(context, ref, bike),
             ),
             MergeSemantics(
               child: MenuRow(
@@ -245,3 +245,82 @@ String _themeLabel(L10n l, ThemeChoice c) => switch (c) {
   ThemeChoice.light => l.settingsThemeLight,
   ThemeChoice.dark => l.settingsThemeDark,
 };
+
+String _bikeLabel(L10n l, BikeChoice c) => switch (c) {
+  BikeChoice.any => l.settingsBikeAny,
+  BikeChoice.mechanical => l.unlockMechanical,
+  BikeChoice.electric => l.unlockElectric,
+};
+
+IconData _bikeIcon(BikeChoice c) => switch (c) {
+  BikeChoice.any => LucideIcons.star,
+  BikeChoice.mechanical => LucideIcons.bike,
+  BikeChoice.electric => LucideIcons.zap,
+};
+
+/// The colours of the bike kinds on the map and in the planner.
+Color? _bikeColor(BikeChoice c) => switch (c) {
+  BikeChoice.any => null,
+  BikeChoice.mechanical => Palette.mechanical,
+  BikeChoice.electric => Palette.electric,
+};
+
+/// A sheet of exclusive choices: the one tapped applies at once and closes
+/// the sheet. [note] explains the choice under the title.
+Future<void> _chooseOne<T extends Enum>(
+  BuildContext context, {
+  required String title,
+  String? note,
+  required String keyPrefix,
+  required List<T> values,
+  required T current,
+  required IconData Function(T) icon,
+  Color? Function(T)? iconColor,
+  required String Function(T) label,
+  required String? Function(T) hint,
+  required void Function(T) onPick,
+}) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  builder: (context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(Space.page, 0, Space.page, Space.l),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: TextStyles.section),
+          if (note != null) ...[
+            const SizedBox(height: Space.xs),
+            Text(note, style: TextStyles.secondary),
+          ],
+          const SizedBox(height: Space.m),
+          InfoList(
+            children: [
+              for (final c in values)
+                MergeSemantics(
+                  child: Semantics(
+                    selected: c == current,
+                    inMutuallyExclusiveGroup: true,
+                    child: InfoRow(
+                      key: Key('$keyPrefix.${c.name}'),
+                      icon: icon(c),
+                      iconColor: iconColor?.call(c),
+                      title: label(c),
+                      subtitle: hint(c),
+                      trailing: c == current
+                          ? Icon(LucideIcons.circleCheck, size: 20, color: Palette.brick)
+                          : const SizedBox(width: 20),
+                      onTap: () {
+                        onPick(c);
+                        Navigator.pop(context);
+                      },
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  ),
+);

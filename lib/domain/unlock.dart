@@ -163,11 +163,7 @@ UnlockAssessment assessUnlock({
 /// The bike to preselect: the best free one (by [Bike.score]) of [kind],
 /// else the best of any kind; never one in [skip] (bikes already chosen
 /// for the group) nor one without a stand.
-Bike? pickBike(
-  Iterable<Bike> bikes, {
-  BikeChoice kind = BikeChoice.any,
-  Set<int> skip = const {},
-}) {
+Bike? pickBike(Iterable<Bike> bikes, {BikeChoice kind = BikeChoice.any, Set<int> skip = const {}}) {
   final free = bikes
       .where((b) => b.isFree && b.standNumber != null && !skip.contains(b.number))
       .sorted((a, b) => b.score.compareTo(a.score));
@@ -178,6 +174,11 @@ Bike? pickBike(
   };
   return free.firstWhereOrNull(fits) ?? free.firstOrNull;
 }
+
+/// The kind [pickBike] looks for: the one asked on the way in (the
+/// planner's choice), else the one [preferred] in Préférences.
+BikeChoice preselectedKind(BikeChoice asked, {required BikeChoice preferred}) =>
+    asked == BikeChoice.any ? preferred : asked;
 
 /// After any `POST .../trips`, another release of the same account is
 /// refused (`trips.exception.release.already.requested`) for about 60 s:

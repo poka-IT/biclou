@@ -3830,6 +3830,36 @@ abstract class L10n {
   /// **'La carte des places libres reste à l\'écran jusqu\'à la borne'**
   String get settingsRideScreenOnHint;
 
+  /// No description provided for @settingsBike.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vélo présélectionné'**
+  String get settingsBike;
+
+  /// No description provided for @settingsBikeHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour libérer un vélo'**
+  String get settingsBikeHint;
+
+  /// No description provided for @settingsBikeAny.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indifférent'**
+  String get settingsBikeAny;
+
+  /// No description provided for @settingsBikeAnyHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le mieux noté de la station'**
+  String get settingsBikeAnyHint;
+
+  /// No description provided for @settingsBikeFallback.
+  ///
+  /// In fr, this message translates to:
+  /// **'S\'il n\'en reste aucun de ce type, Biclou prend le mieux noté de l\'autre.'**
+  String get settingsBikeFallback;
+
   /// No description provided for @settingsTheme.
   ///
   /// In fr, this message translates to:

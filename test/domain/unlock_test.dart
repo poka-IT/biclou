@@ -380,6 +380,20 @@ void main() {
     });
   });
 
+  group('preselectedKind', () {
+    test('a kind asked on the way in (the planner) wins over the preference', () {
+      expect(
+        preselectedKind(BikeChoice.mechanical, preferred: BikeChoice.electric),
+        BikeChoice.mechanical,
+      );
+    });
+
+    test('nothing asked: the kind preferred in Préférences', () {
+      expect(preselectedKind(BikeChoice.any, preferred: BikeChoice.electric), BikeChoice.electric);
+      expect(preselectedKind(BikeChoice.any, preferred: BikeChoice.any), BikeChoice.any);
+    });
+  });
+
   group('next unlock of the account', () {
     final sent = DateTime.utc(2026, 12, 13, 10);
 

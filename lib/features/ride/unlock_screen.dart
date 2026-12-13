@@ -20,6 +20,7 @@ import '../../domain/ride_pending.dart';
 import '../../domain/unlock.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/account.dart';
+import '../../state/bike_preference.dart';
 import '../../state/city.dart';
 import '../../state/group_ride.dart';
 import '../../state/location.dart';
@@ -45,8 +46,9 @@ import 'ride_widgets.dart';
 /// that sends the unlock once. Follows the attempt until the ride starts
 /// or the service says no bike left (docs/api.md §6.1).
 ///
-/// The best free bike of [kind] is preselected. Too far from the station,
-/// the main action becomes booking that bike (§6.2).
+/// The best free bike of [kind] is preselected, or of the kind preferred in
+/// Préférences when [kind] is any. Too far from the station, the main
+/// action becomes booking that bike (§6.2).
 ///
 /// Group rental (§6.7): [riders] bikes in a row. The user's own bike
 /// first; each next one is a friend's ([friend]), released with a ticket of
@@ -296,8 +298,9 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
             isBookingActive(booking, now)
         ? bikes.firstWhereOrNull((b) => sameUuid(b.id, booking.bikeId))
         : null;
+    final kind = preselectedKind(widget.kind, preferred: ref.watch(preferredBikeProvider));
     final bike = _bikeNumber == null
-        ? bookedHere ?? pickBike(bikes, kind: widget.kind)
+        ? bookedHere ?? pickBike(bikes, kind: kind)
         : bikes.firstWhereOrNull((b) => b.number == _bikeNumber);
     // A friend's bike takes a spare ticket, never the user's own plan.
     final ticket = friend ? ref.watch(friendTicketViewProvider(widget.contract)) : null;
@@ -327,14 +330,13 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     // No bike chosen, the chosen one gone, or the user changing it: the
     // list of the station's bikes is the screen.
     final picking = bike == null || _picking;
-    final otherKind = switch (widget.kind) {
+    final otherKind = switch (kind) {
       BikeChoice.any => false,
       BikeChoice.electric => bike != null && !bike.isElectric,
       BikeChoice.mechanical => bike != null && bike.isElectric,
     };
     final tooFar = assessment.blocks.contains(UnlockBlock.tooFar);
-    final canBook =
-        !friend && tooFar && bike != null && booking == null && cityOffersBooking(ref);
+    final canBook = !friend && tooFar && bike != null && booking == null && cityOffersBooking(ref);
 
     // A release asked from the station's list: once the booking, the trips
     // and the position are read, it leaves if the screen has nothing to
@@ -397,12 +399,21 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                 FriendTicketCard(contract: widget.contract, ticket: ticket),
                 const SizedBox(height: Space.l),
               ],
-              _Note(icon: LucideIcons.mapPin, color: Palette.take, text: station.name, strong: true),
+              _Note(
+                icon: LucideIcons.mapPin,
+                color: Palette.take,
+                text: station.name,
+                strong: true,
+              ),
               const SizedBox(height: Space.s),
               if (picking) ...[
                 Text(l.unlockChooseTitle, style: TextStyles.section),
                 if (!needsBike && bike == null)
-                  _Note(icon: LucideIcons.circleAlert, color: Palette.warning, text: l.unlockBikeGone),
+                  _Note(
+                    icon: LucideIcons.circleAlert,
+                    color: Palette.warning,
+                    text: l.unlockBikeGone,
+                  ),
                 const SizedBox(height: Space.m),
                 StationBikes(
                   contract: widget.contract,
@@ -421,11 +432,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                   bike: bike,
                   onChange: sending ? null : () => setState(() => _picking = true),
                 ),
-                if (otherKind)
-                  _Note(
-                    icon: LucideIcons.info,
-                    text: l.unlockOtherKind(widget.kind.name),
-                  ),
+                if (otherKind) _Note(icon: LucideIcons.info, text: l.unlockOtherKind(kind.name)),
               ],
               const SizedBox(height: Space.m),
               if (!friend && !picking)
@@ -552,11 +559,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     final metres = a.metres;
     if (a.warnings.contains(UnlockWarning.positionUnknown)) {
       return [
-        _Note(
-          icon: LucideIcons.mapPinOff,
-          color: Palette.warning,
-          text: l.unlockDistanceUnknown,
-        ),
+        _Note(icon: LucideIcons.mapPinOff, color: Palette.warning, text: l.unlockDistanceUnknown),
       ];
     }
     if (a.warnings.contains(UnlockWarning.positionImprecise)) {
@@ -579,21 +582,21 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
       for (final b in a.blocks)
         if (!(friend && b == UnlockBlock.noSubscription))
           switch (b) {
-          UnlockBlock.signedOut => (l.signInRequiredTitle, null),
-          UnlockBlock.noSubscription => (
-            l.unlockBlockNoSubscription,
-            TextButton(onPressed: () => context.go('/offers'), child: Text(l.unlockSeeOffers)),
-          ),
-          UnlockBlock.stationCannotRent => (l.unlockBlockStation, null),
-          UnlockBlock.bikeGone => (l.unlockBikeGone, null),
-          UnlockBlock.bikeUnavailable => (l.unlockBlockUnavailable, null),
-          UnlockBlock.bikeReserved => (l.unlockBlockReserved, null),
-          UnlockBlock.tooFar => (
-            l.unlockBlockTooFar(Fmt.distance(a.metres ?? 0), Fmt.distance(a.limit.toDouble())),
-            null,
-          ),
-          UnlockBlock.pending => (l.unlockBlockPending, null),
-        },
+            UnlockBlock.signedOut => (l.signInRequiredTitle, null),
+            UnlockBlock.noSubscription => (
+              l.unlockBlockNoSubscription,
+              TextButton(onPressed: () => context.go('/offers'), child: Text(l.unlockSeeOffers)),
+            ),
+            UnlockBlock.stationCannotRent => (l.unlockBlockStation, null),
+            UnlockBlock.bikeGone => (l.unlockBikeGone, null),
+            UnlockBlock.bikeUnavailable => (l.unlockBlockUnavailable, null),
+            UnlockBlock.bikeReserved => (l.unlockBlockReserved, null),
+            UnlockBlock.tooFar => (
+              l.unlockBlockTooFar(Fmt.distance(a.metres ?? 0), Fmt.distance(a.limit.toDouble())),
+              null,
+            ),
+            UnlockBlock.pending => (l.unlockBlockPending, null),
+          },
     ];
     // Right above the swipe they explain: one line each, no card.
     return [
@@ -779,10 +782,7 @@ class _ChosenBike extends StatelessWidget {
                   ),
                   const SizedBox(height: Space.xs),
                   Text(details, style: TextStyles.secondary, maxLines: 1),
-                  if (b.stars != null) ...[
-                    const SizedBox(height: Space.xs),
-                    RideStars(b.stars!),
-                  ],
+                  if (b.stars != null) ...[const SizedBox(height: Space.xs), RideStars(b.stars!)],
                 ],
               ),
             ),

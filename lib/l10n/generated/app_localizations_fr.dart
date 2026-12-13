@@ -2447,6 +2447,22 @@ class L10nFr extends L10n {
       'La carte des places libres reste à l\'écran jusqu\'à la borne';
 
   @override
+  String get settingsBike => 'Vélo présélectionné';
+
+  @override
+  String get settingsBikeHint => 'Pour libérer un vélo';
+
+  @override
+  String get settingsBikeAny => 'Indifférent';
+
+  @override
+  String get settingsBikeAnyHint => 'Le mieux noté de la station';
+
+  @override
+  String get settingsBikeFallback =>
+      'S\'il n\'en reste aucun de ce type, Biclou prend le mieux noté de l\'autre.';
+
+  @override
   String get settingsTheme => 'Thème';
 
   @override
