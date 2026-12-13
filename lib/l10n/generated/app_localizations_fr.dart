@@ -37,9 +37,6 @@ class L10nFr extends L10n {
   String get ok => 'OK';
 
   @override
-  String get continueLabel => 'Continuer';
-
-  @override
   String get signIn => 'Se connecter';
 
   @override
@@ -47,9 +44,6 @@ class L10nFr extends L10n {
 
   @override
   String get refresh => 'Actualiser';
-
-  @override
-  String get seeAll => 'Tout voir';
 
   @override
   String get copy => 'Copier';
@@ -379,9 +373,6 @@ class L10nFr extends L10n {
   String get healthCached => 'Dernières données connues, actualisation…';
 
   @override
-  String get healthDetails => 'Détails';
-
-  @override
   String get healthTitle => 'État du service';
 
   @override
@@ -416,17 +407,6 @@ class L10nFr extends L10n {
   @override
   String healthLastUpdate(String time) {
     return 'Dernière mise à jour : $time';
-  }
-
-  @override
-  String healthClosings(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count fermetures annoncées',
-      one: '1 fermeture annoncée',
-    );
-    return '$_temp0';
   }
 
   @override

@@ -110,9 +110,9 @@ Sauvegarder le fichier `.jks` et son mot de passe ailleurs que sur ce Mac. Une c
 | Description courte | `short_description.txt` | 80 (GP 9859152) | 74 |
 | Description complète | `full_description.txt` | 4 000 (GP 9859152) | 3 127 |
 | Notes de version | `changelogs/6.txt` | 500 (GP 9859348) | 429 |
-| Icône | `images/icon.png` | PNG 32 bits avec alpha, 512 × 512, 1 024 Ko au plus (GP 9866151) | RGBA, 216 Ko |
+| Icône | `images/icon.png` | PNG 32 bits avec alpha, 512 × 512, 1 024 Ko au plus (GP 9866151) | RGBA, 213 Ko, écrite par `tool/brand/make_icons.py` |
 | Bannière | `images/featureGraphic.png` | JPEG ou PNG 24 bits sans alpha, 1 024 × 500 (GP 9866151) | RGB |
-| Captures | `images/phoneScreenshots/` | de 2 à 8 (GP 9866151) | à fournir |
+| Captures | `images/phoneScreenshots/` | de 2 à 8 (GP 9866151) | 8 JPEG 1 080 × 2 400, écrites par `tool/screenshots/capture.sh` |
 
 Pour la première version, copier les textes à la main dans la Play Console. Ensuite, `fastlane supply` lit le même dossier (docs.fastlane.tools/actions/supply/ ; le champ `full_description` est confirmé dans le code de fastlane, `supply/lib/supply.rb`).
 

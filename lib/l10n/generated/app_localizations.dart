@@ -140,12 +140,6 @@ abstract class L10n {
   /// **'OK'**
   String get ok;
 
-  /// No description provided for @continueLabel.
-  ///
-  /// In fr, this message translates to:
-  /// **'Continuer'**
-  String get continueLabel;
-
   /// No description provided for @signIn.
   ///
   /// In fr, this message translates to:
@@ -163,12 +157,6 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'Actualiser'**
   String get refresh;
-
-  /// No description provided for @seeAll.
-  ///
-  /// In fr, this message translates to:
-  /// **'Tout voir'**
-  String get seeAll;
 
   /// No description provided for @copy.
   ///
@@ -680,12 +668,6 @@ abstract class L10n {
   /// **'Dernières données connues, actualisation…'**
   String get healthCached;
 
-  /// No description provided for @healthDetails.
-  ///
-  /// In fr, this message translates to:
-  /// **'Détails'**
-  String get healthDetails;
-
   /// No description provided for @healthTitle.
   ///
   /// In fr, this message translates to:
@@ -715,12 +697,6 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'Dernière mise à jour : {time}'**
   String healthLastUpdate(String time);
-
-  /// No description provided for @healthClosings.
-  ///
-  /// In fr, this message translates to:
-  /// **'{count, plural, =1{1 fermeture annoncée} other{{count} fermetures annoncées}}'**
-  String healthClosings(int count);
 
   /// No description provided for @mapSearchTitle.
   ///
