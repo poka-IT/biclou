@@ -746,12 +746,6 @@ abstract class L10n {
   /// **'Station la plus proche'**
   String get nearestStation;
 
-  /// No description provided for @selectedStation.
-  ///
-  /// In fr, this message translates to:
-  /// **'Station sélectionnée'**
-  String get selectedStation;
-
   /// No description provided for @mapCreditCarto.
   ///
   /// In fr, this message translates to:
@@ -763,6 +757,42 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'© Esri, HERE, Garmin, OpenStreetMap'**
   String get mapCreditEsri;
+
+  /// No description provided for @mapCreditSources.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sources de la carte'**
+  String get mapCreditSources;
+
+  /// No description provided for @mapCreditOsm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Données © les contributeurs d\'OpenStreetMap, sous licence ODbL'**
+  String get mapCreditOsm;
+
+  /// No description provided for @mapCreditCartoTiles.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fond de carte © CARTO'**
+  String get mapCreditCartoTiles;
+
+  /// No description provided for @mapBikesPeek.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucun vélo à la borne} =1{1 vélo à la borne} other{{count} vélos à la borne}}'**
+  String mapBikesPeek(int count);
+
+  /// No description provided for @mapBikesShow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir la liste'**
+  String get mapBikesShow;
+
+  /// No description provided for @mapBikesHide.
+  ///
+  /// In fr, this message translates to:
+  /// **'Replier'**
+  String get mapBikesHide;
 
   /// No description provided for @mapDockTitle.
   ///
@@ -931,12 +961,6 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'Terminal carte bancaire'**
   String get stationTerminal;
-
-  /// No description provided for @bikesTitle.
-  ///
-  /// In fr, this message translates to:
-  /// **'Vélos à la borne'**
-  String get bikesTitle;
 
   /// No description provided for @bikesEmpty.
   ///
@@ -2209,6 +2233,12 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'Réserver · {points} pts'**
   String bookingAction(int points);
+
+  /// No description provided for @bookingShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réserver'**
+  String get bookingShort;
 
   /// No description provided for @bookingConfirmTitle.
   ///

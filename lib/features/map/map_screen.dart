@@ -13,7 +13,9 @@ import '../../core/error/failure.dart';
 import '../../core/geo.dart';
 import '../../core/log/log.dart';
 import '../../data/geo/place.dart';
+import '../../data/stations/bike.dart';
 import '../../data/stations/station.dart';
+import '../../domain/map_framing.dart';
 import '../../domain/nearby.dart';
 import '../../domain/plan_places.dart';
 import '../../domain/stations_view.dart';
@@ -27,6 +29,8 @@ import '../../state/stations.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/failure_view.dart';
+import '../../ui/widgets/layout.dart';
+import '../account/links.dart';
 import '../ride/keep_screen_on.dart';
 import '../ride/ride_banner.dart';
 import '../station/station_panel.dart';
@@ -70,8 +74,31 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   LatLng? _pressed;
 
   static const _sheetMin = 0.14;
-  static const _sheetMid = 0.42;
   static const _sheetMax = 0.92;
+
+  /// The sheet at rest, until its content is measured.
+  static const _restDefault = 0.36;
+
+  /// The highest resting sheet: the map keeps more than half of the view.
+  static const _restCap = 0.45;
+
+  /// The map view's height: the screen above the tab bar.
+  double _viewHeight = 0;
+
+  /// How far down the search bar, the filters and the banners cover the map.
+  double _barsHeight = 0;
+
+  /// Height of what the sheet shows at rest: the station down to the row
+  /// that unfolds its bikes. Null until measured.
+  double? _restContent;
+
+  /// The sheet's snap sizes, the resting one in the middle. A new list only
+  /// when the resting size changes: the sheet re-snaps on a new list.
+  List<double> _snaps = const [_sheetMin, _restDefault, _sheetMax];
+
+  /// The sheet is unfolding onto the bikes: a change of its resting content
+  /// meanwhile must not pull it back to rest.
+  bool _unfolding = false;
 
   @override
   void initState() {
@@ -123,13 +150,79 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     super.dispose();
   }
 
-  /// Moves the camera smoothly, keeping [target] above the sheet.
-  void _flyTo(LatLng target, {double? zoom}) {
+  /// The resting size of the sheet: its measured content whole, within
+  /// bounds. Keeps [_snaps] in step.
+  double get _rest {
+    final content = _restContent;
+    final rest = content == null || _viewHeight <= 0
+        ? _restDefault
+        : (content / _viewHeight).clamp(_sheetMin + 0.04, _restCap);
+    if (rest != _snaps[1]) _snaps = [_sheetMin, rest, _sheetMax];
+    return rest;
+  }
+
+  /// The resting content changed height (another station, a notice, the
+  /// booking button): the sheet follows unless it is folded down or open.
+  /// Snapping leaves it nowhere else than at rest or on its way to it.
+  void _onRestContent(double height) {
+    if (!mounted || height == _restContent) return;
+    final before = _rest;
+    setState(() => _restContent = height);
+    final after = _rest;
+    final size = _sheet.isAttached ? _sheet.size : null;
+    if (size != null &&
+        !_unfolding &&
+        size > _sheetMin + 0.01 &&
+        size < _sheetMax - 0.01 &&
+        after != before) {
+      unawaited(
+        _sheet.animateTo(after, duration: const Duration(milliseconds: 200), curve: Curves.easeOut),
+      );
+    }
+  }
+
+  /// Unfolds the sheet onto the bikes, or folds it back to rest.
+  void _toggleSheet() {
+    if (!_sheet.isAttached) return;
+    final open = _sheet.size > _rest + 0.02;
+    log.i('map', open ? 'sheet folded' : 'sheet unfolded');
+    _unfolding = !open;
+    unawaited(
+      _sheet
+          .animateTo(
+            open ? _rest : _sheetMax,
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+          )
+          .whenComplete(() => _unfolding = false),
+    );
+  }
+
+  /// Moves the camera smoothly to [target], framed by [focusOffsetY]: a
+  /// little above the middle, clear of the bars and of the sheet, at
+  /// [sheetSize] or its current size. The pin draws [above] pixels above
+  /// the point and [below] under it.
+  void _flyTo(
+    LatLng target, {
+    double? zoom,
+    double? sheetSize,
+    double above = bubbleMarkerHeight,
+    double below = 0,
+  }) {
     final camera = _map.camera;
     final endZoom = zoom ?? math.max(camera.zoom, 15.5);
-    final size = MediaQuery.sizeOf(context);
-    final sheetPx = size.height * (_sheet.isAttached ? _sheet.size : _sheetMid);
-    final offset = Offset(0, -math.min(sheetPx, size.height * 0.5) / 2);
+    final view = _viewHeight > 0 ? _viewHeight : MediaQuery.sizeOf(context).height;
+    final sheet = sheetSize ?? (_sheet.isAttached ? _sheet.size : _rest);
+    final offset = Offset(
+      0,
+      focusOffsetY(
+        viewHeight: view,
+        coveredTop: _barsHeight,
+        coveredBottom: view * (1 - sheet),
+        above: above,
+        below: below,
+      ),
+    );
     _move?.dispose();
     final controller = AnimationController(
       vsync: this,
@@ -150,19 +243,22 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     unawaited(controller.forward());
   }
 
+  /// [_flyTo] the user's position: its dot is centred on the point.
+  void _flyToUser(LatLng position, {double? zoom}) =>
+      _flyTo(position, zoom: zoom, above: _UserDot.size / 2, below: _UserDot.size / 2);
+
   void _select(Station s) {
     ref.read(selectedStationProvider.notifier).select(s.number);
     log.i('map', 'station selected', {'station': s.number});
-    if (_sheet.isAttached && _sheet.size < _sheetMid) {
+    final rest = _rest;
+    final size = _sheet.isAttached ? _sheet.size : rest;
+    if (_sheet.isAttached && size < rest) {
       unawaited(
-        _sheet.animateTo(
-          _sheetMid,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        ),
+        _sheet.animateTo(rest, duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
       );
     }
-    _flyTo(s.position);
+    // Framed for the sheet as it ends up.
+    _flyTo(s.position, sheetSize: math.max(size, rest));
   }
 
   /// A long press anywhere on the map. Outside a ride, that point becomes
@@ -211,7 +307,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
         _follow = true;
         ref.read(selectedStationProvider.notifier).select(null);
       }
-      _flyTo(pos, zoom: 16);
+      _flyToUser(pos, zoom: 16);
       return;
     }
     if (loc.hasError) {
@@ -263,14 +359,14 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
         _follow = true;
         ref.read(selectedStationProvider.notifier).select(null);
         final pos = ref.read(userLocationProvider).value?.position;
-        if (pos != null) _flyTo(pos, zoom: 16);
+        if (pos != null) _flyToUser(pos, zoom: 16);
       }
     });
 
     ref.listen(userLocationProvider.select((l) => l.value?.position), (prev, next) {
       if (next == null) return;
       if (ref.read(ridingProvider) && _follow) {
-        _flyTo(next);
+        _flyToUser(next);
         return;
       }
       // First fix: centre on the user once, unless they moved the map.
@@ -287,117 +383,133 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     return KeepScreenOn(
       when: riding,
       child: Scaffold(
-        body: Stack(
-          children: [
-            FlutterMap(
-              mapController: _map,
-              options: MapOptions(
-                initialCenter: _initial,
-                initialZoom: 15,
-                minZoom: 10,
-                maxZoom: 19,
-                backgroundColor: Palette.background,
-                interactionOptions: const InteractionOptions(
-                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                ),
-                onTap: (_, _) {
-                  ref.read(selectedStationProvider.notifier).select(null);
-                  // A pin left by a route view closed without going back.
-                  if (_pressed != null) setState(() => _pressed = null);
-                },
-                onLongPress: (_, point) => _pressAt(point),
-                onPositionChanged: (camera, hasGesture) {
-                  if (hasGesture) {
-                    _userMovedCamera = true;
-                    _follow = false;
-                  }
-                },
-              ),
+        body: LayoutBuilder(
+          builder: (context, box) {
+            _viewHeight = box.maxHeight;
+            final rest = _rest;
+            return Stack(
               children: [
-                ...baseMapLayers(context, ref),
-                if (location.value case final loc?) _UserDot(location: loc),
-                StationMarkersLayer(
-                  stations: view.stations,
-                  filter: filter,
-                  selected: highlighted,
-                  onTap: _select,
+                FlutterMap(
+                  mapController: _map,
+                  options: MapOptions(
+                    initialCenter: _initial,
+                    initialZoom: 15,
+                    minZoom: 10,
+                    maxZoom: 19,
+                    backgroundColor: Palette.background,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                    ),
+                    onTap: (_, _) {
+                      ref.read(selectedStationProvider.notifier).select(null);
+                      // A pin left by a route view closed without going back.
+                      if (_pressed != null) setState(() => _pressed = null);
+                    },
+                    onLongPress: (_, point) => _pressAt(point),
+                    onPositionChanged: (camera, hasGesture) {
+                      if (hasGesture) {
+                        _userMovedCamera = true;
+                        _follow = false;
+                      }
+                    },
+                  ),
+                  children: [
+                    ...baseMapLayers(context, ref),
+                    if (location.value case final loc?) _UserDot(location: loc),
+                    StationMarkersLayer(
+                      stations: view.stations,
+                      filter: filter,
+                      selected: highlighted,
+                      onTap: _select,
+                    ),
+                    if (_pressed case final point?)
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            key: const Key('map.pressed'),
+                            point: point,
+                            width: _PressedPin.size,
+                            height: _PressedPin.size,
+                            child: const _PressedPin(),
+                          ),
+                        ],
+                      ),
+                  ],
                 ),
-                if (_pressed case final point?)
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        key: const Key('map.pressed'),
-                        point: point,
-                        width: _PressedPin.size,
-                        height: _PressedPin.size,
-                        child: const _PressedPin(),
-                      ),
-                    ],
+                // Top: planner entry, filters, service state.
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: MeasureHeight(
+                    onHeight: (h) => _barsHeight = h,
+                    child: _TopBar(contract: contract, topPadding: padding.top, riding: riding),
                   ),
+                ),
+                // Right: refresh and locate, riding above the sheet.
+                AnimatedBuilder(
+                  animation: _sheet,
+                  builder: (context, _) {
+                    final size = _sheet.isAttached ? _sheet.size : rest;
+                    return Positioned(
+                      right: Space.l,
+                      bottom: _viewHeight * math.min(size, 0.6) + Space.l,
+                      child: Column(
+                        children: [
+                          MapFab(
+                            icon: LucideIcons.rotateCw,
+                            tooltip: L10n.of(context).refresh,
+                            busy: ref.watch(mapRefreshingProvider(contract)),
+                            onTap: _refresh,
+                          ),
+                          const SizedBox(height: Space.m),
+                          MapFab(
+                            icon: location.hasError
+                                ? LucideIcons.locateOff
+                                : riding
+                                ? LucideIcons.navigation
+                                : LucideIcons.locateFixed,
+                            tooltip: riding
+                                ? L10n.of(context).mapFollow
+                                : L10n.of(context).locateMe,
+                            onTap: _locate,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                // Under the sheet, as the buttons: an open sheet covers it.
+                _Attribution(
+                  sheet: _sheet,
+                  viewHeight: _viewHeight,
+                  fallback: rest,
+                  credit: baseMapCredit(L10n.of(context), ref),
+                  carto: ref.watch(appEnvironmentProvider).cartoKey != null,
+                ),
+                DraggableScrollableSheet(
+                  controller: _sheet,
+                  initialChildSize: rest,
+                  minChildSize: _sheetMin,
+                  maxChildSize: _sheetMax,
+                  snap: true,
+                  snapSizes: _snaps,
+                  builder: (context, scroll) => _StationSheet(
+                    contract: contract,
+                    scroll: scroll,
+                    view: view,
+                    onRetry: _refresh,
+                    riding: riding,
+                    onStation: _select,
+                    sheet: _sheet,
+                    rest: rest,
+                    onRestHeight: _onRestContent,
+                    onToggle: _toggleSheet,
+                  ),
+                ),
               ],
-            ),
-            // Top: planner entry, filters, service state.
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: _TopBar(contract: contract, topPadding: padding.top, riding: riding),
-            ),
-            // Right: refresh and locate, riding above the sheet.
-            AnimatedBuilder(
-              animation: _sheet,
-              builder: (context, _) {
-                final h = MediaQuery.sizeOf(context).height;
-                final size = _sheet.isAttached ? _sheet.size : _sheetMid;
-                return Positioned(
-                  right: Space.l,
-                  bottom: h * math.min(size, 0.6) + Space.l,
-                  child: Column(
-                    children: [
-                      MapFab(
-                        icon: LucideIcons.rotateCw,
-                        tooltip: L10n.of(context).refresh,
-                        busy: ref.watch(mapRefreshingProvider(contract)),
-                        onTap: _refresh,
-                      ),
-                      const SizedBox(height: Space.m),
-                      MapFab(
-                        icon: location.hasError
-                            ? LucideIcons.locateOff
-                            : riding
-                            ? LucideIcons.navigation
-                            : LucideIcons.locateFixed,
-                        tooltip: riding ? L10n.of(context).mapFollow : L10n.of(context).locateMe,
-                        onTap: _locate,
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            // Under the sheet, as the buttons: an open sheet covers it.
-            _Attribution(
-              sheet: _sheet,
-              fallback: _sheetMid,
-              credit: baseMapCredit(L10n.of(context), ref),
-            ),
-            DraggableScrollableSheet(
-              controller: _sheet,
-              initialChildSize: _sheetMid,
-              minChildSize: _sheetMin,
-              maxChildSize: _sheetMax,
-              snap: true,
-              snapSizes: const [_sheetMin, _sheetMid, _sheetMax],
-              builder: (context, scroll) => _StationSheet(
-                contract: contract,
-                scroll: scroll,
-                view: view,
-                onRetry: _refresh,
-                riding: riding,
-                onStation: _select,
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
@@ -543,6 +655,10 @@ class _TopBar extends ConsumerWidget {
   }
 }
 
+/// The map's sheet. At rest it shows a station whole, from its name to its
+/// actions, and ends on the row that unfolds it onto the station's bikes;
+/// that part is measured ([onRestHeight]) so that the resting sheet fits
+/// it. During a ride, or without a station, it shows the panel of the case.
 class _StationSheet extends ConsumerWidget {
   const _StationSheet({
     required this.contract,
@@ -551,6 +667,10 @@ class _StationSheet extends ConsumerWidget {
     required this.onRetry,
     required this.riding,
     required this.onStation,
+    required this.sheet,
+    required this.rest,
+    required this.onRestHeight,
+    required this.onToggle,
   });
 
   final String contract;
@@ -559,6 +679,14 @@ class _StationSheet extends ConsumerWidget {
   final VoidCallback onRetry;
   final bool riding;
   final ValueChanged<Station> onStation;
+  final DraggableScrollableController sheet;
+
+  /// The sheet's resting size: above it, the sheet is open on the bikes.
+  final double rest;
+  final ValueChanged<double> onRestHeight;
+
+  /// Unfolds the sheet onto the bikes, or folds it back.
+  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -570,39 +698,50 @@ class _StationSheet extends ConsumerWidget {
     final selected = selectedNumber == null ? null : view.byNumber(selectedNumber);
     final station = selected ?? nearest?.station;
 
-    final Widget body;
+    final Widget head;
+    Widget? more;
     if (riding && selected == null && !view.isEmpty) {
-      body = RideDockingPanel(contract: contract, onStation: onStation);
+      head = RideDockingPanel(contract: contract, onStation: onStation);
     } else if (view.isEmpty) {
-      body = view.error != null
+      head = view.error != null
           ? FailureView(failure: view.error!, onRetry: onRetry, brand: brand)
           : const Padding(
               padding: EdgeInsets.all(Space.xxxl),
               child: Center(child: CircularProgressIndicator()),
             );
     } else if (station == null) {
-      body = _NoStation(location: location);
+      head = _NoStation(location: location);
     } else {
-      body = Column(
+      head = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           StationSummary(
             contract: contract,
             station: station,
-            caption: selected != null ? l.selectedStation : l.nearestStation,
+            // A tapped station needs no caption: its pin stands out.
+            caption: selected != null ? null : l.nearestStation,
           ),
-          const SizedBox(height: Space.xl),
-          SectionLabel(l.bikesTitle, padding: const EdgeInsets.only(bottom: Space.s)),
-          StationBikes(
-            contract: contract,
-            station: station,
-            onBike: (b) => context.push('/unlock/${station.number}?bike=${b.number}'),
+          const SizedBox(height: Space.s),
+          AnimatedBuilder(
+            animation: sheet,
+            builder: (context, _) => _BikesRow(
+              contract: contract,
+              station: station,
+              open: sheet.isAttached && sheet.size > rest + 0.02,
+              onTap: onToggle,
+            ),
           ),
         ],
+      );
+      more = StationBikes(
+        contract: contract,
+        station: station,
+        onBike: (b) => context.push('/unlock/${station.number}?bike=${b.number}'),
       );
     }
 
     return DecoratedBox(
+      key: const Key('map.sheet'),
       decoration: BoxDecoration(
         color: Palette.sheet,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -612,19 +751,102 @@ class _StationSheet extends ConsumerWidget {
         controller: scroll,
         padding: const EdgeInsets.fromLTRB(Space.page, 0, Space.page, Space.xxl),
         children: [
-          Center(
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: Space.m),
-              width: 40,
-              height: 5,
-              decoration: BoxDecoration(
-                color: Palette.relief,
-                borderRadius: BorderRadius.circular(3),
-              ),
+          MeasureHeight(
+            onHeight: onRestHeight,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(vertical: Space.s),
+                    width: 40,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Palette.relief,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+                head,
+              ],
             ),
           ),
-          body,
+          ?more,
         ],
+      ),
+    );
+  }
+}
+
+/// The last row of the resting sheet, and the head of the bike list once
+/// open: how many bikes the station holds, with a chevron that says the
+/// sheet unfolds onto them. A tap unfolds it, or folds it back once open.
+/// A hairline above sets it apart from the station's actions; it carries
+/// no fill, so that it never competes with "Libérer un vélo".
+class _BikesRow extends ConsumerWidget {
+  const _BikesRow({
+    required this.contract,
+    required this.station,
+    required this.open,
+    required this.onTap,
+  });
+
+  final String contract;
+  final Station station;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final bikes = ref.watch(stationBikesProvider((contract: contract, station: station.number)));
+    // The list once known (it is what unfolds), the station's figure before.
+    final count = switch (bikes.value) {
+      final list? => list.where((b) => b.status == BikeStatus.available).length,
+      null => station.bikes,
+    };
+    final label = l.mapBikesPeek(count);
+    final action = open ? l.mapBikesHide : l.mapBikesShow;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: Palette.relief)),
+      ),
+      child: Semantics(
+        button: true,
+        label: label,
+        hint: action,
+        excludeSemantics: true,
+        child: InkWell(
+          key: const Key('map.bikes'),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.touch + Space.xs),
+            child: Row(
+              children: [
+                Icon(LucideIcons.bike, size: 18, color: Palette.text2),
+                const SizedBox(width: Space.s),
+                // One line whatever the state: the resting sheet is
+                // measured on this row, it must not change height as it
+                // unfolds.
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyles.bodyStrong,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Text(action, style: TextStyles.secondary, maxLines: 1),
+                const SizedBox(width: Space.xs),
+                AnimatedRotation(
+                  turns: open ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Icon(LucideIcons.chevronUp, size: 20, color: Palette.text2),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -672,6 +894,9 @@ class _UserDot extends StatelessWidget {
 
   final UserLocation location;
 
+  /// The dot's halo, centred on the position.
+  static const size = 44.0;
+
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -693,8 +918,8 @@ class _UserDot extends StatelessWidget {
           markers: [
             Marker(
               point: location.position,
-              width: 44,
-              height: 44,
+              width: size,
+              height: size,
               child: Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -742,36 +967,113 @@ class _PressedPin extends StatelessWidget {
   }
 }
 
-/// Tile credits (required by the OpenStreetMap and CARTO licences), kept
-/// visible just above the sheet whatever its height.
+final _osmCopyright = Uri.parse('https://www.openstreetmap.org/copyright');
+final _cartoAttribution = Uri.parse('https://carto.com/attribution/');
+
+/// Tile credits, in the bottom-left corner of the map that shows: on the
+/// top edge of the sheet, whatever its height. CARTO asks for "© OpenStreetMap
+/// contributors, © CARTO" visible on the map, legible, in any corner, not
+/// hidden, faded or behind a click, with OpenStreetMap linked to its
+/// copyright page and CARTO to its attribution page (carto.com/attributions,
+/// read 2026-12-13); the OSMF guidelines ask for a credit in a corner of an
+/// interactive map, seen without any interaction, and the licence found by
+/// whoever looks for it (osmfoundation.org/wiki/Licence/Attribution_Guidelines,
+/// read 2026-12-13). A tap lists both links. An open sheet covers the map
+/// and the credit with it.
 class _Attribution extends StatelessWidget {
-  const _Attribution({required this.sheet, required this.fallback, required this.credit});
+  const _Attribution({
+    required this.sheet,
+    required this.viewHeight,
+    required this.fallback,
+    required this.credit,
+    required this.carto,
+  });
 
   final DraggableScrollableController sheet;
+  final double viewHeight;
   final double fallback;
   final String credit;
+
+  /// The tiles come from CARTO (else from Esri).
+  final bool carto;
+
+  /// Over the map, how high the touch area reaches above the credit.
+  static const _reach = 26.0;
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: sheet,
       builder: (context, child) {
-        final h = MediaQuery.sizeOf(context).height;
         final size = sheet.isAttached ? sheet.size : fallback;
-        return Positioned(left: Space.m, bottom: h * math.min(size, 0.6) + Space.xs, child: child!);
+        return Positioned(
+          left: Space.s,
+          bottom: viewHeight * math.min(size, 0.6) + 2,
+          child: child!,
+        );
       },
-      // On a veil: legible over a pin or a busy street.
-      child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Palette.background.withValues(alpha: 0.7),
-            borderRadius: BorderRadius.circular(Radii.chip),
-          ),
+      child: Semantics(
+        link: true,
+        label: credit,
+        hint: L10n.of(context).mapCreditSources,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _sources(context),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 2),
-            child: Text(
-              credit,
-              style: TextStyles.secondary.copyWith(fontSize: 10, color: Palette.muted),
+            padding: const EdgeInsets.fromLTRB(Space.xs, _reach, Space.s, 0),
+            // On a veil: legible over a pin or a busy street.
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Palette.background.withValues(alpha: 0.75),
+                borderRadius: BorderRadius.circular(Radii.chip),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 2),
+                child: Text(
+                  credit,
+                  style: TextStyles.secondary.copyWith(fontSize: 10, color: Palette.text2),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _sources(BuildContext context) {
+    log.i('map', 'map credits opened');
+    final l = L10n.of(context);
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(Space.page, 0, Space.page, Space.l),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(l.mapCreditSources, style: TextStyles.section),
+                const SizedBox(height: Space.m),
+                InfoList(
+                  children: [
+                    InfoRow(
+                      icon: LucideIcons.map,
+                      title: l.mapCreditOsm,
+                      onTap: () => openExternal(context, _osmCopyright),
+                    ),
+                    if (carto)
+                      InfoRow(
+                        icon: LucideIcons.layers,
+                        title: l.mapCreditCartoTiles,
+                        onTap: () => openExternal(context, _cartoAttribution),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),

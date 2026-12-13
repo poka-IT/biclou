@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../theme/tokens.dart';
 
 /// The three figures of a station: mechanical bikes, electric bikes, free
@@ -74,6 +75,85 @@ class AvailabilityFigures extends StatelessWidget {
         ),
         figure(docks, Palette.docks, LucideIcons.squareParking, docks > 1 ? 'places' : 'place'),
       ],
+    );
+  }
+}
+
+/// The three figures of a station on one line, for the map's sheet: each a
+/// coloured number between its icon and its word, spread over the width.
+/// A narrow screen scales the line down rather than cutting a word.
+class AvailabilityLine extends StatelessWidget {
+  const AvailabilityLine({
+    super.key,
+    required this.mechanical,
+    required this.electrical,
+    required this.docks,
+    this.dim = false,
+  });
+
+  final int mechanical;
+  final int electrical;
+  final int docks;
+
+  /// Figures may be stale (station offline): shown muted.
+  final bool dim;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    Widget figure(int value, Color color, IconData icon, String label) {
+      final tint = dim ? color.withValues(alpha: 0.55) : color;
+      return Semantics(
+        label: '$value $label',
+        excludeSemantics: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 17, color: tint),
+            const SizedBox(width: 6),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text('$value', style: TextStyles.figureSmall.copyWith(color: tint)),
+                const SizedBox(width: Space.xs),
+                Text(label, style: TextStyles.secondary),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, box) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: box.maxWidth),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              figure(
+                mechanical,
+                Palette.mechanical,
+                LucideIcons.bike,
+                l.planMechanicalCaption(mechanical),
+              ),
+              const SizedBox(width: Space.m),
+              figure(
+                electrical,
+                Palette.electric,
+                LucideIcons.zap,
+                l.planElectricCaption(electrical),
+              ),
+              const SizedBox(width: Space.m),
+              figure(docks, Palette.docks, LucideIcons.squareParking, l.planDocksCaption(docks)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

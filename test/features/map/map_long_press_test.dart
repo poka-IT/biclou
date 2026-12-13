@@ -201,7 +201,8 @@ void main() {
     await tester.longPressAt(onScreen(tester, target));
     await tester.pumpAndSettle();
     expect(ticked(), isTrue);
-    expect(find.text('Station sélectionnée'), findsOneWidget);
+    // The station replaces the docking panel in the sheet.
+    expect(find.text('Où déposer le vélo'), findsNothing);
     expect(find.textContaining(RegExp('pres du point', caseSensitive: false)), findsWidgets);
     expect(find.text('PRENDRE UN VÉLO'), findsNothing);
     expect(geocoder.reverses, isEmpty);

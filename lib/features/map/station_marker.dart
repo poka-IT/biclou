@@ -10,6 +10,10 @@ import '../../ui/theme/tokens.dart';
 /// Below this zoom, stations are drawn as dots: numbers would overlap.
 const bubbleZoom = 14.2;
 
+/// How far a count bubble reaches above its station: the selected bubble
+/// and its bonus badge, the tail's tip on the station.
+const bubbleMarkerHeight = 58.0;
+
 Color filterColor(MapFilter f) => switch (f) {
   MapFilter.bikes || MapFilter.terminal => Palette.mechanical,
   MapFilter.electric => Palette.electric,
@@ -74,7 +78,7 @@ class StationMarkersLayer extends StatelessWidget {
             key: ValueKey('b${s.number}'),
             point: s.position,
             width: 64,
-            height: 58,
+            height: bubbleMarkerHeight,
             alignment: Alignment.topCenter,
             child: StationBubble(
               station: s,

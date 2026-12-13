@@ -19,6 +19,7 @@ import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/availability.dart';
 import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/failure_view.dart';
+import '../../ui/widgets/layout.dart';
 import '../account/bookmark_toggle.dart';
 import '../ride/booking.dart';
 import 'bike_tile.dart';
@@ -37,7 +38,9 @@ class StationSummary extends ConsumerWidget {
 
   final String contract;
   final Station station;
-  final String caption;
+
+  /// Why this station shows ("Station la plus proche"), over its name.
+  final String? caption;
   final bool showActions;
   final Widget? trailing;
 
@@ -47,24 +50,66 @@ class StationSummary extends ConsumerWidget {
     final here = ref.watch(userLocationProvider.select((v) => v.value?.position));
     final metres = here == null ? null : metresBetween(here, station.position);
     final s = station;
+    final place = s.address.isEmpty
+        ? l.stationNumber(s.number)
+        : l.stationNumberAddress(s.number, s.address);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (metres != null) ...[
-              StateChip(
-                l.walkChip(Fmt.duration(walkingTime(metres)), Fmt.distance(metres)),
-                tone: ChipTone.brick,
-                icon: LucideIcons.footprints,
-              ),
-              const SizedBox(width: Space.s),
-            ],
             Expanded(
-              child: Text(
-                caption,
-                style: TextStyles.body.copyWith(color: Palette.text2),
-                overflow: TextOverflow.ellipsis,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (caption case final c?) ...[
+                    Text(c.toUpperCase(), style: TextStyles.label),
+                    const SizedBox(height: 2),
+                  ],
+                  Text(
+                    s.name,
+                    style: TextStyles.section.copyWith(fontWeight: FontWeight.w800),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  // Walk, then where: one line, the address cut first.
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        if (metres != null) ...[
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: Space.xs),
+                              child: Icon(
+                                LucideIcons.footprints,
+                                size: 14,
+                                color: Palette.brickLight,
+                              ),
+                            ),
+                          ),
+                          TextSpan(
+                            text: l.walkChip(
+                              Fmt.duration(walkingTime(metres)),
+                              Fmt.distance(metres),
+                            ),
+                            style: TextStyle(
+                              color: Palette.brickLight,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const TextSpan(text: '  ·  '),
+                        ],
+                        TextSpan(text: place),
+                      ],
+                    ),
+                    style: TextStyles.secondary,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
             ),
             if (showActions)
@@ -76,33 +121,19 @@ class StationSummary extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: Space.m),
-        Text(
-          s.name,
-          style: TextStyles.screenTitle.copyWith(fontSize: 26),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: Space.xs),
-        Text(
-          s.address.isEmpty
-              ? l.stationNumber(s.number)
-              : l.stationNumberAddress(s.number, s.address),
-          style: TextStyles.body.copyWith(color: Palette.text2),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: Space.l),
-        AvailabilityFigures(
+        AvailabilityLine(
           mechanical: s.mechanical,
           electrical: s.electrical,
           docks: s.stands,
           dim: s.state != StationState.ok,
         ),
-        const SizedBox(height: Space.m),
-        CapacityBar(mechanical: s.mechanical, electrical: s.electrical, docks: s.stands),
+        const SizedBox(height: 6),
+        CapacityBar(mechanical: s.mechanical, electrical: s.electrical, docks: s.stands, height: 5),
         ..._notices(l, s),
         if (showActions) ...[
-          const SizedBox(height: Space.l),
+          const SizedBox(height: Space.m),
+          // One row: the main action, then the secondary ones, smaller and
+          // without fill.
           Row(
             children: [
               Expanded(
@@ -111,19 +142,20 @@ class StationSummary extends ConsumerWidget {
                       ? () => context.push('/unlock/${s.number}')
                       : null,
                   icon: const Icon(LucideIcons.lockKeyholeOpen, size: 20),
-                  label: Text(l.releaseBike),
+                  label: Text(l.releaseBike, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
-              const SizedBox(width: Space.s),
-              TextButton.icon(
-                onPressed: () => openWalkingDirections(s),
-                icon: const Icon(LucideIcons.footprints, size: 20),
+              const SizedBox(width: Space.xs),
+              StackedAction(
+                icon: const Icon(LucideIcons.footprints),
                 label: Text(l.goThere),
+                onTap: () => openWalkingDirections(s),
               ),
+              // Hidden where the city has no booking, or when no bike is free.
+              if (s.canRent && s.bikes > 0)
+                BookBikeAction(contract: contract, station: s, compact: true),
             ],
           ),
-          // Hidden where the city has no booking, or when no bike is free.
-          if (s.canRent && s.bikes > 0) BookBikeAction(contract: contract, station: s),
         ],
       ],
     );
@@ -155,7 +187,7 @@ class StationSummary extends ConsumerWidget {
     ].where((n) => n.$1.isNotEmpty).toList();
     if (notices.isEmpty) return const [];
     return [
-      const SizedBox(height: Space.m),
+      const SizedBox(height: Space.s),
       Wrap(
         spacing: Space.s,
         runSpacing: Space.s,

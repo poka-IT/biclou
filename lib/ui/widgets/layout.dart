@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -83,6 +84,67 @@ class RoundIconButton extends StatelessWidget {
       ),
     );
     return tooltip == null ? button : Tooltip(message: tooltip, child: button);
+  }
+}
+
+/// A secondary action beside a main button: an icon over a short label, as
+/// tall as the main button and without fill, so that the main button keeps
+/// the eye. Muted when [onTap] is null.
+class StackedAction extends StatelessWidget {
+  const StackedAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color,
+    this.semanticsLabel,
+  });
+
+  final Widget icon;
+  final Widget label;
+  final VoidCallback? onTap;
+
+  /// Icon and label; [Palette.text] by default.
+  final Color? color;
+
+  /// Read out instead of the label, when the label is cut short.
+  final String? semanticsLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = onTap == null ? Palette.muted : color ?? Palette.text;
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: semanticsLabel,
+      excludeSemantics: semanticsLabel != null,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Radii.tile),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 64, minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconTheme.merge(
+                  data: IconThemeData(size: 22, color: tint),
+                  child: icon,
+                ),
+                const SizedBox(height: 2),
+                DefaultTextStyle.merge(
+                  style: TextStyles.secondary.copyWith(color: tint, fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  child: label,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -308,5 +370,39 @@ class Figure extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// Tells [onHeight] the height [child] takes, after the first layout and
+/// after each layout that changes it, once the frame is drawn (the listener
+/// may rebuild).
+class MeasureHeight extends SingleChildRenderObjectWidget {
+  const MeasureHeight({super.key, required this.onHeight, super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderMeasureHeight(onHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderMeasureHeight).onHeight = onHeight;
+}
+
+class _RenderMeasureHeight extends RenderProxyBox {
+  _RenderMeasureHeight(this.onHeight);
+
+  ValueChanged<double> onHeight;
+  double? _reported;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final height = size.height;
+    if (height == _reported) return;
+    _reported = height;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (attached) onHeight(height);
+    });
   }
 }

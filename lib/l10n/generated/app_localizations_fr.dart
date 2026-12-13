@@ -410,13 +410,37 @@ class L10nFr extends L10n {
   String get nearestStation => 'Station la plus proche';
 
   @override
-  String get selectedStation => 'Station sélectionnée';
-
-  @override
   String get mapCreditCarto => '© OpenStreetMap © CARTO';
 
   @override
   String get mapCreditEsri => '© Esri, HERE, Garmin, OpenStreetMap';
+
+  @override
+  String get mapCreditSources => 'Sources de la carte';
+
+  @override
+  String get mapCreditOsm => 'Données © les contributeurs d\'OpenStreetMap, sous licence ODbL';
+
+  @override
+  String get mapCreditCartoTiles => 'Fond de carte © CARTO';
+
+  @override
+  String mapBikesPeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vélos à la borne',
+      one: '1 vélo à la borne',
+      zero: 'Aucun vélo à la borne',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapBikesShow => 'Voir la liste';
+
+  @override
+  String get mapBikesHide => 'Replier';
 
   @override
   String get mapDockTitle => 'Où déposer le vélo';
@@ -515,9 +539,6 @@ class L10nFr extends L10n {
 
   @override
   String get stationTerminal => 'Terminal carte bancaire';
-
-  @override
-  String get bikesTitle => 'Vélos à la borne';
 
   @override
   String get bikesEmpty => 'Aucun vélo disponible à cette station.';
@@ -1395,6 +1416,9 @@ class L10nFr extends L10n {
   String bookingAction(int points) {
     return 'Réserver · $points pts';
   }
+
+  @override
+  String get bookingShort => 'Réserver';
 
   @override
   String bookingConfirmTitle(int bike) {

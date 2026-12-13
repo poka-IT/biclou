@@ -48,6 +48,7 @@ class BookBikeAction extends ConsumerWidget {
     required this.station,
     this.bike,
     this.prominent = false,
+    this.compact = false,
   });
 
   final String contract;
@@ -58,13 +59,34 @@ class BookBikeAction extends ConsumerWidget {
   /// filled button in the colour of taking a bike.
   final bool prominent;
 
+  /// Beside the main button of the map's sheet: an icon over "Réserver"
+  /// ([StackedAction]), in the colour of booking; the cost is read out and
+  /// shown in the confirmation.
+  final bool compact;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     if (!cityOffersBooking(ref)) return const SizedBox.shrink();
     final cost = ref.watch(rideRewardsRulesProvider(contract)).value?.bookingCost;
     if (cost == null) return const SizedBox.shrink();
+    Widget stacked(Widget icon, Widget label, VoidCallback? onTap, {String? semantics}) =>
+        StackedAction(
+          icon: icon,
+          label: label,
+          onTap: onTap,
+          color: Palette.book,
+          semanticsLabel: semantics,
+        );
     if (ref.watch(accountApiProvider) == null) {
+      if (compact) {
+        return stacked(
+          const Icon(LucideIcons.bookmarkPlus),
+          Text(l.bookingShort),
+          () => context.push('/login'),
+          semantics: l.bookingAction(cost),
+        );
+      }
       return TextButton(
         onPressed: () => context.push('/login'),
         child: Text(l.bookingAction(cost)),
@@ -76,6 +98,14 @@ class BookBikeAction extends ConsumerWidget {
     final booking = ref.watch(rideBookingProvider(true)).value;
     if (booking != null && booking.stationNumber == station.number) {
       final end = booking.endTime;
+      if (compact) {
+        return stacked(
+          const Icon(LucideIcons.clock),
+          end == null ? Text(l.bookingShort) : CountdownText(until: end),
+          () => context.push('/unlock/${station.number}'),
+          semantics: l.bookingBannerTitle,
+        );
+      }
       return TextButton.icon(
         onPressed: () => context.push('/unlock/${station.number}'),
         icon: const Icon(LucideIcons.clock, size: 20),
@@ -89,6 +119,19 @@ class BookBikeAction extends ConsumerWidget {
     }
     final flow = ref.watch(bookingControllerProvider);
     final busy = flow is BookingSending || flow is BookingVerifying;
+    if (compact) {
+      return stacked(
+        busy
+            ? SizedBox.square(
+                dimension: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.book),
+              )
+            : const Icon(LucideIcons.bookmarkPlus),
+        Text(l.bookingShort),
+        busy ? null : () => _book(context, ref, cost),
+        semantics: l.bookingAction(cost),
+      );
+    }
     if (prominent) {
       return FilledButton.icon(
         onPressed: busy ? null : () => _book(context, ref, cost),

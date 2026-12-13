@@ -62,14 +62,19 @@ void main() {
     return ProviderScope.containerOf(tester.element(find.byType(BiclouApp))).read(routerProvider);
   }
 
+  // The sheet shows the nearest station under this caption, a chosen one
+  // without it.
+  final nearest = find.text('STATION LA PLUS PROCHE');
+  final linked = find.textContaining(RegExp('au loin', caseSensitive: false));
+
   testWidgets('shows the station of the link, then forgets the link', (tester) async {
     final router = await pumpApp(tester);
-    expect(find.text('Station la plus proche'), findsOneWidget);
+    expect(nearest, findsOneWidget);
 
     router.go('/map?station=2');
     await tester.pumpAndSettle();
-    expect(find.text('Station sélectionnée'), findsOneWidget);
-    expect(find.textContaining(RegExp('au loin', caseSensitive: false)), findsWidgets);
+    expect(nearest, findsNothing);
+    expect(linked, findsWidgets);
     expect(router.routerDelegate.currentConfiguration.uri.toString(), '/map');
     await tester.pump(const Duration(seconds: 2));
   });
@@ -83,11 +88,13 @@ void main() {
         .read(selectedStationProvider.notifier)
         .select(null);
     await tester.pumpAndSettle();
-    expect(find.text('Station sélectionnée'), findsNothing);
+    expect(nearest, findsOneWidget);
+    expect(linked, findsNothing);
 
     router.go('/map?station=2');
     await tester.pumpAndSettle();
-    expect(find.text('Station sélectionnée'), findsOneWidget);
+    expect(nearest, findsNothing);
+    expect(linked, findsWidgets);
     await tester.pump(const Duration(seconds: 2));
   });
 
@@ -95,11 +102,11 @@ void main() {
     final router = await pumpApp(tester);
     router.go('/account');
     await tester.pumpAndSettle();
-    expect(find.text('Station la plus proche'), findsNothing);
+    expect(nearest, findsNothing);
 
     router.go('/map?station=2');
     await tester.pumpAndSettle();
-    expect(find.text('Station sélectionnée'), findsOneWidget);
+    expect(linked, findsWidgets);
     expect(router.routerDelegate.currentConfiguration.uri.toString(), '/map');
     await tester.pump(const Duration(seconds: 2));
   });
@@ -108,7 +115,7 @@ void main() {
     final router = await pumpApp(tester);
     router.go('/map?station=999');
     await tester.pumpAndSettle();
-    expect(find.text('Station la plus proche'), findsOneWidget);
+    expect(nearest, findsOneWidget);
     expect(router.routerDelegate.currentConfiguration.uri.toString(), '/map');
     await tester.pump(const Duration(seconds: 2));
   });
