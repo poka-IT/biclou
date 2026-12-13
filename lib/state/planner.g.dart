@@ -97,7 +97,7 @@ final class PlannerProvider extends $NotifierProvider<Planner, PlannerState> {
   }
 }
 
-String _$plannerHash() => r'84c44efa56186c0c71ae305a2133f75cfe8a4346';
+String _$plannerHash() => r'9b31b1a5458df25914bfaa7239849e2f1b2c840e';
 
 abstract class _$Planner extends $Notifier<PlannerState> {
   PlannerState build();
