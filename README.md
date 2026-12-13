@@ -105,8 +105,9 @@ Contenu du dépôt :
 | `android/`, `ios/` | projets natifs |
 | `docs/` | carte de l'API, journal et diagnostics |
 | `tool/` | sondes de l'API, génération des icônes et des polices |
-| `website/` | site [biclou-city.fr](https://biclou-city.fr) (Astro) |
 | `fastlane/` | fiches des stores (Google Play, App Store, F-Droid) |
+
+Le site [biclou-city.fr](https://biclou-city.fr) a son propre dépôt.
 
 ## Développer
 

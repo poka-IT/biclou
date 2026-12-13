@@ -20,7 +20,7 @@ Le dépôt fixe Flutter avec `.fvmrc` : toujours `fvm flutter ...` et `fvm dart 
 | Requêtes des clients officiels | `python3 -I tool/api_reference/extract_web.py --fetch https://velotoulouse.tisseo.fr/` et `extract_android.py --fetch <commit>` vers `tool/api_reference/` |
 | Description du serveur (WADL) | `fvm dart run tool/api_reference/crawl_server.dart --readme <README de cyclocity-api-doc> > tool/api_reference/server_wadl.json`, puis `python3 -I tool/api_reference/render_server.py doc > docs/api_server.md` et `... openapi > tool/api_reference/server_openapi.json` ; `render_server.py --check` dit si les deux rendus sont à jour (`docs/api.md` §4.7) |
 | Fond de carte CARTO | `fvm flutter run --dart-define-from-file=keys.json` (même option pour `build`) ; `keys.json` à la racine, ignoré par git : `{"CARTO_KEY": "…"}`. Sans lui, les cartes prennent Esri (`docs/api.md` §11.2) |
-| Captures du site et des stores | `tool/screenshots/capture.sh` avec l'émulateur lancé : `integration_test/screenshots_test.dart` sur données fictives, puis `website/src/assets/screens/` et `fastlane/metadata/android/fr-FR/images/phoneScreenshots/` |
+| Captures du site et des stores | `tool/screenshots/capture.sh` avec l'émulateur lancé : `integration_test/screenshots_test.dart` sur données fictives, puis `../biclou-website/src/assets/screens/` (dépôt du site, autre chemin par `BICLOU_WEBSITE`) et `fastlane/metadata/android/fr-FR/images/phoneScreenshots/` |
 | Icônes et écran de lancement | `python3 tool/brand/make_icons.py` puis `tool/brand/compress.sh` |
 | Polices | `tool/brand/make_fonts.sh` |
 
@@ -93,6 +93,17 @@ Règles :
 - Import `package:material_ui/material_ui.dart` ; `package:flutter/material.dart` est déprécié. `cupertino_ui` pour les classes Cupertino.
 - Tout texte visible vient de `lib/l10n/app_fr.arb`.
 - Cible tactile de 44 points minimum (`Space.touch`).
+
+## Site biclou-city.fr
+
+Le site est dans son propre dépôt, privé (`poka-IT/biclou-website`), cloné à côté de celui-ci : `../biclou-website`. Son README dit comment le construire et le mettre en ligne, et son AGENTS.md donne ses règles. Une nouvelle version de l'app ne lui demande rien : son lien de téléchargement suit la dernière release GitHub. Il change quand l'app change :
+
+- un écran montré sur le site : `tool/screenshots/capture.sh` y écrit les captures ;
+- ce que l'app envoie, garde ou journalise : sa page de confidentialité et sa date ;
+- le parcours « Supprimer mon compte » : sa page de suppression du compte ;
+- les villes (`docs/api.md` §8.1), les jetons de `lib/ui/theme/tokens.dart`, le logo ou les polices : leur copie dans le site.
+
+Puis, dans le dépôt du site : construction, commit, push et mise en ligne, comme le dit son README.
 
 ## Écriture
 

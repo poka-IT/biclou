@@ -11,7 +11,9 @@
 # notification shade instead (ride notifications, checked by eye only).
 #
 # Raw captures land in build/screenshots/. Then:
-# - website/src/assets/screens/<name>.png, compressed (pngquant, oxipng);
+# - ../biclou-website/src/assets/screens/<name>.png, compressed (pngquant,
+#   oxipng): the website's own repository, cloned next to this one, or the
+#   one BICLOU_WEBSITE names; skipped when it is not there;
 # - fastlane/metadata/android/fr-FR/images/phoneScreenshots/<n>.jpg, the
 #   store set in display order (JPEG, no alpha, as Google Play asks).
 #
@@ -24,7 +26,7 @@ DEVICE=${1:-emulator-5554}
 ADB=${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}
 APP=legal.p2p.biclou
 OUT=build/screenshots
-SITE=website/src/assets/screens
+SITE=${BICLOU_WEBSITE:-../biclou-website}/src/assets/screens
 PLAY=fastlane/metadata/android/fr-FR/images/phoneScreenshots
 SITE_SHOTS="carte carte-clair station itineraire liberer trajet fin-trajet ami ville"
 PLAY_SHOTS="carte station itineraire liberer trajet fin-trajet ami carte-clair"
@@ -103,11 +105,16 @@ for name in $SITE_SHOTS; do
   [ -f "$OUT/$name.png" ] || { echo "missing capture: $name" >&2; exit 1; }
 done
 
-for name in $SITE_SHOTS; do
-  pngquant --quality=88-100 --skip-if-larger --force --output "$SITE/$name.png" "$OUT/$name.png" \
-    || cp "$OUT/$name.png" "$SITE/$name.png"
-  oxipng --quiet -o 3 --strip safe "$SITE/$name.png"
-done
+if [ -d "$SITE" ]; then
+  for name in $SITE_SHOTS; do
+    pngquant --quality=88-100 --skip-if-larger --force --output "$SITE/$name.png" "$OUT/$name.png" \
+      || cp "$OUT/$name.png" "$SITE/$name.png"
+    oxipng --quiet -o 3 --strip safe "$SITE/$name.png"
+  done
+  echo "website: $SITE"
+else
+  echo "no website repository at $SITE: website captures skipped" >&2
+fi
 
 rm -f "$PLAY"/*.jpg "$PLAY"/*.png
 n=1
@@ -115,4 +122,4 @@ for name in $PLAY_SHOTS; do
   magick "$OUT/$name.png" -alpha off -quality 90 "$PLAY/$n.jpg"
   n=$((n + 1))
 done
-echo "done: $SITE and $PLAY"
+echo "stores: $PLAY"
