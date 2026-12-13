@@ -1,0 +1,62 @@
+{
+  "last_updated": "2026-12-13T00:45:34.242Z",
+  "ttl": 300,
+  "version": "3.0",
+  "data": {
+    "stations": [
+      {
+        "station_id": "1",
+        "name": [{"text": "00001 - POIDS DE L'HUILE", "language": "fr"}],
+        "lat": 43.60419,
+        "lon": 1.445475,
+        "address": "12 RUE DU POIDS DE L'HUILE",
+        "capacity": 19,
+        "_is_bonus": false,
+        "_has_overflow": false
+      },
+      {
+        "station_id": "2",
+        "name": [{"text": "00002 - LAFAYETTE", "language": "fr"}],
+        "lat": 43.604885,
+        "lon": 1.445306,
+        "address": "21 RUE LAFAYETTE",
+        "rental_methods": ["creditcard"],
+        "capacity": 24,
+        "_is_bonus": false,
+        "_has_overflow": false
+      },
+      {
+        "station_id": "131",
+        "name": [{"text": "RTE DE BLAGNAC - BERNIES", "language": "fr"}],
+        "lat": 43.611584,
+        "lon": 1.414669,
+        "address": "15 RUE PAUL BERNIES",
+        "rental_methods": ["creditcard"],
+        "capacity": 19,
+        "_is_bonus": false,
+        "_has_overflow": false
+      },
+      {
+        "station_id": "219",
+        "name": [{"text": "RTE DE BLAGNAC - PUCCINI", "language": "fr"}],
+        "lat": 43.614514,
+        "lon": 1.411161,
+        "address": "35 RUE GIACOMO PUCCINI",
+        "capacity": 18,
+        "_is_bonus": false,
+        "_has_overflow": false
+      },
+      {
+        "station_id": "292",
+        "name": [{"text": "ÎLE DU RAMIER - PASSERELLE POUJADE", "language": "fr"}],
+        "lat": 43.588124,
+        "lon": 1.436312,
+        "address": "All. du Professeur Camille Soula (ex Rond-point Michel Benech)",
+        "rental_methods": ["creditcard"],
+        "capacity": 13,
+        "_is_bonus": false,
+        "_has_overflow": false
+      }
+    ]
+  }
+}

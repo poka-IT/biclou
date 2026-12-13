@@ -1,0 +1,44 @@
+{
+  "content": [
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+      "accountRewardId": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "nature": "RULE_ACHIEVED",
+      "direction": "CREDIT",
+      "amount": 5,
+      "reason": "RATE_BIKE",
+      "reference": "null",
+      "createdAt": "2026-03-02T10:11:13.127166",
+      "updatedAt": "2026-03-02T10:11:13.127167",
+      "readStatus": "NOT_APPLICABLE"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+      "accountRewardId": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "nature": "CONSUMPTION",
+      "direction": "DEBIT",
+      "amount": 4,
+      "reason": "REDUCTION",
+      "reference": "44444444-4444-4444-8444-444444444441",
+      "referenceType": "TRIP",
+      "createdAt": "2026-03-02T09:40:28.150156",
+      "updatedAt": "2026-03-02T09:40:28.150157",
+      "readStatus": "NOT_APPLICABLE"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3",
+      "nature": "SOME_NEW_NATURE",
+      "direction": "CREDIT",
+      "amount": 10,
+      "reason": "START_STATION_FULL",
+      "createdAt": "2026-02-27"
+    }
+  ],
+  "totalElements": 3,
+  "totalPages": 1,
+  "size": 200,
+  "number": 0,
+  "numberOfElements": 3,
+  "first": true,
+  "last": true
+}

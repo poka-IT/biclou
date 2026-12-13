@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<!-- Trimmed from a capture of the vls-toulouse login page (2026-12-12). Session values replaced by fixed fakes. -->
+<html class="" lang="fr" dir="ltr">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+            <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <title>Se connecter à vls-default</title>
+        <link rel="icon" href="/resources/kisbs/login/vls-toulouse/img/favicon.ico" />
+        <link href="/resources/kisbs/login/vls-toulouse/css/vls-base-login.css" rel="stylesheet" />
+        <script src="/resources/kisbs/login/vls-toulouse/js/scripts-idp.js" type="text/javascript"></script>
+    <script type="module">
+        import { startSessionPolling } from "/resources/kisbs/login/vls-toulouse/js/authChecker.js";
+
+        startSessionPolling(
+            "/realms/vls-default/login-actions/restart?client_id=vls-android-toulouse&tab_id=FAKE_TAB_ID&client_data=FAKE_CLIENT_DATA&skip_logout=true"
+        );
+    </script>
+</head>
+
+<body class="vls-body-class" data-page-id="login-login">
+<div class="vls-centered-container">
+    <div id="kc-header" class="">
+      <header>
+                <h1 id="kc-page-title">
+</h1>
+      </header>
+      <div id="kc-content">
+        <div id="kc-content-wrapper">
+
+        <div id="kc-social-providers" class="">
+            <ul class="flex-container ">
+                        <li>
+                                <a id="social-toulouse-tisseo"
+                                   class="vls-form-button    vls-link-tisseo"
+                                   type="button"
+                                   href="/realms/vls-default/broker/toulouse-tisseo/login?client_id=vls-android-toulouse&amp;tab_id=FAKE_TAB_ID&amp;client_data=FAKE_CLIENT_DATA&amp;session_code=FAKE_SESSION_CODE">
+                                    <img class="vls-logo-tisseo" src="/resources/kisbs/login/vls-toulouse/img/tisseo-logo.svg" alt="Tisseo"/>
+                                    <p class=" vls-text-tisseo">Connexion / Création<br>compte Tisséo</p>
+                                </a>
+                        </li>
+            </ul>
+
+                <hr class="vls-tisseo-hr">
+
+                <a id="toggle-vls-form-login-button"
+                   class="vls-form-button    vls-link-tisseo vls-registration-button"
+                   type="button"
+                   onclick="toggleLoginForm()">
+                   <span class="vls-registration-label">
+                       Connexion compte VélôToulouse
+                           <i id="vls-form-login-icon" class="fa fa-chevron-down"></i>
+                   </span>
+                </a>
+        </div>
+            <div id="kc-form" class="vls-no-display">
+            <div id="kc-form-wrapper">
+                    <form id="kc-form-login" onsubmit="login.disabled = true; return true;" action="https://iam.cyclocity.fr/realms/vls-default/login-actions/authenticate?session_code=FAKE_SESSION_CODE&amp;execution=00000000-0000-4000-8000-000000000001&amp;client_id=vls-android-toulouse&amp;tab_id=FAKE_TAB_ID&amp;client_data=FAKE_CLIENT_DATA&kc_locale=fr" method="post">
+                            <div class="vls-form-group">
+                                <input tabindex="2" id="username"
+                                       class="vls-form-input"
+                                       name="username" value=""  type="text" autofocus autocomplete="username"
+                                       aria-invalid=""
+                                       dir="ltr"
+                                       placeholder="Votre email"
+                                />
+                            </div>
+
+    <script src="/resources/kisbs/login/vls-toulouse/js/scripts-login.js"></script>
+    <div id="vls-password-container" class="vls-form-group">
+        <div class="password-container">
+            <input type="password" id="vls-password" name="password" class="vls-form-input"
+                   placeholder="Votre code secret (6 chiffres)" readonly required tabindex="2">
+            <span id="vls-clear-password" class="vls-clear-password" style="display: none;">&times;</span>
+        </div>
+
+        <div class="vls-number-pad"></div>
+    </div>
+
+                        <div class="vls-form-group ">
+                            <div id="kc-form-options">
+                            </div>
+                        </div>
+
+                        <div id="kc-form-buttons" class="vls-form-buttons">
+                            <input type="hidden" id="id-hidden-input" name="credentialId" />
+                            <input tabindex="7"
+                                   class="vls-form-button   "
+                                   name="login" id="kc-login" type="button"
+                                   onclick="submitForm('kc-form-login')"
+                                   value="Connexion"
+                            />
+                        </div>
+
+                        <div class="">
+                                <span><a tabindex="6" href="/realms/vls-default/login-actions/reset-credentials?client_id=vls-android-toulouse&amp;tab_id=FAKE_TAB_ID&amp;client_data=FAKE_CLIENT_DATA">Code secret oublié ?</a></span>
+                        </div>
+                    </form>
+            </div>
+        </div>
+
+              <div id="kc-info" class="">
+                  <div id="kc-info-wrapper" class="">
+
+                  </div>
+              </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</body>
+</html>

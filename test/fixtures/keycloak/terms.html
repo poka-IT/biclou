@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- Synthetic: a Keycloak required action (terms to accept) that the headless flow cannot answer. -->
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Se connecter à vls-default</title>
+</head>
+<body class="vls-body-class" data-page-id="login-terms">
+    <h1 id="kc-page-title">Conditions générales</h1>
+    <div id="kc-terms-text">Veuillez accepter les nouvelles conditions générales.</div>
+    <form id="kc-terms-form" action="/realms/vls-default/login-actions/required-action?execution=TERMS_AND_CONDITIONS" method="POST">
+        <input name="accept" type="submit" value="Accepter" />
+        <input name="cancel" type="submit" value="Refuser" />
+    </form>
+</body>
+</html>

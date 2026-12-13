@@ -1,0 +1,275 @@
+import 'package:biclou/data/account/models/booking.dart';
+import 'package:biclou/data/account/models/common.dart';
+import 'package:biclou/data/account/models/rewards.dart';
+import 'package:biclou/data/account/models/trip.dart';
+import 'package:biclou/data/api/api_client.dart';
+import 'package:biclou/features/ride/booking.dart';
+import 'package:biclou/features/ride/ride_banner.dart';
+import 'package:biclou/features/ride/ride_screen.dart';
+import 'package:biclou/state/plan.dart';
+import 'package:biclou/ui/widgets/layout.dart';
+import 'package:clock/clock.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/ride_builders.dart';
+import '../../state/ride_support.dart';
+import '../../support/builders.dart';
+import 'harness.dart';
+
+void main() {
+  final start = station(1, at: capitole, mechanical: 1, docks: 4);
+  OngoingTrip riding() => OngoingTrip(
+    id: 'trip-9',
+    bikeNumber: 101,
+    startStation: 1,
+    startedAt: clock.now().subtract(const Duration(minutes: 7)),
+  );
+
+  group('ride in progress', () {
+    testWidgets('the planned arrival fills up: proposes the nearest station with docks', (
+      tester,
+    ) async {
+      final api = FakeRideApi()..ongoing = [riding()];
+      final tight = station(2, at: north(capitole, 800), docks: 1);
+      final roomy = station(3, at: north(capitole, 900), docks: 8);
+      await pumpRide(tester, location: '/ride', api: api, stations: [start, tight, roomy]);
+      final container = ProviderScope.containerOf(tester.element(find.byType(RideScreen)));
+      container
+          .read(activePlanControllerProvider.notifier)
+          .start(
+            ActivePlan(
+              contract: 'toulouse',
+              destination: north(capitole, 820),
+              destinationLabel: 'Jardin',
+              arrivalStation: 2,
+            ),
+          );
+      await tester.pump();
+
+      expect(find.text('En route vers Station 2'), findsOneWidget);
+      expect(find.text('Station 2 se remplit'), findsOneWidget);
+      await tester.tap(find.text('Aller à Station 3'));
+      await tester.pump();
+      expect(find.text('En route vers Station 3'), findsOneWidget);
+      expect(container.read(activePlanControllerProvider)?.arrivalStation, 3);
+    });
+
+    testWidgets("friends' bikes show, and one more opens a friend's rental at the station", (
+      tester,
+    ) async {
+      final api = FakeRideApi()
+        ..subscriptionList = [sub('s1', PlanType.lt, end: DateTime.utc(2099))]
+        ..ongoing = [
+          riding(),
+          OngoingTrip(
+            id: 'trip-10',
+            bikeNumber: 202,
+            startStation: 1,
+            startedAt: clock.now().subtract(const Duration(minutes: 6)),
+          ),
+        ];
+      await pumpRide(
+        tester,
+        location: '/ride',
+        api: api,
+        stations: [start],
+        bikes: [bike(303, station: 1, stand: 2)],
+      );
+      expect(find.textContaining('202'), findsOneWidget);
+
+      await tester.tap(find.text('Louer un vélo pour un ami'));
+      await tester.pumpAndSettle();
+      expect(find.text('Vélo de votre ami'), findsOneWidget);
+    });
+
+    testWidgets('the trip leaves trips/ongoing: opens the end of ride', (tester) async {
+      final api = FakeRideApi()..ongoing = [riding()];
+      await pumpRide(tester, location: '/ride', api: api, stations: [start]);
+      expect(find.text('Trajet en cours'), findsOneWidget);
+
+      api.ongoing = const [];
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Vélo bien raccroché'), findsWidgets);
+      expect(find.text("Trajet terminé. Son détail arrive dans l'historique."), findsOneWidget);
+    });
+  });
+
+  group('end of ride', () {
+    Trip ended() => Trip(
+      id: 'trip-1',
+      status: TripStatus.finished,
+      bikeNumber: 20254,
+      isRated: false,
+      endedAt: clock.now().subtract(const Duration(minutes: 2)),
+      durationMinutes: 12,
+      endStationName: 'Capitole',
+      endStand: 4,
+    );
+
+    testWidgets('je recommande: sends one rating and thanks', (tester) async {
+      final api = FakeRideApi()
+        ..finished = [ended()]
+        ..rateAnswer = const WriteOk(
+          TripRating(bikeNumber: 20254, recommended: true, contract: 'toulouse'),
+        );
+      const rules = RewardsConfiguration([
+        RewardRule(name: RewardRuleName.rateBike, rawName: 'RATE_BIKE', enabled: true, reward: 5),
+      ]);
+      await pumpRide(tester, location: '/ride/end/trip-1', api: api, rules: rules);
+
+      expect(find.text('12 min'), findsOneWidget);
+      expect(find.textContaining('Comment était le vélo'), findsOneWidget);
+      await tester.tap(find.text('Je le recommande'));
+      await tester.pump();
+      await tester.tap(find.text("Envoyer l'avis · +5 pts"));
+      await tester.pump();
+      await tester.pump();
+
+      expect(api.ratings, hasLength(1));
+      expect(api.ratings.single.$2.recommended, isTrue);
+      expect(find.text('Merci, votre avis est enregistré.'), findsOneWidget);
+    });
+  });
+
+  group('banner', () {
+    final bannerRoute = GoRoute(
+      path: '/banner',
+      builder: (_, _) => const Scaffold(body: RideBanner(contract: 'toulouse')),
+    );
+
+    testWidgets('a ride in progress shows on the map and opens the ride', (tester) async {
+      final api = FakeRideApi()..ongoing = [riding()];
+      await pumpRide(
+        tester,
+        location: '/banner',
+        api: api,
+        stations: [start],
+        extra: [bannerRoute],
+      );
+      expect(find.text('Trajet en cours'), findsOneWidget);
+      expect(find.text('Vélo 101'), findsOneWidget);
+
+      await tester.tap(find.text('Trajet en cours'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(RideScreen), findsOneWidget);
+    });
+
+    testWidgets('signed out: nothing', (tester) async {
+      await pumpRide(tester, location: '/banner', extra: [bannerRoute]);
+      expect(find.byType(TintedBanner), findsNothing);
+    });
+  });
+
+  group('booking', () {
+    final stationRoute = GoRoute(
+      path: '/book',
+      builder: (_, _) => Scaffold(
+        body: BookBikeAction(contract: 'toulouse', station: start),
+      ),
+    );
+    const rules = RewardsConfiguration([
+      RewardRule(
+        name: RewardRuleName.bikeBooking,
+        rawName: 'BIKE_BOOKING',
+        enabled: true,
+        reward: 10,
+      ),
+    ]);
+
+    testWidgets('hidden in a city without bookings', (tester) async {
+      final api = FakeRideApi()
+        ..subscriptionList = [sub('s1', PlanType.lt, end: DateTime.utc(2099))];
+      await pumpRide(tester, location: '/book', api: api, rules: rules, extra: [stationRoute]);
+      expect(find.textContaining('Réserver'), findsNothing);
+    });
+
+    testWidgets('confirms, then sends one booking', (tester) async {
+      final api = FakeRideApi()
+        ..subscriptionList = [sub('s1', PlanType.lt, end: DateTime.utc(2099))]
+        ..bookAnswer = WriteOk(
+          Booking(
+            id: 'b1',
+            stationNumber: 1,
+            standNumber: 6,
+            bikeId: 'bike-uuid',
+            endTime: clock.now().add(const Duration(minutes: 15)),
+          ),
+        );
+      await pumpRide(
+        tester,
+        location: '/book',
+        api: api,
+        contract: rideContract(features: {'bike.booking.duration': '900'}),
+        stations: [start],
+        bikes: [bike(101, station: 1, stand: 6)],
+        rules: rules,
+        extra: [stationRoute],
+      );
+
+      await tester.tap(find.text('Réserver · 10 pts'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Réserver le vélo 101 ?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Réserver'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(api.bookingsSent, hasLength(1));
+      expect(api.bookingsSent.single.bikeId, 'bike-uuid');
+      expect(api.bookingsSent.single.standNumber, 6);
+      expect(find.textContaining('Vélo 101 réservé'), findsOneWidget);
+    });
+
+    testWidgets('slow reads of the plans and points: still asks, nothing fails', (tester) async {
+      final api = FakeRideApi()
+        ..subscriptionList = [sub('s1', PlanType.lt, end: DateTime.utc(2099))]
+        ..latency = const Duration(milliseconds: 500);
+      await pumpRide(
+        tester,
+        location: '/book',
+        api: api,
+        contract: rideContract(features: {'bike.booking.duration': '900'}),
+        stations: [start],
+        bikes: [bike(101, station: 1, stand: 6)],
+        rules: rules,
+        extra: [stationRoute],
+      );
+
+      await tester.tap(find.text('Réserver · 10 pts'));
+      // A frame before the answers, as on a device (one every 16 ms).
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Réserver le vélo 101 ?'), findsOneWidget);
+    });
+
+    testWidgets('fewer points than the price: says so and sends nothing', (tester) async {
+      final api = FakeRideApi()
+        ..subscriptionList = [sub('s1', PlanType.lt, end: DateTime.utc(2099))]
+        ..points = const RewardsBalance(balance: 3);
+      await pumpRide(
+        tester,
+        location: '/book',
+        api: api,
+        contract: rideContract(features: {'bike.booking.duration': '900'}),
+        stations: [start],
+        bikes: [bike(101, station: 1, stand: 6)],
+        rules: rules,
+        extra: [stationRoute],
+      );
+
+      await tester.tap(find.text('Réserver · 10 pts'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Il faut 10 points pour réserver, vous en avez 3.'), findsOneWidget);
+      expect(find.text('Réserver le vélo 101 ?'), findsNothing);
+      expect(api.bookingsSent, isEmpty);
+    });
+  });
+}

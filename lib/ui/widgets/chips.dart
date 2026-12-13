@@ -1,0 +1,222 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/tokens.dart';
+
+enum ChipTone { success, warning, danger, neutral, brick, info }
+
+/// Small state pill of the design system (Payé, À régler, Batterie faible,
+/// Inclus, Conseillé).
+class StateChip extends StatelessWidget {
+  const StateChip(this.label, {super.key, this.tone = ChipTone.neutral, this.icon});
+
+  final String label;
+  final ChipTone tone;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fg, bg) = switch (tone) {
+      ChipTone.success => (Palette.success, const Color(0xFF15281E)),
+      ChipTone.warning => (Palette.electric, const Color(0xFF2A2413)),
+      ChipTone.danger => (Palette.danger, const Color(0xFF2E1718)),
+      ChipTone.neutral => (Palette.text2, Palette.relief),
+      ChipTone.brick => (Palette.brickLight, const Color(0xFF2E1912)),
+      ChipTone.info => (Palette.docks, const Color(0xFF14223A)),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(Radii.chip)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 4)],
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: Fonts.body,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: fg,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A selectable filter pill (Vélos, Électriques, Places, Terminal CB).
+class FilterPill extends StatelessWidget {
+  const FilterPill({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.iconColor,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color iconColor;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? Palette.text : Palette.card.withValues(alpha: 0.92),
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 18, color: selected ? Palette.background : iconColor),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: Fonts.body,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? Palette.background : Palette.text,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rounded card of the design system.
+class AppCard extends StatelessWidget {
+  const AppCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(Space.l),
+    this.onTap,
+    this.color,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color ?? Palette.card,
+      borderRadius: BorderRadius.circular(Radii.card),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+}
+
+/// Upper-case section label (ÉTIQUETTE).
+class SectionLabel extends StatelessWidget {
+  const SectionLabel(
+    this.text, {
+    super.key,
+    this.padding = const EdgeInsets.fromLTRB(Space.page, Space.xl, Space.page, Space.s),
+  });
+
+  final String text;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: padding,
+    child: Text(text.toUpperCase(), style: TextStyles.label),
+  );
+}
+
+/// Round icon button floating over the map.
+class MapFab extends StatelessWidget {
+  const MapFab({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    required this.tooltip,
+    this.busy = false,
+    this.badge,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final String tooltip;
+  final bool busy;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Material(
+            color: Palette.card.withValues(alpha: 0.95),
+            shape: const CircleBorder(),
+            elevation: 2,
+            shadowColor: Colors.black54,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                width: 52,
+                height: 52,
+                child: Center(
+                  child: busy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(icon, size: 22, color: Palette.text),
+                ),
+              ),
+            ),
+          ),
+          if (badge != null)
+            Positioned(
+              right: -4,
+              top: -6,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: Palette.brick,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  badge!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Palette.ink,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

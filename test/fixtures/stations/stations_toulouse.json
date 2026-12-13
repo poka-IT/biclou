@@ -1,0 +1,146 @@
+[
+  {
+    "id": "4bd3427b-0119-4aba-a088-8843db5eca7c", "contractName": "toulouse", "number": 1,
+    "open": true, "connected": true, "connectionState": "CONNECTED", "maintenance": false, "active": true,
+    "furnitureId": {"country": 0, "agency": 17, "district": 0},
+    "name": "00001 - POIDS DE L'HUILE",
+    "capacity": {"main": 19, "overflow": 0},
+    "bonus": false,
+    "address": "12 RUE DU POIDS DE L'HUILE",
+    "location": {"latitude": 43.60419, "longitude": 1.445475},
+    "hasShape": false, "overflow": false,
+    "availabilities": {
+      "main": {"stands": 15, "bikes": {"mechanical": 0, "electrical": 4, "electricalInternalBattery": 4, "electricalRemovableBattery": 0}},
+      "overflow": {"stands": 0, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}}
+    },
+    "lastComm": "2026-12-12T02:26:30", "paymentTerminal": false,
+    "createdAt": "2024-03-06T22:53:46.765301", "updatedAt": "2026-12-12T08:25:52.548173",
+    "metricsEnabled": true, "operatorId": "Bytel.fr", "lastCheck": "2026-12-12T07:43:33"
+  },
+  {
+    "id": "251f854e-812e-4b4b-97fe-a1e2ebcebc8d", "contractName": "toulouse", "number": 9008,
+    "open": true, "connected": true, "connectionState": "CONNECTED", "maintenance": false, "active": true,
+    "furnitureId": {"country": 0, "agency": 17, "district": 0},
+    "name": "9008 - INGRES - BRASSENS",
+    "capacity": {"main": 16, "overflow": 0},
+    "bonus": false,
+    "address": "Rond point, carrefour allée Georges \r\nBrassens/Boulevard Jean Auguste Ingres \r\nColomiers",
+    "location": {"latitude": 43.597386, "longitude": 1.349843},
+    "hasShape": false, "overflow": false,
+    "availabilities": {
+      "main": {"stands": 5, "bikes": {"mechanical": 4, "electrical": 5, "electricalInternalBattery": 5, "electricalRemovableBattery": 0}},
+      "overflow": {"stands": 0, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}}
+    },
+    "lastComm": "2026-12-12T02:21:59", "paymentTerminal": false,
+    "createdAt": "2026-05-20T13:58:26.112665", "updatedAt": "2026-12-12T08:07:37.813882",
+    "metricsEnabled": false, "operatorId": "Bytel.fr", "lastCheck": "2026-12-12T02:47:32"
+  },
+  {
+    "id": "f571deed-8744-4b64-a957-21252a472492", "contractName": "toulouse", "number": 141,
+    "open": false, "connected": false, "maintenance": false, "active": false,
+    "furnitureId": {"country": 0, "agency": 17, "district": 0},
+    "name": "00141 - FONTAINE LESTANG METRO",
+    "capacity": {"main": 18, "overflow": 0},
+    "bonus": false,
+    "address": "237 RUE HENRI DESBALS",
+    "location": {"latitude": 43.587389, "longitude": 1.417918},
+    "hasShape": false, "overflow": false,
+    "availabilities": {
+      "main": {"stands": 0, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}},
+      "overflow": {"stands": 0, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}}
+    },
+    "lastComm": "2026-10-16T01:23:33", "paymentTerminal": false,
+    "createdAt": "2024-06-03T17:13:07.992367", "updatedAt": "2026-12-12T04:00:36.3033",
+    "metricsEnabled": true, "operatorId": "SFR.fr", "lastCheck": "2026-10-16T07:32:52"
+  },
+  {
+    "id": "e83248cd-4279-46e5-9420-21253222f05e", "contractName": "toulouse", "number": 303,
+    "open": false, "connected": false, "connectionState": "DISCONNECTED", "maintenance": false, "active": false,
+    "furnitureId": {"country": 0, "agency": 17, "district": 0},
+    "name": "00303 - GUIMÉRA - BADIOU",
+    "capacity": {"main": 13, "overflow": 0},
+    "bonus": false,
+    "address": "Rue Jean Guiméra, face bâtiment Tempo F",
+    "location": {"latitude": 43.599824, "longitude": 1.410104},
+    "hasShape": false, "overflow": false,
+    "availabilities": {
+      "main": {"stands": 0, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}},
+      "overflow": {"stands": 0, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}}
+    },
+    "lastComm": "0001-01-01T00:00:00", "paymentTerminal": false,
+    "createdAt": "2024-08-05T14:40:49.114881", "updatedAt": "2026-12-08T23:06:05.187609",
+    "metricsEnabled": true
+  },
+  {
+    "id": "acb1d62e-b8a5-44f3-a1bc-cd2a1e753ee7", "contractName": "toulouse", "number": 409,
+    "open": true, "connected": false, "connectionState": "CONNECTED", "maintenance": false, "active": true,
+    "furnitureId": {"country": 0, "agency": 17, "district": 0},
+    "name": "00409 - REVEL - ALIÉ-DARAM",
+    "capacity": {"main": 16, "overflow": 0},
+    "bonus": false,
+    "address": "Carrefour rue Simone ALIE-DARAM - Route de Revel \r\n",
+    "location": {"latitude": 43.56876, "longitude": 1.50353},
+    "hasShape": false, "overflow": false,
+    "availabilities": {
+      "main": {"stands": 13, "bikes": {"mechanical": 1, "electrical": 1, "electricalInternalBattery": 1, "electricalRemovableBattery": 0}},
+      "overflow": {"stands": 0, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}}
+    },
+    "lastComm": "2026-12-11T02:21:31", "paymentTerminal": false,
+    "createdAt": "2025-08-19T13:13:58.978949", "updatedAt": "2026-12-12T07:34:18.342834",
+    "metricsEnabled": true, "operatorId": "Bytel.fr", "lastCheck": "2026-12-11T15:15:44"
+  },
+  {
+    "id": "68e56c80-27a0-4687-a697-afab8f426804", "contractName": "toulouse", "number": 1031,
+    "open": true, "connected": false, "connectionState": "DISCONNECTED", "maintenance": false, "active": true,
+    "furnitureId": {"country": 0, "agency": 17, "district": 0},
+    "name": "1031 - BORNE CGB ATELIER",
+    "capacity": {"main": 12, "overflow": 0},
+    "bonus": false,
+    "address": "16 rue Brouardel",
+    "location": {"latitude": 43.6159088, "longitude": 1.0001755},
+    "hasShape": false, "overflow": false,
+    "availabilities": {
+      "main": {"stands": 10, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}},
+      "overflow": {"stands": 0, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}}
+    },
+    "lastComm": "2026-12-11T05:00:05", "paymentTerminal": false,
+    "createdAt": "2024-06-14T07:06:56.125432", "updatedAt": "2026-12-12T04:00:35.886467",
+    "metricsEnabled": true, "operatorId": "Bytel.fr", "lastCheck": "2026-12-11T14:22:07"
+  },
+  {
+    "id": "534d51ac-12cf-477e-a25f-533e217932ec", "contractName": "toulouse", "number": 1033,
+    "open": true, "connected": false, "connectionState": "DISCONNECTED", "maintenance": false, "active": true,
+    "furnitureId": {"country": 0, "agency": 17, "district": 0},
+    "name": "TEST BEE",
+    "capacity": {"main": 5, "overflow": 0},
+    "bonus": false,
+    "address": "",
+    "location": {"latitude": 48.79997372, "longitude": 1.94620214},
+    "hasShape": false, "overflow": false,
+    "availabilities": {
+      "main": {"stands": 0, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}},
+      "overflow": {"stands": 0, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}}
+    },
+    "lastComm": "2026-02-16T02:39:45", "paymentTerminal": false,
+    "createdAt": "2026-02-10T14:59:28.456668", "updatedAt": "2026-11-11T17:22:42.953356",
+    "metricsEnabled": false
+  },
+  {
+    "id": "6c188d78-8bf7-4ad7-9d95-7c43ca242c59", "contractName": "toulouse", "number": 1000,
+    "open": true, "connected": false, "connectionState": "DISCONNECTED", "maintenance": false, "active": false,
+    "furnitureId": {"country": 0, "agency": 17, "district": 0},
+    "name": "01000 - BORNE TEST TOULOUSE",
+    "capacity": {"main": 0, "overflow": 0},
+    "bonus": false,
+    "address": "",
+    "location": {"latitude": 0.0, "longitude": 0.0},
+    "hasShape": false, "overflow": false,
+    "availabilities": {
+      "main": {"stands": 0, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}},
+      "overflow": {"stands": 0, "bikes": {"mechanical": 0, "electrical": 0, "electricalInternalBattery": 0, "electricalRemovableBattery": 0}}
+    },
+    "paymentTerminal": false,
+    "createdAt": "2025-06-07T20:59:14.222597", "updatedAt": "2026-11-08T20:30:57.214195",
+    "metricsEnabled": true
+  }
+]

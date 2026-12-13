@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Actualités</title>
+    <link>https://example.org/</link>
+    <description>Fil d'actualités de test</description>
+    <item>
+      <guid>news-1</guid>
+      <title>Nouvelles stations</title>
+      <description><![CDATA[<p>Trois nouvelles stations <strong>ouvrent</strong>.</p>]]></description>
+      <link>https://example.org/actus/nouvelles-stations</link>
+      <pubDate>Tue, 10 Mar 2026 09:30:00 +0100</pubDate>
+      <enclosure url="https://example.org/img/stations.jpg" type="image/jpeg" length="1234"/>
+    </item>
+    <item>
+      <title>Maintenance du service</title>
+      <link>https://example.org/actus/maintenance</link>
+      <pubDate>Wed, 4 Feb 2026 22:00:00 GMT</pubDate>
+      <media:content url="https://example.org/img/maintenance.png" type="image/png"/>
+    </item>
+    <item>
+      <description>An item with neither title nor link</description>
+    </item>
+    <item>
+      <guid>news-4</guid>
+      <title>Date sans fuseau</title>
+      <pubDate>Sun, 01 Feb 2026 08:00:00</pubDate>
+    </item>
+  </channel>
+</rss>

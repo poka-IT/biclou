@@ -1,0 +1,40 @@
+{
+  "content": [
+    {
+      "id": 1101,
+      "type": "CLOSING",
+      "nature": "WORKS",
+      "startDate": "2026-03-01T06:00:00",
+      "endDate": "2026-03-15T18:00:00",
+      "highPriority": true,
+      "stations": [
+        { "code": "2002", "label": "2002 - STATION EXEMPLE A" },
+        { "code": "45", "label": "45 - STATION EXEMPLE C" }
+      ],
+      "content": {
+        "language": "fr",
+        "title": "Travaux de voirie",
+        "description": "La station est fermée pendant les travaux."
+      }
+    },
+    {
+      "id": 1102,
+      "type": "CLOSING",
+      "nature": "A_NEW_NATURE",
+      "startDate": "2026-02-01T00:00:00",
+      "stations": [{ "code": "STATION-X" }],
+      "content": [
+        { "language": "en", "title": "Closed" },
+        { "language": "fr", "title": "Fermée" }
+      ]
+    },
+    { "type": "CLOSING", "nature": "WORKS" }
+  ],
+  "pageable": { "pageNumber": 0, "pageSize": 100 },
+  "totalPages": 1,
+  "totalElements": 3,
+  "size": 100,
+  "number": 0,
+  "sort": { "sorted": false },
+  "numberOfElements": 3
+}

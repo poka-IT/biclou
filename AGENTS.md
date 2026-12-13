@@ -1,0 +1,95 @@
+# Biclou
+
+Client Flutter des vélos en libre-service JCDecaux Cyclocity : vélôToulouse et les 20 autres contrats publics. Il remplace l'app officielle et reprend toutes ses fonctions (carte, réservation, déverrouillage, trajets, offres, compte), plus un planificateur de trajet qui garantit une place à l'arrivée.
+
+Référence de l'API : `docs/api.md`. Journaux et crashs : `docs/diagnostics.md`. Maquette : `Refonte VélôToulouse.html` (racine).
+
+## Commandes
+
+Le dépôt fixe Flutter avec `.fvmrc` : toujours `fvm flutter ...` et `fvm dart ...`.
+
+| But | Commande |
+| --- | --- |
+| Dépendances | `fvm flutter pub get` |
+| Providers Riverpod (`*.g.dart`) | `fvm dart run build_runner build --delete-conflicting-outputs` |
+| Textes (`lib/l10n/app_fr.arb`) | `fvm flutter gen-l10n` |
+| Analyse | `fvm flutter analyze` (doit rester à zéro) |
+| Tests | `fvm flutter test` |
+| Sondes de l'API | `fvm dart run tool/probe/<script>.dart` : affichent des statuts et des noms de champs, jamais un jeton |
+| Fond de carte CARTO | `fvm flutter run --dart-define-from-file=keys.json` (même option pour `build`) ; `keys.json` à la racine, ignoré par git : `{"CARTO_KEY": "…"}`. Sans lui, les cartes prennent Esri (`docs/api.md` §11.2) |
+| Icônes et écran de lancement | `python3 tool/brand/make_icons.py` puis `tool/brand/compress.sh` |
+| Polices | `tool/brand/make_fonts.sh` |
+
+## Architecture
+
+Huit couches dans `lib/`. `test/architecture_test.dart` vérifie les imports à chaque `flutter test`.
+
+| Couche | Contenu | Peut importer |
+| --- | --- | --- |
+| `core` | Dart pur : JSON, `AppFailure`, journal, format, géo, interfaces `KeyValueStore` et `LocationSource`, `PrefKeys` | `core` |
+| `data` | Dart pur : `ApiClient` et classement des échecs, Keycloak, modèles de l'API, `SignInService`, cache disque | `core`, `data` |
+| `domain` | Dart pur : règles métier (fusion des sources de stations, santé du réseau, stations proches, planificateur) | `core`, `data`, `domain` |
+| `platform` | Adaptateurs des plugins (préférences, trousseau, géolocalisation) derrière les interfaces de `core` et `data` | `core`, `data`, `platform` |
+| `state` | Providers Riverpod qui branchent `data` et `domain` | `core`, `data`, `domain`, `state` |
+| `ui` | Design system : thème, widgets, textes d'erreur | `core`, `data`, `domain`, `ui`, `l10n` |
+| `features` | Écrans et leur état local | tout sauf `platform` et `app` |
+| `app` | Racine de composition : `bootstrap`, routeur, shell, `main` | tout |
+
+Règles :
+
+- `core`, `data` et `domain` n'importent ni Flutter ni plugin. Paquets permis : `dio`, `clock`, `collection`, `latlong2`, `crypto`, `html`, `xml`, `intl`, `meta`, `path`.
+- Une règle métier est une fonction pure de `domain` (ou une méthode de service de `data`), testée seule. Un provider la branche, un widget l'affiche. Aucun calcul métier dans un widget ni dans un `build` de provider au-delà de l'appel.
+- `state` ne connaît pas les plugins. Les cinq coutures de `lib/state/environment.dart` (`appEnvironment`, `preferences`, `secretStore`, `locationSource`, `screenWake`) lèvent une erreur sans override ; `lib/main.dart` y branche les adaptateurs de `lib/platform`, les tests y branchent des faux.
+- Les classes de service ne sont pas `final` : un test les remplace avec `implements`. Les modèles et les valeurs le sont.
+- Le temps se lit par `clock.now()` (package `clock`) dans `core`, `data`, `domain` et `state`. Une fonction qui dépend de l'heure peut aussi la recevoir en argument (`isActiveAt(now)`).
+- Une clé de préférence se déclare dans `lib/core/pref_keys.dart`, nulle part ailleurs.
+
+## TDD
+
+- Toute logique de `core`, `data` et `domain` s'écrit test d'abord : le test rouge, puis le code. Les tests de ces couches restent du Dart pur.
+- Un bug corrigé commence par le test qui le reproduit.
+- Outils partagés :
+  - `test/support/fake_http.dart` : `FakeAdapter` (enregistre les requêtes), `FakeResponse.json/.error/.bytes`, `routes({...})`, `readFixture`.
+  - `test/support/builders.dart` : `station(...)`, positions (`east`, `north`, `capitole`).
+  - `test/support/fakes.dart` : faux des coutures (`MemorySecretStore`, `FakeLocationSource`, `FakeScreenWake`, `MemoryDiskCache`, `FakeStationsApi`), `testOverrides()`, `testContainer()`.
+- Fixtures sous `test/fixtures/<domaine>/`, tirées de vraies réponses et réduites. Jamais de jeton, d'adresse e-mail, d'identifiant de compte ni de donnée personnelle.
+- Un widget test ne fait aucune E/S réelle (fichiers, réseau, plugins) : les fichiers ne se terminent jamais dans l'horloge simulée. Passer par `testOverrides()`.
+
+## API Cyclocity
+
+- `docs/api.md` est la carte. Une affirmation sur l'API y cite sa source ; sans source, elle est écrite comme hypothèse. Une mesure nouvelle s'y ajoute avec sa date.
+- `ApiClient` (`lib/data/api/api_client.dart`) applique les règles de `docs/api.md` §4 :
+  - lecture reprise jusqu'à 3 fois sur 502, 503, 504, connexion refusée ou coupée ; jamais après un délai dépassé ;
+  - un 401, ou la page 403 de Tomcat sur une route de compte, renouvelle les jetons une fois ;
+  - une écriture part une fois, sur une connexion neuve. Elle n'est rejouée après un 401 que si l'appel la déclare `idempotent: true` ;
+  - `WriteResult` dit si l'échec est certain ou incertain (`writeCertainlyFailed`). Une écriture incertaine se tranche par une relecture ciblée (`docs/api.md` §4.4), jamais par un second envoi ;
+  - débit : 9 requêtes `/bikes` par 8 s, 40 requêtes par 10 s.
+- Le classement des échecs est dans `lib/data/api/failure_classifier.dart`, en fonctions pures.
+
+## Riverpod
+
+- Riverpod 3 avec génération de code. `ProviderScope(retry: (_, _) => null)` : la seule politique de reprise est celle d'`ApiClient`.
+- Rafraîchissement périodique : une minuterie unique armée dans le `build`, qui appelle `ref.invalidateSelf`, annulée par `ref.onDispose`. Les requêtes ne se chevauchent jamais, la valeur précédente reste affichée pendant le rafraîchissement, et la minuterie s'arrête avec le provider quand plus aucun écran visible ne l'écoute. Exemple : `lib/state/stations.dart`.
+- `keepAlive` pour les services, les préférences et la session seulement, avec un commentaire `// keepAlive: <raison>`.
+- Un provider lié au compte regarde `accountKeyProvider` (`lib/state/session.dart`) : la déconnexion ou le changement de compte le reconstruit sans liste d'invalidations à tenir.
+- L'argument d'une famille est une valeur : `String`, `int` ou record.
+
+## Erreurs et journal
+
+- Toute erreur devient une `AppFailure` (`lib/core/error/failure.dart`) : genre, code de l'API, statut, opération, et une référence de 6 caractères montrée à l'usager et écrite au journal.
+- Le texte français d'une erreur vient de `describeFailure` (`lib/ui/failure_text.dart`). Un nouveau code d'`ApiError` y reçoit son texte.
+- Journal JSONL quotidien, crash dans `last_crash.json`, export en un fichier : `docs/diagnostics.md`. Appels : `log.d/i/w/e`, `log.failure(tag, failure)`. Le journal masque les secrets ; ne pas y mettre de donnée personnelle (nom, adresse, téléphone).
+
+## Interface
+
+- Thème sombre, jetons dans `lib/ui/theme/tokens.dart` (`Palette`, `Space`, `Radii`, `TextStyles`). Pas de couleur, de marge ni de style en dur dans un écran.
+- Icônes `lucide_icons_flutter`. Polices Inter (texte) et Bricolage Grotesque (titres, chiffres).
+- Import `package:material_ui/material_ui.dart` ; `package:flutter/material.dart` est déprécié. `cupertino_ui` pour les classes Cupertino.
+- Tout texte visible vient de `lib/l10n/app_fr.arb`.
+- Cible tactile de 44 points minimum (`Space.touch`).
+
+## Écriture
+
+- Code et commentaires en anglais, documents en français.
+- Pas de tiret cadratin ni demi-cadratin dans les documents.
+- Commits : une ligne de sujet, sur demande de l'utilisateur seulement.

@@ -1,0 +1,73 @@
+[
+  {
+    "id": "66666666-6666-4666-8666-666666666663",
+    "contractCode": "toulouse",
+    "accountId": "11111111-1111-4111-8111-111111111111",
+    "accountEmail": "camille.exemple@example.org",
+    "subscriptionId": "22222222-2222-4222-8222-222222222222",
+    "externalRef": "12345678",
+    "nature": "CONSUMPTION",
+    "date": "2026-03-02T09:38:12",
+    "createdAt": "2026-03-02T09:38:14.76424",
+    "updatedAt": "2026-03-05T09:05:23.426392",
+    "amount": 100,
+    "direction": "DEBIT",
+    "status": "PAID",
+    "transactionId": "55555555-5555-4555-8555-555555555552",
+    "subscriptionType": "ST",
+    "saleAdditionnalInfo": {
+      "id": "170000001",
+      "type": "TRIP",
+      "additionalInfos": {
+        "id": "44444444-4444-4444-8444-444444444445",
+        "movementRef": "170000001",
+        "subscriptionId": "22222222-2222-4222-8222-222222222222",
+        "subscriptionRef": "12345678",
+        "contractName": "toulouse",
+        "accountId": "11111111-1111-4111-8111-111111111111",
+        "status": "FINISHED",
+        "bikeNumber": 22743,
+        "bikeType": 1,
+        "startDateTime": "2026-03-02T09:32:14",
+        "startStation": 2002,
+        "startStationName": "2002 - STATION EXEMPLE A",
+        "startStand": 12,
+        "endDateTime": "2026-03-02T09:38:12",
+        "endStation": 2001,
+        "endStationName": "2001 - STATION EXEMPLE B",
+        "endStand": 1,
+        "duration": 6,
+        "elecTripsNb": 1,
+        "price": 100,
+        "discount": 0,
+        "reducedPrice": 100,
+        "overchargeAmount": 100,
+        "overchargeMaxTrips": 0,
+        "rewardsEarned": 0,
+        "rewardsSpent": 0,
+        "offerId": 1100801,
+        "litigious": false,
+        "isSpecial": false,
+        "isRated": false,
+        "token": "ABCDEFGHIJABCDEFGHIJ"
+      }
+    },
+    "pankey": "fakepankey00",
+    "accountType": "END_USER",
+    "paybackAmount": 0
+  },
+  {
+    "id": "66666666-6666-4666-8666-666666666664",
+    "nature": "SUBSCRIPTION",
+    "date": "2026-03-01T10:13:31",
+    "amount": 100,
+    "direction": "DEBIT",
+    "status": "PAID",
+    "subscriptionType": "ST",
+    "platform": "MOBILE",
+    "saleAdditionnalInfo": {
+      "type": "PERIOD",
+      "additionalInfos": { "periodId": "33333333-3333-4333-8333-333333333333" }
+    }
+  }
+]

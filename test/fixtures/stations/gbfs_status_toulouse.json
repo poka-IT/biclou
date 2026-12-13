@@ -1,0 +1,15 @@
+{
+  "last_updated": "2026-12-12T08:29:52.63Z",
+  "ttl": 5,
+  "version": "3.0",
+  "data": {
+    "stations": [
+      {"station_id": "1", "num_vehicles_available": 4, "vehicle_types_available": [{"vehicle_type_id": "mechanical", "count": 0}, {"vehicle_type_id": "electrical", "count": 4}], "num_vehicles_disabled": 0, "num_docks_available": 15, "num_docks_disabled": 0, "is_installed": true, "is_renting": true, "is_returning": true, "_is_connected": true, "last_reported": "2026-12-12T02:26:30Z"},
+      {"station_id": "9008", "num_vehicles_available": 9, "vehicle_types_available": [{"vehicle_type_id": "mechanical", "count": 4}, {"vehicle_type_id": "electrical", "count": 5}], "num_vehicles_disabled": 0, "num_docks_available": 5, "num_docks_disabled": 2, "is_installed": true, "is_renting": true, "is_returning": true, "_is_connected": true, "last_reported": "2026-12-12T03:52:12Z"},
+      {"station_id": "141", "num_vehicles_available": 0, "vehicle_types_available": [{"vehicle_type_id": "mechanical", "count": 0}, {"vehicle_type_id": "electrical", "count": 0}], "num_vehicles_disabled": 0, "num_docks_available": 0, "num_docks_disabled": 1, "is_installed": false, "is_renting": false, "is_returning": false, "_is_connected": false, "last_reported": "2026-10-16T07:32:52Z"},
+      {"station_id": "303", "num_vehicles_available": 0, "vehicle_types_available": [{"vehicle_type_id": "mechanical", "count": 0}, {"vehicle_type_id": "electrical", "count": 0}], "num_vehicles_disabled": 0, "num_docks_available": 0, "num_docks_disabled": 0, "is_installed": false, "is_renting": false, "is_returning": false, "_is_connected": false, "last_reported": "2015-12-15T05:00:00Z"},
+      {"station_id": "409", "num_vehicles_available": 2, "vehicle_types_available": [{"vehicle_type_id": "mechanical", "count": 1}, {"vehicle_type_id": "electrical", "count": 1}], "num_vehicles_disabled": 1, "num_docks_available": 13, "num_docks_disabled": 0, "is_installed": true, "is_renting": true, "is_returning": true, "_is_connected": true, "last_reported": "2026-12-12T03:58:53Z"},
+      {"station_id": "1031", "num_vehicles_available": 0, "vehicle_types_available": [{"vehicle_type_id": "mechanical", "count": 0}, {"vehicle_type_id": "electrical", "count": 0}], "num_vehicles_disabled": 0, "num_docks_available": 10, "num_docks_disabled": 2, "is_installed": true, "is_renting": false, "is_returning": true, "_is_connected": false, "last_reported": "2026-12-11T14:22:07Z"}
+    ]
+  }
+}

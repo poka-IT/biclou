@@ -1,0 +1,405 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/error/failure.dart';
+import '../../core/format.dart';
+import '../../core/geo.dart';
+import '../../core/log/log.dart';
+import '../../data/stations/bike.dart';
+import '../../data/stations/station.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../../state/city.dart';
+import '../../state/location.dart';
+import '../../state/stations.dart';
+import '../../ui/theme/tokens.dart';
+import '../../ui/widgets/availability.dart';
+import '../../ui/widgets/chips.dart';
+import '../../ui/widgets/failure_view.dart';
+import '../account/bookmark_toggle.dart';
+import '../ride/booking.dart';
+
+/// Summary of a station: name, figures, state, actions. Used in the map's
+/// sheet and in the planner.
+class StationSummary extends ConsumerWidget {
+  const StationSummary({
+    super.key,
+    required this.contract,
+    required this.station,
+    required this.caption,
+    this.showActions = true,
+    this.trailing,
+  });
+
+  final String contract;
+  final Station station;
+  final String caption;
+  final bool showActions;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final here = ref.watch(userLocationProvider.select((v) => v.value?.position));
+    final metres = here == null ? null : metresBetween(here, station.position);
+    final s = station;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            if (metres != null) ...[
+              StateChip(
+                l.walkChip(Fmt.duration(walkingTime(metres)), Fmt.distance(metres)),
+                tone: ChipTone.brick,
+                icon: LucideIcons.footprints,
+              ),
+              const SizedBox(width: Space.s),
+            ],
+            Expanded(
+              child: Text(
+                caption,
+                style: TextStyles.body.copyWith(color: Palette.text2),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (showActions)
+              BookmarkToggle(
+                station: s.number,
+                brand: ref.watch(currentContractProvider)?.displayName,
+              ),
+            ?trailing,
+          ],
+        ),
+        const SizedBox(height: Space.m),
+        Text(
+          s.name,
+          style: TextStyles.screenTitle.copyWith(fontSize: 26),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: Space.xs),
+        Text(
+          s.address.isEmpty
+              ? l.stationNumber(s.number)
+              : l.stationNumberAddress(s.number, s.address),
+          style: TextStyles.body.copyWith(color: Palette.text2),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: Space.l),
+        AvailabilityFigures(
+          mechanical: s.mechanical,
+          electrical: s.electrical,
+          docks: s.stands,
+          dim: s.state != StationState.ok,
+        ),
+        const SizedBox(height: Space.m),
+        CapacityBar(mechanical: s.mechanical, electrical: s.electrical, docks: s.stands),
+        ..._notices(l, s),
+        if (showActions) ...[
+          const SizedBox(height: Space.l),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: s.canRent && s.bikes > 0
+                      ? () => context.push('/unlock/${s.number}')
+                      : null,
+                  icon: const Icon(LucideIcons.lockKeyholeOpen, size: 20),
+                  label: Text(l.releaseBike),
+                ),
+              ),
+              const SizedBox(width: Space.s),
+              TextButton.icon(
+                onPressed: () => openWalkingDirections(s),
+                icon: const Icon(LucideIcons.footprints, size: 20),
+                label: Text(l.goThere),
+              ),
+            ],
+          ),
+          // Hidden where the city has no booking, or when no bike is free.
+          if (s.canRent && s.bikes > 0) BookBikeAction(contract: contract, station: s),
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _notices(L10n l, Station s) {
+    final notices = <(String, ChipTone, IconData)>[
+      switch (s.state) {
+        StationState.closed => (l.stationClosed, ChipTone.danger, LucideIcons.circleX),
+        StationState.maintenance => (
+          l.stationMaintenance,
+          ChipTone.warning,
+          LucideIcons.triangleAlert,
+        ),
+        StationState.offline => (
+          s.lastReport == null ? l.stationOffline : l.stationOfflineSince(Fmt.ago(s.lastReport!)),
+          ChipTone.danger,
+          LucideIcons.wifiOff,
+        ),
+        StationState.ok => ('', ChipTone.neutral, LucideIcons.info),
+      },
+      if (s.state == StationState.ok && !s.renting)
+        (l.stationNoRent, ChipTone.warning, LucideIcons.triangleAlert),
+      if (s.state == StationState.ok && !s.returning)
+        (l.stationNoReturn, ChipTone.warning, LucideIcons.triangleAlert),
+      if (s.bonus) (l.stationBonus, ChipTone.warning, LucideIcons.sparkles),
+      if (s.hasOverflow) (l.stationOverflow, ChipTone.info, LucideIcons.squareParking),
+      if (s.paymentTerminal) (l.stationTerminal, ChipTone.neutral, LucideIcons.creditCard),
+    ].where((n) => n.$1.isNotEmpty).toList();
+    if (notices.isEmpty) return const [];
+    return [
+      const SizedBox(height: Space.m),
+      Wrap(
+        spacing: Space.s,
+        runSpacing: Space.s,
+        children: [for (final n in notices) StateChip(n.$1, tone: n.$2, icon: n.$3)],
+      ),
+    ];
+  }
+}
+
+/// Opens the platform's map app with walking directions to [s].
+Future<void> openWalkingDirections(Station s) async {
+  final lat = s.position.latitude;
+  final lng = s.position.longitude;
+  final apple = Uri.parse('https://maps.apple.com/?daddr=$lat,$lng&dirflg=w');
+  final google = Uri.parse(
+    'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=walking',
+  );
+  final geo = Uri.parse('geo:$lat,$lng?q=$lat,$lng(${Uri.encodeComponent(s.name)})');
+  final candidates = defaultTargetPlatform == TargetPlatform.iOS ? [apple, google] : [google, geo];
+  for (final uri in candidates) {
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        log.i('station', 'directions opened', {'station': s.number, 'host': uri.host});
+        return;
+      }
+    } catch (e) {
+      log.w('station', 'cannot open directions', data: {'uri': uri.scheme}, error: e);
+    }
+  }
+}
+
+/// Bikes docked at the station, best first, refreshed while visible.
+class StationBikes extends ConsumerWidget {
+  const StationBikes({super.key, required this.contract, required this.station, this.onBike});
+
+  final String contract;
+  final Station station;
+  final ValueChanged<Bike>? onBike;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final key = (contract: contract, station: station.number);
+    final bikes = ref.watch(stationBikesProvider(key));
+    final list = bikes.value;
+    if (list == null) {
+      if (bikes.hasError) {
+        return FailureBanner(
+          failure: AppFailure.from(bikes.error!),
+          onRetry: () => ref.invalidate(stationBikesProvider(key)),
+        );
+      }
+      return const Padding(
+        padding: EdgeInsets.all(Space.xl),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    final available =
+        [
+          for (final b in list)
+            if (b.status == BikeStatus.available) b,
+        ]..sort((a, b) {
+          if (a.isFree != b.isFree) return a.isFree ? -1 : 1;
+          return b.score.compareTo(a.score);
+        });
+    if (available.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.l),
+        child: Text(l.bikesEmpty, style: TextStyles.body.copyWith(color: Palette.text2)),
+      );
+    }
+    final best = available.firstWhere((b) => b.isFree, orElse: () => available.first);
+    return Column(
+      children: [
+        if (bikes.hasError)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.s),
+            child: Text(
+              l.bikesStale,
+              style: TextStyles.secondary.copyWith(color: Palette.electric),
+            ),
+          ),
+        for (final b in available)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.s),
+            child: BikeRow(
+              bike: b,
+              recommended: b == best && b.isFree,
+              onTap: onBike == null || !b.isFree ? null : () => onBike!(b),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// One bike: stand number, number, rating, battery, state.
+class BikeRow extends StatelessWidget {
+  const BikeRow({
+    super.key,
+    required this.bike,
+    this.recommended = false,
+    this.onTap,
+    this.selected = false,
+  });
+
+  final Bike bike;
+  final bool recommended;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final b = bike;
+    final reviews = b.ratingCount == 0
+        ? l.bikeNoReview
+        : b.lastRatingAt == null
+        ? l.bikeReviews(b.ratingCount)
+        : l.bikeReviewsLast(b.ratingCount, Fmt.ago(b.lastRatingAt!));
+    return AppCard(
+      onTap: onTap,
+      color: selected ? Palette.relief : Palette.card,
+      padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.m),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Palette.field,
+              borderRadius: BorderRadius.circular(Radii.tile),
+            ),
+            child: Text(
+              (b.standNumber ?? 0).toString().padLeft(2, '0'),
+              style: TextStyles.figureSmall.copyWith(fontSize: 18),
+              semanticsLabel: l.standNumber(b.standNumber ?? 0),
+            ),
+          ),
+          const SizedBox(width: Space.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      b.isElectric ? LucideIcons.zap : LucideIcons.bike,
+                      size: 16,
+                      color: b.isElectric ? Palette.electric : Palette.mechanical,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(child: Text(l.bikeNumber(b.number), style: TextStyles.rowTitle)),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  reviews,
+                  style: TextStyles.secondary,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (recommended || b.isReserved || b.checked || _lowBattery(b)) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      if (b.isReserved) StateChip(l.bikeReserved, tone: ChipTone.neutral),
+                      if (recommended) StateChip(l.bikeRecommended, tone: ChipTone.brick),
+                      if (b.checked) StateChip(l.bikeChecked, tone: ChipTone.success),
+                      if (_lowBattery(b)) StateChip(l.batteryLow, tone: ChipTone.danger),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: Space.s),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (b.stars != null) _Stars(b.stars!),
+              if (b.isElectric && b.battery != null) ...[
+                const SizedBox(height: 6),
+                _Battery(percent: b.battery!),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool _lowBattery(Bike b) => b.isElectric && (b.battery ?? 100) < 20;
+}
+
+class _Stars extends StatelessWidget {
+  const _Stars(this.stars);
+  final int stars;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '$stars / 3',
+    excludeSemantics: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 3; i++)
+          Icon(Icons.star_rounded, size: 18, color: i < stars ? Palette.electric : Palette.relief),
+      ],
+    ),
+  );
+}
+
+class _Battery extends StatelessWidget {
+  const _Battery({required this.percent});
+  final int percent;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = percent < 20
+        ? Palette.danger
+        : percent < 50
+        ? Palette.electric
+        : Palette.success;
+    final icon = percent < 20
+        ? LucideIcons.batteryLow
+        : percent < 70
+        ? LucideIcons.batteryMedium
+        : LucideIcons.batteryFull;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 4),
+        Text(
+          '$percent %',
+          style: TextStyles.secondary.copyWith(
+            color: color,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+}

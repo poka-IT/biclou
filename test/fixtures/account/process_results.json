@@ -1,0 +1,51 @@
+{
+  "ok": {
+    "executionId": 519000000,
+    "type": "SHORT_TERM_SUBSCRIPTION_V2",
+    "inError": false,
+    "toResume": false,
+    "startTime": "2026-03-01T10:13:29.755+00:00",
+    "endTime": "2026-03-01T10:13:32.912+00:00",
+    "results": {}
+  },
+  "checkoutCancelled": {
+    "executionId": 519000001,
+    "type": "REGISTER_PAYMENT_METHOD",
+    "inError": true,
+    "toResume": false,
+    "results": {},
+    "error": {
+      "type": "FUNCTIONAL",
+      "message": "404:pay.exception.checkout.payment-infos.not.found:Payment Infos cannot be found for given checkout ID",
+      "complement": "[PayException] Transition : State(name=accountInfoGot) -> State(name=paymentInfoGot) executing : GetCheckoutInfosAction"
+    }
+  },
+  "cardRefused": {
+    "executionId": 519000002,
+    "type": "REGISTER_PAYMENT_METHOD",
+    "inError": true,
+    "toResume": false,
+    "results": {},
+    "error": {
+      "type": "FUNCTIONAL",
+      "code": "throwExceptionAction.general.exception",
+      "complement": "[ActionException] Transition : State(name=paymentInfoGot) -> State(name=ExceptionThrown) executing : ThrowExceptionAction"
+    }
+  },
+  "selfcare": {
+    "executionId": 519000003,
+    "type": "SELFCARE_TRIP_AMOUNT",
+    "inError": false,
+    "toResume": false,
+    "startTime": "2026-03-10T08:00:00.000+00:00",
+    "endTime": "2026-03-10T08:00:01.000+00:00",
+    "results": { "incident_type": "PAID_AND_NO_INCIDENT" },
+    "error": null
+  },
+  "resume": {
+    "executionId": "519000004",
+    "type": "A_NEW_PROCESS",
+    "inError": false,
+    "toResume": true
+  }
+}

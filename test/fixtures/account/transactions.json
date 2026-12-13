@@ -1,0 +1,44 @@
+[
+  {
+    "id": "55555555-5555-4555-8555-555555555551",
+    "contractCode": "toulouse",
+    "accountEmail": "camille.exemple@example.org",
+    "accountId": "11111111-1111-4111-8111-111111111111",
+    "status": "PAID",
+    "nature": "SUBSCRIPTION",
+    "amount": 100,
+    "pankey": "fakepankey00",
+    "createdAt": "2026-03-01T10:13:32.898885",
+    "updatedAt": "2026-03-01T10:13:33.000001",
+    "offerId": 1100801,
+    "paymentRef": "9300000000_1",
+    "paymentProvider": "CB_OGONE",
+    "submissionNumber": 0,
+    "paybackAmount": 0
+  },
+  {
+    "id": "55555555-5555-4555-8555-555555555552",
+    "status": "A_NEW_STATUS",
+    "nature": "CONSUMPTION",
+    "amount": 98,
+    "createdAt": "2026-03-05T09:05:23.426392",
+    "sales": [
+      {
+        "id": "66666666-6666-4666-8666-666666666661",
+        "nature": "CONSUMPTION",
+        "amount": 100,
+        "direction": "DEBIT",
+        "status": "PAID",
+        "transactionId": "55555555-5555-4555-8555-555555555552"
+      },
+      {
+        "id": "66666666-6666-4666-8666-666666666662",
+        "nature": "CONSUMPTION_REDUCTION",
+        "amount": 2,
+        "direction": "CREDIT",
+        "status": "PAID",
+        "transactionId": "55555555-5555-4555-8555-555555555552"
+      }
+    ]
+  }
+]

@@ -1,0 +1,61 @@
+[
+  {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "externalRef": "12345678",
+    "externalSrc": "KIWI",
+    "displayRef": "S0AB",
+    "accountEmail": "camille.exemple@example.org",
+    "accountId": "11111111-1111-4111-8111-111111111111",
+    "contractCode": "toulouse",
+    "type": "ST",
+    "badgeId": 1100401,
+    "periods": [
+      {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "subscriptionId": "22222222-2222-4222-8222-222222222222",
+        "offerId": 1100801,
+        "renewalDetails": {
+          "autoRenewalValue": false,
+          "autoRenewalBtn": false,
+          "autoRenewalMsg": false,
+          "manuRenewalBtn": false
+        },
+        "validityStart": "2026-03-01T10:13:00",
+        "validityEnd": "2026-03-02T10:13:00",
+        "platform": "MOBILE",
+        "subscriptionOptions": { "offerId": 1100801 },
+        "createdAt": "2026-03-01T10:13:31.123456",
+        "updatedAt": "2026-03-01T10:13:31.123456"
+      }
+    ],
+    "statuses": [{ "value": "BADGE_WAITING_ASSOCIATION", "locking": false }],
+    "isLocked": false
+  },
+  {
+    "id": "22222222-2222-4222-8222-222222222223",
+    "contractCode": "toulouse",
+    "type": "LT",
+    "badgeId": 1100401,
+    "periods": [
+      {
+        "id": "33333333-3333-4333-8333-333333333334",
+        "subscriptionOptions": { "offerId": 1101353 },
+        "validityStart": "2025-03-01T00:00:00",
+        "validityEnd": "2026-03-01T00:00:00"
+      },
+      {
+        "id": "33333333-3333-4333-8333-333333333335",
+        "offerId": 1101353,
+        "validityStart": "2026-03-01T00:00:00",
+        "validityEnd": "2027-03-01T00:00:00",
+        "renewalDetails": { "autoRenewalValue": true, "autoRenewalBtn": true }
+      }
+    ],
+    "statuses": [
+      { "value": "INCOMPLETE_FILE", "locking": true },
+      { "value": "A_NEW_STATUS", "locking": false }
+    ],
+    "isLocked": false
+  },
+  { "type": "ST", "periods": [] }
+]

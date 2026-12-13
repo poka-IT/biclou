@@ -1,0 +1,3 @@
+{"type": "FeatureCollection", "features": [
+  {"type": "Feature", "properties": {"osm_type": "N", "osm_id": 1428868842, "osm_key": "place", "osm_value": "house", "type": "house", "housenumber": "12", "street": "Rue d'Alsace-Lorraine", "locality": "Victor Hugo", "district": "Capitole / Arnaud Bernard / Carmes", "city": "Toulouse", "county": "Haute-Garonne", "state": "Occitanie", "country": "France", "postcode": "31000", "countrycode": "FR"}, "geometry": {"type": "Point", "coordinates": [1.4457645, 43.6021994]}}
+]}

@@ -1,0 +1,28 @@
+{
+  "id": 10001, "name": "toulouse", "commercialName": "vélôToulouse", "language": "fr", "kiwiName": "Toulouse",
+  "currency": "EUR", "timezone": "Europe/Paris", "url": "https://velotoulouse.tisseo.fr/",
+  "createdAt": "2024-03-06T08:31:22.115306", "updatedAt": "2026-10-21T00:11:47.149741", "aliases": [],
+  "features": [
+    {"active": true, "name": "BATTERY.HIGH.THRESHOLD.ELECTRICAL", "parameter": {"name": "", "defaultValue": "60", "value": "60"}},
+    {"active": true, "name": "BATTERY.LOW.THRESHOLD.ELECTRICAL", "parameter": {"name": "", "defaultValue": "10", "value": "10"}},
+    {"active": false, "name": "availabilities.based.on.opendata", "parameter": {"name": "availabilities.based.on.opendata", "defaultValue": "true", "value": "false"}},
+    {"active": true, "name": "bike.booking.duration", "parameter": {"name": "bike.booking.duration", "defaultValue": "600", "value": "900"}},
+    {"active": true, "name": "bike.release.distance", "parameter": {"name": "bike.release.distance", "defaultValue": "200", "value": "200"}},
+    {"active": true, "name": "crc.mail.to", "parameter": {"name": "crc.mail.to", "defaultValue": "contact.bicloo@jcdecaux.com", "value": "velotoulouse@contact.jcdecaux.com"}},
+    {"active": true, "name": "crc.phone", "parameter": {"name": "crc.phone", "defaultValue": "+33130793340", "value": "0800 112 205"}},
+    {"active": true, "name": "default.short.term.offer.id", "parameter": {"name": "", "defaultValue": "", "value": "1100801"}},
+    {"active": false, "name": "geolocation.check.disabled", "parameter": {"name": "geolocation.check.disabled", "defaultValue": "false", "value": "false"}},
+    {"active": true, "name": "keycloak.enabled", "parameter": {"name": "keycloak.enabled", "defaultValue": "false", "value": "true"}},
+    {"active": true, "name": "news.activated.onmobile", "parameter": {"name": "news.activated.onmobile", "defaultValue": "false", "value": "true"}},
+    {"active": true, "name": "qrcode.scan.enabled", "parameter": {"name": "qrcode.scan.enabled", "defaultValue": "true", "value": "true"}},
+    {"active": true, "name": "rewards.credit.maximum.amount", "parameter": {"name": "rewards.credit.maximum.amount", "defaultValue": "150", "value": "150"}}
+  ],
+  "contractLanguages": [
+    {"id": 10201, "contractCode": "toulouse", "locale": "fr", "defaultLanguage": true},
+    {"id": 10351, "contractCode": "toulouse", "locale": "en", "defaultLanguage": false},
+    {"id": 10401, "contractCode": "toulouse", "locale": "es", "defaultLanguage": false}
+  ],
+  "geoPosition": {"latitude": "43.604652", "longitude": "1.444209"},
+  "type": "VLS2",
+  "inMaintenance": false
+}

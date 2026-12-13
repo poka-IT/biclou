@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- Synthetic: the device form as kc_device.js and docs/api.md section 2.2 step 5 describe it (no capture available). -->
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Se connecter à vls-default</title>
+    <script src="/resources/kisbs/login/vls-toulouse/js/device.js"></script>
+</head>
+<body class="vls-body-class" onload="fillDeviceIdInForm()">
+    <form id="vls-form-device-id" action="/realms/vls-default/login-actions/required-action?session_code=FAKE_SESSION_CODE_3&amp;execution=device-id&amp;client_id=vls-web-toulouse&amp;tab_id=FAKE_TAB_ID" method="post">
+        <input type="hidden" id="device_id" name="device_id" value="" />
+        <input type="hidden" name="form_step" value="device" />
+        <input type="submit" id="vls-device-id-submit" style="display: none;" />
+    </form>
+</body>
+</html>

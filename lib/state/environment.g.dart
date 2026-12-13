@@ -1,0 +1,247 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'environment.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+
+@ProviderFor(appEnvironment)
+final appEnvironmentProvider = AppEnvironmentProvider._();
+
+final class AppEnvironmentProvider
+    extends $FunctionalProvider<AppEnvironment, AppEnvironment, AppEnvironment>
+    with $Provider<AppEnvironment> {
+  AppEnvironmentProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'appEnvironmentProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$appEnvironmentHash();
+
+  @$internal
+  @override
+  $ProviderElement<AppEnvironment> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AppEnvironment create(Ref ref) {
+    return appEnvironment(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AppEnvironment value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AppEnvironment>(value),
+    );
+  }
+}
+
+String _$appEnvironmentHash() => r'acbc8b75e20f2b412ee7f7f922b9d3ea7c1a9294';
+
+/// Preferences (shared_preferences in the app).
+// keepAlive: process-wide service.
+
+@ProviderFor(preferences)
+final preferencesProvider = PreferencesProvider._();
+
+/// Preferences (shared_preferences in the app).
+// keepAlive: process-wide service.
+
+final class PreferencesProvider
+    extends $FunctionalProvider<KeyValueStore, KeyValueStore, KeyValueStore>
+    with $Provider<KeyValueStore> {
+  /// Preferences (shared_preferences in the app).
+  // keepAlive: process-wide service.
+  PreferencesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'preferencesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$preferencesHash();
+
+  @$internal
+  @override
+  $ProviderElement<KeyValueStore> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  KeyValueStore create(Ref ref) {
+    return preferences(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(KeyValueStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<KeyValueStore>(value),
+    );
+  }
+}
+
+String _$preferencesHash() => r'391251d9c166a5bb0d26c4020d09ede86c14a474';
+
+/// Keychain / Keystore (flutter_secure_storage in the app).
+// keepAlive: process-wide service.
+
+@ProviderFor(secretStore)
+final secretStoreProvider = SecretStoreProvider._();
+
+/// Keychain / Keystore (flutter_secure_storage in the app).
+// keepAlive: process-wide service.
+
+final class SecretStoreProvider
+    extends $FunctionalProvider<SecretStore, SecretStore, SecretStore>
+    with $Provider<SecretStore> {
+  /// Keychain / Keystore (flutter_secure_storage in the app).
+  // keepAlive: process-wide service.
+  SecretStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'secretStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$secretStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<SecretStore> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SecretStore create(Ref ref) {
+    return secretStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SecretStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SecretStore>(value),
+    );
+  }
+}
+
+String _$secretStoreHash() => r'83f83fe687d33e8d435f066e8b6b4e957ba30c36';
+
+/// Device position (geolocator in the app).
+// keepAlive: process-wide service.
+
+@ProviderFor(locationSource)
+final locationSourceProvider = LocationSourceProvider._();
+
+/// Device position (geolocator in the app).
+// keepAlive: process-wide service.
+
+final class LocationSourceProvider
+    extends $FunctionalProvider<LocationSource, LocationSource, LocationSource>
+    with $Provider<LocationSource> {
+  /// Device position (geolocator in the app).
+  // keepAlive: process-wide service.
+  LocationSourceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'locationSourceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$locationSourceHash();
+
+  @$internal
+  @override
+  $ProviderElement<LocationSource> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  LocationSource create(Ref ref) {
+    return locationSource(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LocationSource value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LocationSource>(value),
+    );
+  }
+}
+
+String _$locationSourceHash() => r'879a9918b1b547125b25487367c64a877c785b47';
+
+/// Screen kept on (wakelock_plus in the app).
+// keepAlive: process-wide service.
+
+@ProviderFor(screenWake)
+final screenWakeProvider = ScreenWakeProvider._();
+
+/// Screen kept on (wakelock_plus in the app).
+// keepAlive: process-wide service.
+
+final class ScreenWakeProvider
+    extends $FunctionalProvider<ScreenWake, ScreenWake, ScreenWake>
+    with $Provider<ScreenWake> {
+  /// Screen kept on (wakelock_plus in the app).
+  // keepAlive: process-wide service.
+  ScreenWakeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'screenWakeProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$screenWakeHash();
+
+  @$internal
+  @override
+  $ProviderElement<ScreenWake> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ScreenWake create(Ref ref) {
+    return screenWake(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ScreenWake value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ScreenWake>(value),
+    );
+  }
+}
+
+String _$screenWakeHash() => r'd8e26ca855e8247643c25da90537f3e521d3fe8a';

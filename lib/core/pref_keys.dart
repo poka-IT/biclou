@@ -1,0 +1,35 @@
+/// Preference keys of the [KeyValueStore], in one place, so the store can
+/// be opened with an allow list and no layer invents its own key.
+abstract final class PrefKeys {
+  static const clientToken = 'api.clientToken';
+  static const city = 'city.choice';
+  static const lastCity = 'city.last';
+  static const deviceId = 'auth.deviceId';
+  static const mapFilter = 'map.filter';
+  static const lastPosition = 'map.lastPosition';
+  static const onboarded = 'app.onboarded';
+  static const lastEmail = 'auth.lastEmail';
+  static const pendingWrites = 'writes.pending';
+  static const recentPlaces = 'plan.recent';
+
+  /// `false` lets the screen sleep during a ride; on by default.
+  static const rideScreenOn = 'ride.screenOn';
+
+  /// A ticket purchase whose outcome is not settled yet (docs/api.md §4.4).
+  static const pendingPurchase = 'pay.pendingPurchase';
+
+  static const all = {
+    clientToken,
+    city,
+    lastCity,
+    deviceId,
+    mapFilter,
+    lastPosition,
+    onboarded,
+    lastEmail,
+    pendingWrites,
+    recentPlaces,
+    pendingPurchase,
+    rideScreenOn,
+  };
+}

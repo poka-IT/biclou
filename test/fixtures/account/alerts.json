@@ -1,0 +1,6 @@
+[
+  { "value": "NO_VALID_SUBSCRIPTIONS", "key": "no.valid.subscriptions", "isBlockingStatus": true, "blockingStatus": true },
+  { "value": "EXPIRING_CB", "key": "expiring.cb", "blockingStatus": false },
+  { "value": "A_FUTURE_ALERT", "key": "a.future.alert", "blockingStatus": true },
+  { "key": "no.value" }
+]

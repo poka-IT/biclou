@@ -1,0 +1,206 @@
+import 'dart:io';
+
+import 'package:biclou/core/error/failure.dart';
+import 'package:biclou/core/geo.dart';
+import 'package:biclou/core/kv_store.dart';
+import 'package:biclou/core/screen_wake.dart';
+import 'package:biclou/data/api/api_client.dart';
+import 'package:biclou/data/auth/identity_store.dart';
+import 'package:biclou/data/cache/disk_cache.dart';
+import 'package:biclou/data/geo/street_router.dart';
+import 'package:biclou/data/stations/bike.dart';
+import 'package:biclou/data/stations/station.dart';
+import 'package:biclou/data/stations/stations_api.dart';
+import 'package:biclou/state/environment.dart';
+import 'package:biclou/state/routing.dart';
+import 'package:biclou/state/services.dart';
+import 'package:clock/clock.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:latlong2/latlong.dart';
+
+import 'fake_http.dart';
+
+/// In-memory [SecretStore].
+final class MemorySecretStore implements SecretStore {
+  final values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String? value) async =>
+      value == null ? values.remove(key) : values[key] = value;
+}
+
+/// A [LocationSource] that never gets a fix unless told to.
+final class FakeLocationSource implements LocationSource {
+  FakeLocationSource({this.fixes = const [], this.refusal, this.firstFixAfter});
+
+  final List<UserLocation> fixes;
+
+  /// Delay before the first fix, as on a device warming up its receiver.
+  final Duration? firstFixAfter;
+
+  /// Thrown by [ensurePermission] when set.
+  final Object? refusal;
+  final opened = <String?>[];
+
+  @override
+  Future<void> ensurePermission() async {
+    if (refusal != null) throw refusal!;
+  }
+
+  @override
+  Future<UserLocation?> lastKnown() async => null;
+
+  @override
+  Stream<UserLocation> positions() {
+    final delay = firstFixAfter;
+    if (delay == null) return Stream.fromIterable(fixes);
+    return Stream.fromFuture(Future<void>.delayed(delay))
+        .asyncExpand((_) => Stream.fromIterable(fixes));
+  }
+
+  @override
+  Future<void> openSettingsFor(String? code) async => opened.add(code);
+}
+
+/// A [DiskCache] kept in memory: real file I/O never completes inside the
+/// fake clock of a widget test.
+final class MemoryDiskCache implements DiskCache {
+  final entries = <String, Cached<Object?>>{};
+
+  @override
+  Directory get dir => Directory.systemTemp;
+
+  @override
+  Future<Cached<Object?>?> read(String key) async => entries[key];
+
+  @override
+  Future<void> write(String key, Object? data) async => entries[key] = Cached(data, clock.now());
+
+  @override
+  Future<void> remove(String key) async => entries.remove(key);
+
+  @override
+  Future<void> removePrefix(String prefix) async =>
+      entries.removeWhere((k, _) => k.startsWith(prefix));
+}
+
+/// A [StationsApi] answering canned data.
+final class FakeStationsApi implements StationsApi {
+  FakeStationsApi({
+    this.contracts = const [],
+    this.stations = const [],
+    LiveFeed? feed,
+    this.terminals = const {},
+  }) : feed = feed ?? LiveFeed(byNumber: const {}, updatedAt: DateTime.utc(2026));
+
+  final List<Object?> contracts;
+  final List<Object?> stations;
+  final LiveFeed feed;
+  final Set<int> terminals;
+
+  @override
+  Future<Set<int>> cardTerminals(String contract) async => terminals;
+
+  @override
+  Future<List<Object?>> contractsRaw() async => contracts;
+
+  @override
+  Future<List<Object?>> stationsRaw(String contract) async => stations;
+
+  @override
+  Future<LiveFeed> live(String contract) async => feed;
+
+  @override
+  Future<List<Bike>> bikes(String contract, int station) async => const [];
+
+  @override
+  Future<Station?> station(String contract, int number) async => null;
+}
+
+AppEnvironment testEnvironment() {
+  final dir = Directory.systemTemp.createTempSync('biclou-test-');
+  return AppEnvironment(
+    supportDir: dir,
+    cacheDir: Directory('${dir.path}/cache')..createSync(),
+    logDir: Directory('${dir.path}/logs')..createSync(),
+    appVersion: '0.0.0',
+    buildNumber: '0',
+    userAgent: 'Biclou/test',
+    device: const {},
+  );
+}
+
+/// An [ApiClient] that never touches the network: every route answers
+/// `418 test.noNetwork` (no retry), unless [respond] says otherwise.
+ApiClient offlineApiClient([Responder? respond]) =>
+    fakeClient(FakeAdapter(respond ?? (_) => FakeResponse.error(418, 'test.noNetwork')));
+
+/// Records what the app asked of the screen.
+final class FakeScreenWake implements ScreenWake {
+  final calls = <bool>[];
+
+  /// The last request: whether the screen is kept on now.
+  bool get on => calls.isNotEmpty && calls.last;
+
+  @override
+  Future<void> keepOn(bool on) async => calls.add(on);
+}
+
+/// The five platform seams plus the network services, all in memory. A
+/// provider built on [apiClientProvider] that a test does not replace gets
+/// [offlineApiClient], so a widget test never reaches the real API.
+List<Override> testOverrides({
+  KeyValueStore? prefs,
+  LocationSource? location,
+  StationsApi? stationsApi,
+  ApiClient? api,
+  ScreenWake? screen,
+  StreetRouter? router,
+}) => [
+  appEnvironmentProvider.overrideWithValue(testEnvironment()),
+  preferencesProvider.overrideWithValue(prefs ?? MemoryKeyValueStore()),
+  secretStoreProvider.overrideWithValue(MemorySecretStore()),
+  locationSourceProvider.overrideWithValue(location ?? FakeLocationSource()),
+  screenWakeProvider.overrideWithValue(screen ?? FakeScreenWake()),
+  apiClientProvider.overrideWithValue(api ?? offlineApiClient()),
+  stationsApiProvider.overrideWithValue(stationsApi ?? FakeStationsApi()),
+  diskCacheProvider.overrideWithValue(MemoryDiskCache()),
+  streetRouterProvider.overrideWithValue(router ?? FakeStreetRouter()),
+];
+
+/// Answers every leg at once with the straight segment, or fails with
+/// [failure]; records the legs asked.
+final class FakeStreetRouter implements StreetRouter {
+  FakeStreetRouter({this.failure});
+
+  final AppFailure? failure;
+  final legs = <(LatLng, LatLng, TravelMode)>[];
+
+  @override
+  String get baseUrl => StreetRouter.defaultBaseUrl;
+
+  @override
+  String get userAgent => 'Biclou/test';
+
+  @override
+  Future<StreetRoute> route(LatLng from, LatLng to, TravelMode mode, {CancelToken? cancel}) async {
+    legs.add((from, to, mode));
+    final f = failure;
+    if (f != null) throw f;
+    final metres = metresBetween(from, to);
+    return StreetRoute(
+      points: [from, to],
+      metres: metres,
+      duration: mode == TravelMode.foot ? walkingTime(metres) : cyclingTime(metres),
+    );
+  }
+}
+
+/// A container for state tests, disposed with the test.
+ProviderContainer testContainer({List<Override> overrides = const []}) =>
+    ProviderContainer(overrides: overrides, retry: (_, _) => null);

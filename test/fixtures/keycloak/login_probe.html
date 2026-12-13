@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<!-- Trimmed from a capture of the vls-toyama login page (2026-12-12). Session values replaced by fixed fakes. -->
+<html class="" lang="fr" dir="ltr">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+            <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <title>Se connecter à vls-default</title>
+        <link rel="icon" href="/resources/kisbs/login/vls-toyama/img/favicon.ico" />
+        <link href="/resources/kisbs/login/vls-toyama/css/vls-base-login.css" rel="stylesheet" />
+</head>
+
+<body class="vls-body-class" data-page-id="login-login">
+<div class="vls-centered-container">
+    <div id="kc-header" class="">
+      <header>
+                <h1 id="kc-page-title">    <!-- Init variables -->
+    <!-- End variables -->
+
+</h1>
+      </header>
+      <div id="kc-content">
+        <div id="kc-content-wrapper">
+
+
+    <!-- Init variables -->
+    <!-- End variables -->
+
+        <div id="kc-form">
+            <div id="kc-form-wrapper">
+                    <form id="kc-form-login" onsubmit="login.disabled = true; return true;"
+                          action="https://iam.cyclocity.fr/realms/vls-default/login-actions/authenticate?session_code=FAKE_SESSION_CODE_2&amp;execution=00000000-0000-4000-8000-000000000001&amp;client_id=vls-android-toyama&amp;tab_id=FAKE_TAB_ID_2&amp;client_data=FAKE_CLIENT_DATA_2&kc_locale=fr" method="post">
+                            <div class="vls-form-group">
+                                <input tabindex="1" id="username"
+                                       class="vls-form-input"
+                                       name="username" value="" type="text" autofocus
+                                       autocomplete="username"
+                                       aria-invalid=""
+                                       dir="ltr"
+                                       placeholder="Votre email"
+                                />
+                            </div>
+                        <div id="vls-connect-block" >
+    <script src="/resources/kisbs/login/vls-toyama/js/scripts-login.js"></script>
+    <div id="vls-password-container" class="vls-form-group">
+        <div class="password-container">
+            <input type="password" id="vls-password" name="password" class="vls-form-input"
+                   placeholder="Votre code secret (6 chiffres)" readonly required tabindex="2">
+            <span id="vls-clear-password" class="vls-clear-password" style="display: none;">&times;</span>
+        </div>
+
+        <div class="vls-number-pad"></div>
+    </div>
+
+                            <div class="vls-form-group ">
+                                <div id="kc-form-options">
+                                </div>
+                            </div>
+
+                            <div id="kc-form-buttons" class="vls-form-buttons">
+                                <input type="hidden" id="id-hidden-input" name="credentialId"
+                                       />
+                                <input tabindex="4"
+                                       class="vls-form-button   "
+                                       name="login" id="kc-login" type="button"
+                                       onclick="submitForm('kc-form-login');"
+                                       value="Connexion"/>
+                            </div>
+                        </div>
+                        <div class="">
+                                <span>
+                                    <a tabindex="6" href="/realms/vls-default/login-actions/reset-credentials?client_id=vls-android-toyama&amp;tab_id=FAKE_TAB_ID_2&amp;client_data=FAKE_CLIENT_DATA_2&kc_locale=fr">Code secret oublié ?</a>
+                                </span>
+                        </div>
+                    </form>
+            </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

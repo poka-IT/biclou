@@ -1,0 +1,162 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../core/log/log.dart';
+import '../data/account/models/booking.dart';
+import '../data/account/models/defect.dart';
+import '../data/account/models/offer.dart';
+import '../data/account/models/rewards.dart';
+import '../data/account/models/subscription.dart';
+import '../data/account/models/trip.dart';
+import '../domain/ride.dart';
+import 'account.dart';
+import 'services.dart';
+
+part 'ride.g.dart';
+
+/// The subscriptions that can unlock or book a bike (docs/api.md §6.1 step
+/// 3). Null when signed out.
+@riverpod
+Future<List<Subscription>?> rideSubscriptions(Ref ref) async {
+  final api = ref.watch(accountApiProvider);
+  return api?.usableSubscriptions();
+}
+
+/// The trips in progress on the account, the user's and their friends'
+/// (one account may ride several bikes, docs/api.md §6.7), polled while
+/// listened to: every [ridePollPeriod] during a ride, every
+/// [idlePollPeriod] otherwise (a ride started with a card at the dock shows
+/// up too), [failedPollPeriod] after a failure (docs/api.md §6.3). Null
+/// when signed out.
+///
+/// The timer is armed after the answer, since its period depends on it;
+/// requests never overlap and the previous value stays shown meanwhile.
+@riverpod
+Future<List<OngoingTrip>?> ongoingRides(Ref ref) async {
+  final api = ref.watch(accountApiProvider);
+  if (api == null) return null;
+  Timer? timer;
+  ref.onDispose(() => timer?.cancel());
+  try {
+    final trips = await api.ongoingTrips();
+    if (ref.mounted) {
+      timer = Timer(trips.isEmpty ? idlePollPeriod : ridePollPeriod, ref.invalidateSelf);
+    }
+    return trips;
+  } catch (_) {
+    if (ref.mounted) timer = Timer(failedPollPeriod, ref.invalidateSelf);
+    rethrow;
+  }
+}
+
+/// The trip the ride screens follow: the latest started of
+/// [ongoingRides]. Null when signed out or not riding.
+@riverpod
+Future<OngoingTrip?> currentRide(Ref ref) async {
+  final trips = await ref.watch(ongoingRidesProvider.future);
+  return trips == null ? null : currentTrip(trips);
+}
+
+/// The account's running booking, or null. Bookings only exist in the
+/// contracts that declare `bike.booking.duration`; the caller passes that
+/// fact so that other cities cost no request. Re-read when it ends;
+/// invalidated after a booking or an unlock of this app.
+@riverpod
+Future<Booking?> rideBooking(Ref ref, bool offered) async {
+  final api = ref.watch(accountApiProvider);
+  if (api == null || !offered) return null;
+  final booking = runningBooking(await api.bookings(), clock.now());
+  final end = booking?.endTime;
+  if (end != null && ref.mounted) {
+    final timer = Timer(
+      end.difference(clock.now()) + const Duration(seconds: 1),
+      ref.invalidateSelf,
+    );
+    ref.onDispose(timer.cancel);
+  }
+  return booking;
+}
+
+/// Points balance of the account (the booking price is in points). Null
+/// when signed out.
+@riverpod
+Future<RewardsBalance?> rideRewardsBalance(Ref ref) async {
+  final api = ref.watch(accountApiProvider);
+  return api?.rewards();
+}
+
+/// The points programme of [contract]: booking price, rating reward.
+@riverpod
+Future<RewardsConfiguration> rideRewardsRules(Ref ref, String contract) =>
+    ref.watch(contractContentApiProvider(contract)).rewardsConfiguration();
+
+/// "Je déconseille" reasons of [contract] (docs/api.md §6.4).
+@riverpod
+Future<List<DefectTypeGroup>> rideDefectGroups(Ref ref, String contract) =>
+    ref.watch(contractContentApiProvider(contract)).defectTypeGroups();
+
+/// The offers of [contract] by id, to name a subscription by its offer.
+@riverpod
+Future<Map<int, Offer>> rideOffers(Ref ref, String contract) async {
+  final offers = await ref.watch(contractContentApiProvider(contract)).offers();
+  return {for (final o in offers) o.id: o};
+}
+
+/// The last trip when it can still be rated (docs/api.md §6.4), else null.
+/// Read once, again when a followed ride ends, and dropped when the
+/// 3-hour window closes.
+@riverpod
+Future<Trip?> rideRatingInvitation(Ref ref) async {
+  final api = ref.watch(accountApiProvider);
+  if (api == null) return null;
+  ref.listen(currentRideProvider, (previous, next) {
+    if (previous?.value != null && next.hasValue && next.value == null) ref.invalidateSelf();
+  });
+  final trips = await api.trips(statuses: const {TripStatus.finished}, page: 0, size: 5);
+  final now = clock.now();
+  final trip = ratingInvitation(trips, now);
+  final end = trip?.endedAt;
+  if (end != null && ref.mounted) {
+    final timer = Timer(end.add(TripRating.window).difference(now), ref.invalidateSelf);
+    ref.onDispose(timer.cancel);
+  }
+  return trip;
+}
+
+/// A trip that just left `trips/ongoing`, looked up in the history: read
+/// every [rideEndHistoryRetry] until it appears, for [rideEndHistoryWait]
+/// at most (docs/api.md §6.3).
+@riverpod
+class EndedTrip extends _$EndedTrip {
+  DateTime? _since;
+
+  @override
+  Future<EndedTripLookup> build(String tripId) async {
+    final api = ref.watch(accountApiProvider);
+    if (api == null) return const EndedTripLookup(givenUp: true);
+    final since = _since ??= clock.now();
+    Timer? timer;
+    ref.onDispose(() => timer?.cancel());
+    try {
+      final history = await api.trips(statuses: const {TripStatus.finished}, page: 0, size: 10);
+      final lookup = lookupEndedTrip(
+        tripId: tripId,
+        history: history,
+        since: since,
+        now: clock.now(),
+      );
+      if (lookup.retryIn != null && ref.mounted) timer = Timer(lookup.retryIn!, ref.invalidateSelf);
+      if (lookup.givenUp) {
+        log.w('ride', 'ended trip not in the history after the wait', data: {'trip': tripId});
+      }
+      return lookup;
+    } catch (_) {
+      if (ref.mounted && clock.now().isBefore(since.add(rideEndHistoryWait))) {
+        timer = Timer(rideEndHistoryRetry, ref.invalidateSelf);
+      }
+      rethrow;
+    }
+  }
+}

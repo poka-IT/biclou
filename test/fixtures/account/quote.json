@@ -1,0 +1,31 @@
+{
+  "offerId": 1100801,
+  "subtypeKiwiId": 15,
+  "initialPrice": 100,
+  "reductionAmount": 0,
+  "finalPrice": 100,
+  "optionOnlinePrice": 0,
+  "optionShopPrice": 0,
+  "subscriptionEndDate": "2026-03-02T10:12:49.7123924",
+  "isBlocking": false,
+  "paymentMethods": ["CB"],
+  "deferreds": [],
+  "deferredsShop": [],
+  "sight": {
+    "initialPrice": 100,
+    "reductionAmount": 0,
+    "finalPrice": 100,
+    "optionOnlinePrice": 0,
+    "optionShopPrice": 0,
+    "items": []
+  },
+  "supplements": [],
+  "itemSales": [
+    {
+      "amount": 100,
+      "nature": "SUBSCRIPTION",
+      "date": "2026-03-01T10:12:49.711237417",
+      "direction": "DEBIT"
+    }
+  ]
+}
