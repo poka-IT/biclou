@@ -1,0 +1,20 @@
+# App Store metadata for `fastlane deliver`, run from the repository root.
+#
+# Google Play (`fastlane supply`) and F-Droid both read
+# fastlane/metadata/android/<locale>/. deliver's default folder is
+# fastlane/metadata/, where supply's `android/` folder would be taken for a
+# locale. The App Store texts therefore live in their own folder,
+# fastlane/metadata/ios/, and screenshots in fastlane/screenshots/ios/.
+# See docs/publication.md.
+
+app_identifier("legal.p2p.biclou")
+platform("ios")
+
+metadata_path("./fastlane/metadata/ios")
+screenshots_path("./fastlane/screenshots/ios")
+
+# Texts only: the build goes up through Xcode or `xcrun altool`, and the
+# screenshots come later.
+skip_binary_upload(true)
+skip_screenshots(true)
+submit_for_review(false)

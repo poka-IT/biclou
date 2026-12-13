@@ -1,0 +1,36 @@
+Biclou est une application indépendante et non officielle pour les vélos en libre-service JCDecaux Cyclocity : vélôToulouse et 19 autres villes. Elle n'est ni éditée ni approuvée par JCDecaux ni par les collectivités qui gèrent ces services. Vous vous connectez avec votre compte du service de votre ville : vos abonnements, tickets et points restent ceux de ce compte.
+
+LA CARTE
+• Vélos mécaniques, vélos électriques et places libres de chaque station, mis à jour toutes les 20 secondes.
+• Filtres : vélos, vélos électriques, places, stations équipées d'un terminal de carte bancaire.
+• État du service : stations hors ligne ou fermées, fermetures annoncées, actualités.
+• Stations favorites.
+
+LE TRAJET
+• Cherchez une adresse, un lieu ou une station, ou faites un appui long sur la carte. Biclou choisit une station de départ qui a des vélos et une station d'arrivée qui a des places libres, puis trace l'itinéraire dans les rues, à vélo et à pied.
+• Pendant le trajet, Biclou surveille la station d'arrivée. Si elle se remplit, il propose une autre station proche de votre destination.
+
+LA LOCATION
+• Devant la borne, faites glisser le bouton pour libérer le vélo. Sur la fiche d'une station, faites glisser la tuile d'un vélo pour le libérer ou le réserver.
+• Réservation d'un vélo avec vos points, dans les villes qui la proposent.
+• Un vélo pour un ami : jusqu'à 5 vélos sur votre compte, le vôtre compris, chacun avec son ticket.
+• Mode trajet : durée, places libres autour de vous, écran allumé si vous le souhaitez, notification du trajet quand l'application passe en arrière-plan.
+• En fin de trajet : durée, coût et points gagnés, puis une note pour le vélo ou le signalement d'un défaut.
+
+LE COMPTE
+• Historique des trajets, factures et reçus, statistiques par semaine, mois ou année.
+• Offres : tickets et formules en vente dans l'application, payés avec la carte bancaire enregistrée sur la page de paiement de l'opérateur.
+• Points de fidélité : solde, historique, réservation, trajet offert à un ami.
+• Informations personnelles, aide, message au service client.
+• Plusieurs villes connectées en même temps.
+• Thème clair ou thème sombre.
+
+LES VILLES
+Toulouse, Amiens, Besançon, Bruxelles, Cergy-Pontoise, Dublin, Lillestrøm, Ljubljana, Lund, Luxembourg, Lyon, Maribor, Mulhouse (carte seulement), Namur, Nancy, Nantes, Séville, Toyama, Valence (Espagne) et Vilnius.
+
+VOS DONNÉES
+Biclou n'a pas de serveur et n'affiche pas de publicité. Vos identifiants partent directement au service d'identification de l'opérateur ; votre code secret reste chiffré sur le téléphone. Sur le téléphone, votre position sert à trouver les stations proches. Pour l'itinéraire à pied depuis votre position, une position arrondie à une dizaine de mètres est envoyée au service d'itinéraires OSRM de FOSSGIS. La recherche d'adresses passe par Photon (komoot), les fonds de carte viennent de CARTO ou d'Esri, sur les données OpenStreetMap.
+
+LOGICIEL LIBRE
+Le code de Biclou est publié sous licence GNU GPL version 3 ou ultérieure : https://github.com/poka-IT/biclou
+Site, aide et politique de confidentialité : https://biclou-city.fr

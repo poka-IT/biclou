@@ -1,0 +1,286 @@
+# Publication de Biclou : Google Play, App Store, F-Droid
+
+État au 2026-12-13. Identifiant Android et iOS : `legal.p2p.biclou`. Prochaine version : 1.0.2, `versionCode` 3.
+
+Chaque règle cite sa source et la date de lecture. Une affirmation sans source est écrite « hypothèse ». Notation : `GP n` désigne la page `https://support.google.com/googleplay/android-developer/answer/n?hl=en` ; toutes les pages citées ont été lues le 2026-12-13.
+
+Textes des fiches : `fastlane/metadata/android/fr-FR/` (Google Play et F-Droid), `fastlane/metadata/ios/fr-FR/` (App Store). Brouillon F-Droid : `docs/fdroid/legal.p2p.biclou.yml`.
+
+## 1. Ordre des opérations
+
+1. Corriger dans l'app les points de la section 2 (suppression de compte, lien vers la politique de confidentialité, dépendances non libres).
+2. Mettre en ligne sur `https://biclou-city.fr` : `/confidentialite`, `/mentions-legales`, `/support` avec un moyen de contact, et une page qui explique la suppression du compte.
+3. Créer la clé d'envoi Android (section 3).
+4. Google Play : ouvrir le compte, publier la 1.0.2 en test fermé, tenir 12 testeurs pendant 14 jours, demander l'accès à la production (section 4).
+5. App Store : adhérer au programme, signer dans Xcode, envoyer la 1.0.2 avec le compte de démonstration (section 5).
+6. F-Droid : étiqueter `v1.0.2`, pousser les métadonnées, puis ouvrir la demande d'inclusion quand le dépôt a trois mois d'existence publique (section 6).
+
+## 2. À corriger dans l'app avant soumission
+
+Constats de l'audit ; ce lot ne modifie ni `lib/` ni `pubspec.yaml`.
+
+| Constat | Magasins | Source de la règle | Correction proposée |
+| --- | --- | --- | --- |
+| `mobile_scanner` est déclaré dans `pubspec.yaml` mais aucun fichier de `lib/` ne l'importe. Il apporte ML Kit, les services Google Play et la télémétrie Google (`com.google.android.datatransport`) | F-Droid, Google Play | F-Droid Inclusion Policy ; ML Kit : developers.google.com/ml-kit/android-data-disclosure (« Device information… Used for diagnostics and usage analytics ») | Retirer `mobile_scanner`, la permission `CAMERA` du manifeste et `NSCameraUsageDescription`. Coût nul |
+| `geolocator_android` tire `play-services-location` | F-Droid | F-Droid Inclusion Policy | Correctif à la construction côté F-Droid (section 6.4) |
+| Le bouton « Créer un compte » ouvre l'inscription de l'opérateur, et l'app n'offre aucune suppression de compte. La couche `data` sait déjà envoyer `ACCOUNT_UNSUBSCRIBE` (`lib/data/account/models/process.dart`, docs/api.md §6.6) | Google Play, App Store | GP 13327111 ; App Review 5.1.1(v) et FAQ Apple (section 5.5) | Écran « Supprimer mon compte » dans Compte, plus une page web qui décrit la démarche |
+| Aucun lien vers la politique de confidentialité dans l'app | Google Play | GP 10144311 : « a privacy policy link or text within the app itself » | Lien vers `https://biclou-city.fr/confidentialite` dans Compte, Aide |
+| L'itinéraire à vélo essaie `https://www.google.com/maps/...` avant `geo:` sur Android (`lib/features/ride/ride_widgets.dart`) : un lien https s'ouvre toujours, `geo:` n'est jamais atteint | F-Droid | hypothèse : un relecteur F-Droid peut y voir la promotion d'un service non libre | Mettre `geo:` en premier sur Android |
+| La vue web de connexion suit tout lien (seule la redirection finale est interceptée) | App Store | hypothèse : la question « Unrestricted Web Access » de la classification par âge | Limiter la navigation aux hôtes de l'opérateur et des fournisseurs d'identité |
+| Le texte de localisation iOS cite « moins de 200 m » : la distance va de 50 à 400 m selon la ville (docs/api.md §8.1) et l'itinéraire à pied n'y figure pas | App Store | App Review 5.1.1 (hypothèse : texte d'usage précis attendu) | « Biclou utilise votre position pour montrer les stations proches, tracer l'itinéraire à pied jusqu'à la station et vérifier que vous êtes près de la borne avant de libérer un vélo. » |
+
+## 3. Clé d'envoi Android
+
+`android/app/build.gradle.kts` signe le build `release` avec la clé décrite dans `android/key.properties` quand ce fichier existe. Sans lui, le build `release` garde la clé de débogage, comme avant. `android/.gitignore` ignore déjà `key.properties`, `*.jks` et `*.keystore`. Vérifié le 2026-12-13 avec `./gradlew :app:signingReport` : configuration `upload` avec le fichier, `debug` sans lui.
+
+Création, une seule fois (garder le fichier hors du dépôt) :
+
+```sh
+mkdir -p ~/Documents/biclou-keys
+# Mot de passe aléatoire, rangé dans le trousseau macOS
+security add-generic-password -a upload -s biclou-upload-key -w "$(openssl rand -base64 24)"
+# Clé d'envoi, protégée par ce mot de passe
+export BICLOU_UPLOAD_KEY_PASSWORD="$(security find-generic-password -s biclou-upload-key -a upload -w)"
+/opt/homebrew/opt/openjdk@21/bin/keytool -genkeypair -v \
+  -keystore ~/Documents/biclou-keys/biclou-upload.jks -storetype PKCS12 \
+  -alias upload -keyalg RSA -keysize 4096 -validity 10000 \
+  -storepass:env BICLOU_UPLOAD_KEY_PASSWORD -keypass:env BICLOU_UPLOAD_KEY_PASSWORD \
+  -dname "CN=Biclou"
+```
+
+`-storepass:env` lit le mot de passe dans une variable d'environnement (page de manuel de `keytool`, JDK 21). `security add-generic-password -w` placé en fin de commande demande le mot de passe au clavier (page de manuel de `security`).
+
+`android/key.properties`, sans mot de passe :
+
+```properties
+storeFile=/Users/<vous>/Documents/biclou-keys/biclou-upload.jks
+keyAlias=upload
+```
+
+Build pour Google Play :
+
+```sh
+BICLOU_UPLOAD_KEY_PASSWORD="$(security find-generic-password -s biclou-upload-key -a upload -w)" \
+  fvm flutter build appbundle --release --dart-define-from-file=keys.json
+# sortie : build/app/outputs/bundle/release/app-release.aab
+```
+
+`BICLOU_UPLOAD_KEY_PASSWORD` sert de mot de passe au fichier et à la clé ; `storePassword` et `keyPassword` dans `key.properties` restent possibles et passent avant la variable.
+
+Sauvegarder le fichier `.jks` et son mot de passe ailleurs que sur ce Mac. Une clé d'envoi perdue se remplace : « If compromised or lost, Google can reset it for you » (GP 9842756). Une nouvelle app est inscrite d'office à la signature par Google : « Your app will be automatically enrolled in quantum-ready, hybrid signing with Google-generated keys » (GP 9842756).
+
+## 4. Google Play, compte personnel
+
+### 4.1 Compte
+
+- [ ] Frais : « There is a US$25 one-time registration fee » (GP 6112435).
+- [ ] Informations demandées : nom du développeur, nom légal, adresse légale, e-mail et téléphone de contact, e-mail du développeur, statut de professionnel. « You must verify your contact email address, contact phone number, and developer email address using a one-time password » (GP 13628312).
+- [ ] Pièce d'identité officielle si le profil de paiement Google n'est pas déjà vérifié (GP 10841920).
+- [ ] « personal account owners must verify access to an Android device using the Play Console mobile app before publishing apps » (GP 6112435).
+- [ ] Affichage public : « Google displays your legal name, your country (based on your legal address), and your developer email address on Google Play » (GP 13628312). Prévoir une adresse e-mail dédiée.
+- [ ] Statut de professionnel (trader) à déclarer « by February 1, 2027 » ; un loisir sans revenu est « unlikely to be a trader » (GP 17594752). Déclaré professionnel, le téléphone et l'adresse deviennent publics (GP 17594752).
+- Vérification des développeurs Android : « For most Play developers, no new action is required for identity verification » et le nom de paquet est enregistré à la création de l'app dans la Play Console (developer.android.com/developer-verification/guides/google-play-console).
+
+### 4.2 Test fermé obligatoire
+
+- [ ] « Developers with personal accounts created after November 13, 2023, must run a closed test for their app with a minimum of 12 testers who have been opted in continuously for at least 14 days » (GP 14151465).
+- [ ] Puis demander l'accès à la production : « When you apply, you answer questions to help clarify your app design, testing process, and production readiness » (GP 14151465).
+- Hypothèse : chaque testeur doit avoir un compte vélo dans une des villes pour tester la location ; la carte et le planificateur se testent sans compte.
+
+### 4.3 Build
+
+- [ ] Niveau d'API cible : « Starting August 31, 2026: New apps and app updates must target Android 16 (API level 36) or higher » (GP 11926878). Biclou hérite de `flutter.targetSdkVersion`, qui vaut 36 dans Flutter 3.50.2 (`packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt`) : conforme. `minSdk` vaut 24.
+- [ ] Format : « From August 2021, new apps are required to publish with the Android App Bundle on Google Play » (developer.android.com/guide/app-bundle). Commande en section 3.
+- [ ] `pubspec.yaml` : `version: 1.0.2+3`.
+
+### 4.4 Fiche
+
+| Champ | Fichier | Limite (source) | Longueur |
+| --- | --- | --- | --- |
+| Nom | `title.txt` | 30 (GP 9859152) | 30 |
+| Description courte | `short_description.txt` | 80 (GP 9859152) | 74 |
+| Description complète | `full_description.txt` | 4 000 (GP 9859152) | 3 127 |
+| Notes de version | `changelogs/3.txt` | 500 (GP 9859348) | 356 |
+| Icône | `images/icon.png` | PNG 32 bits avec alpha, 512 × 512, 1 024 Ko au plus (GP 9866151) | RGBA, 216 Ko |
+| Bannière | `images/featureGraphic.png` | JPEG ou PNG 24 bits sans alpha, 1 024 × 500 (GP 9866151) | RGB |
+| Captures | `images/phoneScreenshots/` | de 2 à 8 (GP 9866151) | à fournir |
+
+Pour la première version, copier les textes à la main dans la Play Console. Ensuite, `fastlane supply` lit le même dossier (docs.fastlane.tools/actions/supply/ ; le champ `full_description` est confirmé dans le code de fastlane, `supply/lib/supply.rb`).
+
+### 4.5 Contenu de l'application
+
+- [ ] Politique de confidentialité : « Even developers with apps that do not collect any user data must complete this form and provide a link to their privacy policy » (GP 10787469), plus un lien dans l'app (GP 10144311).
+- [ ] Classification IARC : « All apps must have a content rating from the IARC to be on Google Play » ; sans elle, « Apps without a content rating will be removed from the Play Store » (GP 9898843). Réponses prévues (hypothèse sur le résultat : PEGI 3) : ni violence, ni contenu sexuel, ni jeu d'argent, ni échange entre utilisateurs, ni partage de la position avec d'autres utilisateurs ; achats de services réels (tickets de vélo).
+- [ ] Public cible : adultes (hypothèse : évite les règles « Familles »).
+- [ ] Publicité : aucune.
+- [ ] Suppression de compte : obligatoire dès que l'app « directs the user to an app account creation flow outside of the app » ; il faut « an in-app path to delete their app accounts and associated data; and… a web link resource where users can request app account deletion » (GP 13327111). Aucune page ne traite un compte détenu par un tiers ; le bouton « Créer un compte » expose Biclou à cette règle (section 2).
+
+### 4.6 Sécurité des données
+
+Définitions (GP 10787469) : « "Collect" means transmitting data from your app off a user's device » ; « "Sharing" refers to transferring user data collected from your app to a third party ». Ne compte pas comme partage : « Transferring user data to a third party based on a specific user-initiated action, where the user reasonably expects the data to be shared ». Aucune page ne traite une app cliente d'un service où l'usager a son compte ; lecture retenue : les données que le code de Biclou envoie à l'opérateur sont collectées, et transmises à la demande de l'usager, donc non partagées.
+
+Flux mesurés dans le code au 2026-12-13 :
+
+| Donnée (catégorie Google) | Destinataire | Quand | Réponse proposée |
+| --- | --- | --- | --- |
+| Adresse e-mail | opérateur (Keycloak) | connexion | collectée, obligatoire pour le compte, gestion du compte |
+| Nom, téléphone, adresse postale, date de naissance (« Other info ») | opérateur | modification du profil | collectées, facultatives, gestion du compte |
+| Identifiants utilisateur (`accountId`) | opérateur | chaque appel de compte | collectés, fonctionnement de l'app |
+| Identifiants d'appareil : nombre aléatoire par installation (`lib/data/auth/sign_in.dart`) | opérateur | connexion | collectés, gestion du compte |
+| Historique d'achats | opérateur | achat d'un ticket | collecté, fonctionnement de l'app |
+| Autre contenu de l'utilisateur : message au service client, avis sur un vélo, signalement | opérateur | envoi par l'usager | collecté, facultatif, fonctionnement de l'app |
+| Position précise, arrondie à 4 décimales (environ 11 m) | FOSSGIS (OSRM) | itinéraire à pied depuis la position | collectée, facultative, fonctionnement de l'app, non partagée (action de l'usager) |
+| Historique de recherche dans l'app | komoot (Photon) | recherche d'adresse | collecté, facultatif, fonctionnement de l'app |
+| Carte bancaire | page Worldline de l'opérateur | saisie dans la page de paiement | non collectée : saisie hors du code de Biclou |
+| Journal et crash | aucun | restent sur le téléphone ; l'usager peut les exporter lui-même | non collectés |
+
+- Chiffrement en transit : oui, aucun appel `http://` dans `lib/`.
+- Suppression : par le compte de l'opérateur (section 2).
+- Si `mobile_scanner` reste, ML Kit envoie à Google des informations sur l'appareil et l'app « for diagnostics and usage analytics » (developers.google.com/ml-kit/android-data-disclosure) : il faudrait le déclarer.
+
+### 4.7 Accès pour les relecteurs
+
+- [ ] App content, Sign-in details : « you must provide all required details to enable access to your app » (GP 9859455). « Your sign-in details must be accessible at all times, reusable, and valid regardless of user location » (GP 15748846). « Provide an active demo account » (GP 10788890, point 3.3).
+- [ ] À fournir par vous : un compte vélôToulouse dédié aux relecteurs (adresse e-mail et code à 6 chiffres), sans carte bancaire, et ces instructions : choisir Toulouse, se connecter avec le compte fourni, la location demande d'être devant une borne.
+- L'opérateur n'accepte qu'un appareil connecté à la fois par compte (texte `loginOtherDeviceBody` de l'app) : avec votre propre compte, la connexion du relecteur échouerait tant que votre téléphone reste connecté. Le compte dédié doit être déconnecté de tout appareil avant chaque revue.
+
+### 4.8 Règles à risque pour un client non officiel
+
+- Usurpation : « Don't imply that your app is related to or authorized by someone that it isn't », exemple cité : « copying the logo of a business entity to falsely suggest it is an official app » (GP 9888374).
+- Propriété intellectuelle : « If your app uses another party's trademarks in a way that is likely to cause confusion, your app may be suspended » (GP 9888072).
+- Abus d'appareil et de réseau : violation citée, « Apps that access or use a service or API in a manner that violates its terms of service » (GP 9888379).
+
+Mesures déjà prises dans les textes : nom et icône propres à Biclou, aucun logo d'opérateur, aucune marque dans le nom ni dans la description courte, mention « indépendante et non officielle » en première phrase. Mesures à prendre :
+
+- [ ] Lire les CGAU de vélôToulouse et des autres villes à la recherche d'une clause sur les applications tierces (hypothèse : non vérifié).
+- [ ] Demander à JCDecaux (et à Tisséo pour Toulouse) une autorisation écrite d'utiliser l'API. Elle sert aussi pour Apple (5.2.2).
+- `ApiClient` respecte les limites de débit relevées (docs/api.md §4.1).
+
+## 5. App Store, compte individuel
+
+### 5.1 Compte
+
+- [ ] « The Apple Developer Program is 99 USD per membership year. Prices may vary by region and are listed in local currency during the enrollment process » (developer.apple.com/programs/enroll/). Prix en euros : non vérifié.
+- [ ] « you'll need an Apple Account with two-factor authentication turned on and be the legal age of majority in your region. Make sure to use your legal name in the first and last name fields of your Apple Account » (même page).
+- [ ] Nom du vendeur : « Your personal legal name is needed so that you can enter into contracts with Apple. Your name will be displayed as the seller name of your apps on the App Store » (même page).
+- [ ] Statut de professionnel (DSA) : « if you're a hobbyist and you developed your app with no intention of commercializing it, you may not be considered a trader ». Déclaré professionnel, adresse, téléphone et e-mail sont publiés sur la fiche dans l'Union européenne ; déclaré non professionnel, la fiche indique que le droit de la consommation ne s'applique pas (developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements).
+
+### 5.2 Xcode et build
+
+- [ ] Identifiant du bundle : `legal.p2p.biclou` (`ios/Runner.xcodeproj/project.pbxproj`, cible Runner). L'enregistrer dans Certificates, Identifiers & Profiles, ou laisser Xcode le faire en signature automatique.
+- [ ] `DEVELOPMENT_TEAM` est absent du projet : choisir l'équipe dans Xcode, cible Runner, Signing & Capabilities. Xcode l'écrit alors dans `project.pbxproj`.
+- [ ] Build : `fvm flutter build ipa --release --dart-define-from-file=keys.json`, puis envoi par Xcode (Organizer) ou Transporter.
+- [ ] Manifeste de confidentialité : « Starting May 1, 2024, apps that don't describe their use of required reason API in their privacy manifest file aren't accepted by App Store Connect » (developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) ; Flutter figure dans la liste des SDK concernés (developer.apple.com/support/third-party-SDK-requirements/). Dix des onze greffons iOS résolus livrent un `PrivacyInfo.xcprivacy` ; `path_provider_foundation` 2.6.0 n'en a pas (relevé dans le cache pub). Le manifeste du moteur Flutter iOS n'a pas pu être vérifié (artefacts iOS absents de ce Mac). Hypothèse : si App Store Connect signale une raison manquante à l'envoi, ajouter `ios/Runner/PrivacyInfo.xcprivacy`.
+- [ ] Chiffrement : `ITSAppUsesNonExemptEncryption` est absent de `Info.plist`, App Store Connect posera la question à chaque envoi. Apple : « Set the value to NO if your app… only uses forms of encryption that are exempt » et « Typically, the use of encryption that's built into the operating system, for example, when your app makes HTTPS connections using URLSession, is exempt from export documentation upload requirements » (developer.apple.com/documentation/security/complying-with-encryption-export-regulations). Hypothèse : les appels de Biclou passent par Dio et `dart:io`, dont la pile TLS est embarquée dans le moteur Flutter, hors URLSession ; seules les pages de connexion et de paiement passent par WKWebView. Pour la France : « The import and export of encryption apps distributed in France are also controlled by the French Government » (developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance). Hypothèse à trancher par vous : HTTPS seul relève de l'exemption ; une fois tranché, ajouter la clé à `Info.plist`.
+
+### 5.3 Fiche (`fastlane deliver`)
+
+`deliver` lit par défaut `fastlane/metadata/<langue>/`, où le dossier `android/` de `supply` passerait pour une langue. `fastlane/Deliverfile` fixe donc `metadata_path("./fastlane/metadata/ios")` et `screenshots_path("./fastlane/screenshots/ios")` ; lancer `fastlane deliver` depuis la racine du dépôt. Format des fichiers : docs.fastlane.tools/actions/deliver/.
+
+| Champ | Fichier | Limite (source) | Longueur |
+| --- | --- | --- | --- |
+| Nom | `name.txt` | 30 (developer.apple.com/help/app-store-connect/reference/app-information/app-information) | 30 |
+| Sous-titre | `subtitle.txt` | 30 (même page) | 29 |
+| Texte promotionnel | `promotional_text.txt` | 170 (developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information) | 141 |
+| Description | `description.txt` | 4 000 (même page) | 3 127, identique à Google Play |
+| Mots-clés | `keywords.txt` | 100 octets (même page) | 97 octets |
+| URL d'assistance, marketing, confidentialité | `support_url.txt`, `marketing_url.txt`, `privacy_url.txt` | | |
+
+- Mots-clés : « Names of other apps or companies aren't allowed » (page platform-version-information) : seulement des noms de villes et des mots courants. Le nom de l'app est déjà indexé.
+- URL d'assistance : « This URL must lead to actual contact information (legal address, email address, telephone number), as may be required by local law » (même page). La page `/support` doit donner au moins une adresse de contact.
+- Notes de version : « This property isn't available for the first version of the app » (même page). La 1.0.2 sera la première version sur l'App Store, donc pas de `release_notes.txt`. Texte prêt pour la version suivante, à reprendre de `fastlane/metadata/android/fr-FR/changelogs/3.txt`.
+- Copyright, obligatoire : « 2026 <votre nom> » (même page).
+- Captures obligatoires : iPhone à Dynamic Island taille moyenne (1206 × 2622 ou 1179 × 2556) et, si l'app tourne sur iPad, iPad 13 pouces (2064 × 2752 ou 2048 × 2732), sans transparence (developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications). Le projet déclare `TARGETED_DEVICE_FAMILY = "1,2"` (iPhone et iPad) : soit fournir les captures iPad, soit passer à `1` (iPhone seul).
+- Catégorie proposée : Navigation, puis Voyages (hypothèse : choix éditorial).
+- Classification par âge : hypothèse 4+ si la vue web de connexion est limitée aux pages de l'opérateur (section 2).
+
+### 5.4 Confidentialité de l'app (App Privacy)
+
+Définition : collecter, c'est « transmitting data off the device in a way that allows you and/or your third-party partners to access it for a period longer than what is necessary to service the transmitted request in real time » ; les partenaires sont « analytics tools, advertising networks, third-party SDKs, or other external vendors whose code you've added to your app ». Pour un paiement saisi hors de l'app : « it is not collected and does not need to be disclosed » (developer.apple.com/app-store/app-privacy-details/).
+
+Lecture proposée (Apple ne traite pas le cas d'un client de service tiers) : les données envoyées à l'opérateur ne sont accessibles ni à vous ni à un partenaire au sens d'Apple, donc non collectées. À déclarer par prudence :
+
+- Position précise : fonctionnement de l'app, non liée à l'identité, sans pistage (itinéraires OSRM).
+- Historique de recherche : fonctionnement de l'app, non lié à l'identité, sans pistage (Photon).
+
+Variante prudente : déclarer aussi coordonnées, identifiants, achats et contenu de l'utilisateur, liés à l'identité, fonctionnement de l'app.
+
+### 5.5 Règles de l'App Review à risque
+
+Source : developer.apple.com/app-store/review/guidelines/.
+
+- 5.2.1 : « Don't use protected third-party material such as trademarks… without permission, and don't include misleading, false, or copycat representations, names, or metadata in your app bundle or developer name. »
+- 5.2.2 : « If your app uses, accesses, monetizes access to, or displays content from a third-party service, ensure that you are specifically permitted to do so under the service's terms of use. Authorization must be provided upon request. » C'est le risque principal : sans autorisation écrite de JCDecaux, un refus sur ce motif reste possible.
+- 4.1(b) : « Submitting apps which impersonate other apps or services is considered a violation of the Developer Code of Conduct ». 4.1(c) : « You cannot use another developer's icon, brand, or product name in your app's icon or name, without approval from the developer. »
+- 2.3.7 : « don't try to pack any of your metadata with trademarked terms, popular app names… »
+- 2.1(a) : « include demo account info (and turn on your back-end service!) if your app includes a login. If you are unable to provide a demo account due to legal or security obligations, you may include a built-in demo mode in lieu of a demo account with prior approval by Apple. »
+- 5.1.1(v) : « If your app supports account creation, you must also offer account deletion within the app. » FAQ : pour un lien externe vers la création de compte, la suppression dans l'app reste due ; « If people need to visit a website to finish deleting their account, include a link directly to the page on your website where they can complete the process » (developer.apple.com/support/offering-account-deletion-in-your-app/).
+- 4.8 : pas d'autre service de connexion à ajouter quand « Your app is a client for a specific third-party service and users are required to sign in to their mail, social media, or other third-party account directly to access their content ».
+- 3.1.3(e) : « If your app enables people to purchase physical goods or services that will be consumed outside of the app, you must use purchase methods other than in-app purchase ». Les tickets de vélo en relèvent.
+
+### 5.6 Notes de revue et compte de démonstration
+
+- Notes : `fastlane/metadata/ios/review_information/notes.txt`, en anglais pour l'équipe de revue.
+- Compte de démonstration : le même compte vélôToulouse dédié qu'en 4.7. `demo_user.txt` et `demo_password.txt` se posent dans `fastlane/metadata/ios/review_information/`, ignoré par git sauf `notes.txt` ; ou se saisissent dans App Store Connect. Vos nom, téléphone et e-mail de contact pour la revue se saisissent de la même façon.
+
+## 6. F-Droid
+
+### 6.1 Conditions
+
+- « All applications in the repository must be Free, Libre and Open Source Software (FLOSS) » (f-droid.org/docs/Inclusion_Policy/).
+- « The implementation of proprietary tracking or advertising libraries and analytics tools such as Google Play Services and Firebase and Crashlytics and proprietary ad/tracking SDKs are strictly forbidden in all applications. Upstream developers must implement either a FLOSS alternative or a build flavour that does not require these dependencies » (même page).
+- « The Android SDK, Flutter SDK and Hermes have permission to use official prebuilt binaries until Debian provides alternative solutions » (même page).
+- « The application should have been actively developed for at least 3 months in public, unless: The application has been proven to have some users. The author has been maintaining other apps on F-Droid » (même page). Le dépôt GitHub public date du 2026-12-12 (API GitHub, relevé du 2026-12-13) : demande possible vers le 2027-03-12.
+- Licence : `GPL-3.0-or-later`. `fdroid lint` refuse l'identifiant nu `GPL-3.0` (Build Metadata Reference) ; `CONTRIBUTING.md` de `origin/main` dit « la GNU GPL version 3 ou ultérieure », d'où `-or-later`.
+
+### 6.2 Anti-fonctionnalités
+
+Source : f-droid.org/docs/Anti-Features/ et `config/antiFeatures.yml` de fdroiddata.
+
+- `NonFreeNet` (« promotes or depends entirely on a proprietary network service ») : s'applique, API et connexion Cyclocity, tuiles CARTO et Esri.
+- `TetheredNet` (« depends entirely on a service which is impossible (or not easy) to replace », non appliqué s'il existe « a simple configuration option that allows pointing the app to a running instance of an alternative, publicly available, self-hostable server solution ») : s'applique, le service Cyclocity ne s'auto-héberge pas, et les adresses de Photon et d'OSRM sont des constantes sans réglage.
+- `Tracking` : hypothèse, ne s'applique pas. L'app n'embarque aucun outil de mesure ; les tuiles de carte se chargent à l'affichage de la carte, et 5 des 94 raisons `Tracking` de fdroiddata seulement citent des cartes ou des tuiles (relevé du 2026-12-13).
+- `NonFreeAssets`, `NonFreeDep`, `NoSourceSince` : ne s'appliquent pas (polices sous OFL).
+
+### 6.3 Dépendances Android (audit du 2026-12-13)
+
+Arbre résolu par `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`. Le scanner de F-Droid classe `com.google.android.gms` et `com.google.mlkit` comme non libres (fdroid.gitlab.io/fdroid-suss/suss.json).
+
+| Greffon | Bibliothèque non libre | Solutions et coût |
+| --- | --- | --- |
+| `mobile_scanner` 7.5.1 | `com.google.mlkit:barcode-scanning:17.3.0`, qui tire `play-services-mlkit-barcode-scanning`, `play-services-base`, `play-services-basement`, `play-services-tasks`, `firebase-components` et la télémétrie `com.google.android.datatransport`. La variante « unbundled » tire aussi `play-services-mlkit-barcode-scanning` | Le retirer : aucun code ne l'utilise. Coût nul. Si un lecteur de QR code revient un jour : un greffon fondé sur ZXing pour les deux plateformes (hypothèse : à choisir et vérifier) |
+| `geolocator_android` 5.3.0 | `com.google.android.gms:play-services-location:21.2.0` | a) Correctif à la construction F-Droid (36 recettes de fdroiddata le font, voir 6.4) : rien à changer dans l'app ; à revérifier à chaque mise à jour de `geolocator_android`. b) Fork libre via `dependency_overrides` pour F-Droid seul (exemple `fr.onyx.lyon1`) : demande un `pubspec.lock` propre à F-Droid. c) Remplacer `geolocator` sur Android par un petit greffon maison sur `LocationManager`, derrière `LocationSource` (`lib/platform/geolocation.dart`, sept appels) : quelques centaines de lignes, et une première position plus lente sans le fournisseur « fused » (hypothèse) |
+| autres greffons | aucun paquet `com.google.android.gms`, `com.google.mlkit` ni `com.google.firebase` dans leur arbre | |
+
+Recommandation : retirer `mobile_scanner` dans l'app, et appliquer la solution a) pour `geolocator`. Le correctif a été rejoué le 2026-12-13 sur une copie des sources de `geolocator_android` 5.3.0 : plus aucune référence à `com.google.android.gms`. Les paquets de notification en cours d'ajout passent au même contrôle (hypothèse : `firebase_messaging` serait refusé).
+
+### 6.4 Recette fdroiddata
+
+Brouillon : `docs/fdroid/legal.p2p.biclou.yml`, calqué sur la recette Flutter de `io.github.jbinder.sprawlrun` (gitlab.com/fdroid/fdroiddata, lue le 2026-12-13) :
+
+- Flutter : srclib `flutter@stable`, puis `git checkout` de la version lue dans `.fvmrc` (3.50.2) ; 34 recettes procèdent ainsi, aucune n'appelle `fvm`.
+- `pub get --enforce-lockfile` : `pubspec.lock` doit être à jour dans le commit étiqueté.
+- Un seul APK universel (`app-release.apk`, `versionCode` 3), qui correspond tel quel à `changelogs/3.txt`. Variante par ABI : Flutter 3.50.2 donne `ABI × 1000 + versionCode` (arm 1, arm64 2, x86_64 4), d'où `VercodeOperation` `%c + 1000`, `%c + 2000`, `%c + 4000` ; la lecture des notes de version par F-Droid dans ce cas n'est pas vérifiée.
+- `AutoUpdateMode: Version`, `UpdateCheckMode: Tags` : une étiquette par version publiée (« Each official release commit… should have a tag », f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/). `commit` prend le hash complet.
+- Catégories : `Navigation`, `Public Transport` (existantes dans `config/categories.yml`).
+- Textes : F-Droid lit `fastlane/metadata/android/<langue>/` « from the latest release » (f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/). Description courte : 80 caractères au plus, sans point final (même page). « en-US is the F-Droid fallback language » : prévoir une traduction anglaise.
+
+### 6.5 Demande d'inclusion
+
+1. [ ] Étiqueter `v1.0.2` sur le commit publié, avec `fastlane/metadata/android/` et `pubspec.lock` à jour, et pousser sur GitHub.
+2. [ ] Forker gitlab.com/fdroid/fdroiddata, créer une branche `legal.p2p.biclou`, y poser `metadata/legal.p2p.biclou.yml` complété.
+3. [ ] `fdroid readmeta`, `fdroid rewritemeta legal.p2p.biclou`, `fdroid lint legal.p2p.biclou` (sans avertissement), `fdroid build -v -l legal.p2p.biclou` (gitlab.com/fdroid/fdroiddata/-/blob/master/CONTRIBUTING.md).
+4. [ ] Vérifier que le pipeline CI de la branche passe, puis ouvrir la demande de fusion. Autre voie pour une première contribution : un ticket « Request For Packaging » (même page).
+- Signature par votre clé (facultatif) : `Binaries` et `AllowedAPKSigningKeys` exigent un build reproductible ; « F-Droid will never attempt to publish APKs signed by F-Droid » dans ce cas (f-droid.org/docs/Reproducible_Builds/). Un APK construit avec `keys.json` ne peut pas correspondre au build de F-Droid.
+- Vérification des développeurs Android : « While you don't have to register your app in order to continue distributing them on open-source repositories, doing so will let your users continue with the same install experience they have today » ; l'empreinte SHA-256 de la clé de F-Droid s'ajoute à l'enregistrement (developer.android.com/developer-verification/guides/open-source-app-registration). Calendrier : extension mondiale « for all apps on certified Android devices in 2027 » (developer.android.com/developer-verification).
+
+## 7. Clé CARTO
+
+- Les builds de magasin lisent `keys.json` par `--dart-define-from-file` (docs/api.md §11.2).
+- F-Droid : « F-Droid does not sign up for any API keys. Even if provided by a third party, we include them in both binary and source code releases » (f-droid.org/docs/Inclusion_Policy/). Le build F-Droid n'aura pas la clé : fond Esri, zoom natif 16, image « Map data not yet available » au zoom 17 à Toulouse, conditions d'usage d'Esri non établies (docs/api.md §11.2).
+- Une clé compilée dans un APK public se lit. Mesuré le 2026-12-13 : un APK `release` construit avec `--dart-define=CARTO_KEY=<marqueur>` contient le marqueur en clair, `unzip -p app-release.apk lib/arm64-v8a/libapp.so | strings | grep <marqueur>` le trouve. Limiter la clé à l'app Android avec les en-têtes `X-Android-Package` et `X-Android-Cert` que CARTO accepte (FAQ CARTO, docs/api.md §11.2) ; Biclou ne les envoie pas encore. Surveiller la consommation : 5 M de requêtes par mois en usage non commercial (docs/api.md §11.2).
+
+## 8. Licence et App Store
+
+- SPDX : `GPL-3.0-or-later`, cohérent avec `LICENSE` et `CONTRIBUTING.md` de `origin/main` (commit 55f9c8c).
+- La FSF a jugé la distribution de code GPL par l'App Store contraire à la licence, à propos de GNU Go sous GPLv2 : « Apple imposes numerous legal restrictions on use and distribution of GNU Go through the iTunes Store Terms of Service, which is forbidden by section 6 of GPLv2 » (fsf.org/news/2010-05-app-store-compliance, 2010). Hypothèse juridique : seul titulaire des droits, vous pouvez publier votre propre code sur l'App Store ; une contribution extérieure fusionnée sous GPL crée le risque. Avant d'en accepter, ajouter à `CONTRIBUTING.md` une permission additionnelle pour l'App Store (section 7 de la GPLv3) ou un accord de contribution.
