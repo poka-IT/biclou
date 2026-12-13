@@ -141,21 +141,29 @@ class AccountApi {
   /// `stations` of the profile.
   Future<List<int>> stationBookmarks() async => (await account()).stationBookmarks;
 
-  /// `POST /accounts/{id}/stationbookmarks/{n}/` (trailing slash, as the
-  /// Android app writes it), answers the station number.
+  /// `POST /accounts/{id}/stationbookmarks/{n}` with `{}`, answers the
+  /// station number. The Toulouse website's request: path, body, and the
+  /// account type in `Accept` and `Content-Type` (CAP,
+  /// `chunk-L34FY4KI.js`). `Content-Type: application/json` answered 500 on
+  /// two Toulouse accounts, the account type 200 (docs/api.md §10.1 point
+  /// 22).
   Future<WriteResult<void>> addStationBookmark(int stationNumber) => _client.write(
     'POST',
-    '$_base/stationbookmarks/$stationNumber/',
+    '$_base/stationbookmarks/$stationNumber',
+    body: const <String, Object?>{},
+    contentType: MediaType.account,
     accept: MediaType.account,
     idempotent: true,
     op: 'bookmark.add',
     parse: (_) {},
   );
 
-  /// `DELETE /accounts/{id}/stationbookmarks/{n}/`, answers `204`.
+  /// `DELETE /accounts/{id}/stationbookmarks/{n}`, answers `204`; the same
+  /// request with `Content-Type: application/json` answered 500.
   Future<WriteResult<void>> removeStationBookmark(int stationNumber) => _client.write(
     'DELETE',
-    '$_base/stationbookmarks/$stationNumber/',
+    '$_base/stationbookmarks/$stationNumber',
+    contentType: MediaType.account,
     accept: MediaType.account,
     idempotent: true,
     op: 'bookmark.remove',

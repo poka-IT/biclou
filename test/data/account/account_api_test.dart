@@ -143,16 +143,27 @@ void main() {
       expect(adapter.last.path, '$_base/cgau');
     });
 
-    test('bookmarks are written with the trailing slash', () async {
-      respond = (r) => r.method == 'DELETE' ? const FakeResponse(204, '') : FakeResponse.json(2002);
-      expect(await api.addStationBookmark(2002), isA<WriteOk<void>>());
-      expect(adapter.last.method, 'POST');
-      expect(adapter.last.path, '$_base/stationbookmarks/2002/');
-      expect(adapter.last.header('accept'), MediaType.account);
-      expect(await api.removeStationBookmark(2002), isA<WriteOk<void>>());
-      expect(adapter.last.method, 'DELETE');
-      expect(adapter.last.path, '$_base/stationbookmarks/2002/');
-    });
+    test(
+      'bookmarks go out as the Toulouse website sends them, account type in Content-Type',
+      () async {
+        // Content-Type application/json: 500 on both, on two Toulouse accounts;
+        // the account type: 200 and 204 (measured 2026-12-13, docs/api.md §10.1
+        // point 22).
+        respond = (r) =>
+            r.method == 'DELETE' ? const FakeResponse(204, '') : FakeResponse.json(2002);
+        expect(await api.addStationBookmark(2002), isA<WriteOk<void>>());
+        expect(adapter.last.method, 'POST');
+        expect(adapter.last.path, '$_base/stationbookmarks/2002');
+        expect(adapter.last.header('accept'), MediaType.account);
+        expect(adapter.last.header('content-type'), MediaType.account);
+        expect(adapter.last.json, <String, Object?>{});
+        expect(await api.removeStationBookmark(2002), isA<WriteOk<void>>());
+        expect(adapter.last.method, 'DELETE');
+        expect(adapter.last.path, '$_base/stationbookmarks/2002');
+        expect(adapter.last.header('accept'), MediaType.account);
+        expect(adapter.last.header('content-type'), MediaType.account);
+      },
+    );
   });
 
   group('subscriptions', () {

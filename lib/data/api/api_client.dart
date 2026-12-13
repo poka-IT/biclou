@@ -207,6 +207,11 @@ class ApiClient {
 
   /// POST, PUT, PATCH or DELETE, sent once.
   ///
+  /// [contentType] defaults to JSON for a body; a write without a body
+  /// names none unless the call gives one, as the Android app does
+  /// (DC §7.8). `application/json` on a bodiless bookmark write answered
+  /// 500 where the account type answered 200 (docs/api.md §10.1 point 22).
+  ///
   /// A 401 renews the credentials. The write is replayed only when
   /// [idempotent]: a 401 has been seen on a write the server had already
   /// applied (reported by velov-plus), so replaying an unlock or a purchase
@@ -217,7 +222,7 @@ class ApiClient {
     String path, {
     Object? body,
     Map<String, Object?>? query,
-    String contentType = MediaType.json,
+    String? contentType,
     String accept = MediaType.json,
     Auth auth = Auth.account,
     bool idempotent = false,
@@ -229,7 +234,7 @@ class ApiClient {
       path,
       query: query,
       body: body,
-      contentType: contentType,
+      contentType: contentType ?? (body == null ? null : MediaType.json),
       accept: accept,
       auth: auth,
       op: op,

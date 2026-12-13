@@ -358,6 +358,29 @@ void main() {
       expect(h.api.last.header('content-type'), contains('vnd.trip.v6'));
     });
 
+    test('a write without a body names no Content-Type, as the Android app', () async {
+      // application/json on a bodiless write: 500 on the bookmark routes
+      // (2026-12-13); the Android app sends none (DC §7.8).
+      final h = _Harness((_) => FakeResponse.json(null));
+      await h.client.write('POST', '$_acc/rewards/consume/promocode');
+      expect(h.api.last.header('content-type'), isNull);
+    });
+
+    test(
+      'a body without a named type goes out as JSON; a named type is kept, body or not',
+      () async {
+        final h = _Harness((_) => FakeResponse.json(null));
+        await h.client.write('POST', '$_acc/faqs', body: {'a': 1});
+        expect(h.api.last.header('content-type'), contains('application/json'));
+        await h.client.write(
+          'DELETE',
+          '$_acc/stationbookmarks/1',
+          contentType: 'application/vnd.account.v4+json',
+        );
+        expect(h.api.last.header('content-type'), 'application/vnd.account.v4+json');
+      },
+    );
+
     test('passes query parameters', () async {
       final h = _Harness((_) => FakeResponse.json(null));
       await h.client.write(
