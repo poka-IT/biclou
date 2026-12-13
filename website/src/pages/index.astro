@@ -1,0 +1,453 @@
+---
+import Base from '../layouts/Base.astro';
+import Phone from '../components/Phone.astro';
+import Downloads from '../components/Downloads.astro';
+import Icon from '../components/Icon.astro';
+import { site, downloads } from '../config';
+import { cityGroups } from '../data/cities';
+import type { ScreenName } from '../data/screens';
+
+const apk = downloads.find((d) => d.id === 'apk' && d.status === 'available');
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'MobileApplication',
+  name: site.name,
+  description: site.description,
+  url: `${site.url}/`,
+  inLanguage: 'fr',
+  operatingSystem: 'Android',
+  applicationCategory: 'TravelApplication',
+  license: site.licenseUrl,
+  sameAs: [site.repo],
+  image: `${site.url}/icon-512.png`,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+  ...(apk ? { downloadUrl: apk.href } : {}),
+};
+
+type Tone = 'take' | 'drop' | 'friend' | 'electric';
+
+const threeSteps = [
+  {
+    title: 'Choisissez votre ville',
+    text: "Biclou la trouve d'après votre position. Vous pouvez aussi la prendre dans la liste.",
+  },
+  {
+    title: 'Connectez-vous',
+    text: "Avec l'adresse e-mail et le code secret de votre compte vélôToulouse, ou du service de votre ville.",
+  },
+  {
+    title: 'Prenez un vélo',
+    text: 'Touchez une station, choisissez un vélo, glissez pour le libérer.',
+  },
+];
+
+const guide: { screen: ScreenName; tone: Tone; title: string; text: string; hint: string; icon: string }[] = [
+  {
+    screen: 'station',
+    tone: 'take',
+    title: 'Trouvez un vélo',
+    text: "Chaque station affiche ses vélos et ses places libres, mis à jour toutes les 20 secondes. Touchez-en une : vous voyez chaque vélo à la borne, sa batterie et l'avis des usagers.",
+    hint: 'Filtres : vélos, électriques, places, terminal CB.',
+    icon: 'sliders-horizontal',
+  },
+  {
+    screen: 'itineraire',
+    tone: 'drop',
+    title: 'Planifiez le trajet',
+    text: "Cherchez une adresse, ou appuyez longuement sur la carte. Biclou choisit une station de départ qui a des vélos, une station d'arrivée qui a des places, et trace la marche de chaque côté.",
+    hint: 'Quand la marche va aussi vite, Biclou vous le dit.',
+    icon: 'footprints',
+  },
+  {
+    screen: 'liberer',
+    tone: 'take',
+    title: "Libérez le vélo d'un glissement",
+    text: 'Glissez pour libérer le vélo. Appuyez sur le bouton de la borne, puis retirez le vélo après le double bip : le trajet démarre.',
+    hint: 'Si la borne tarde, Biclou vérifie auprès du service sans renvoyer la demande.',
+    icon: 'shield-check',
+  },
+  {
+    screen: 'trajet',
+    tone: 'drop',
+    title: "Biclou surveille l'arrivée",
+    text: "Pendant le trajet, Biclou suit les places libres de votre station d'arrivée. Si elle se remplit, il propose la station la plus proche qui a des places, avec la marche jusqu'à votre destination.",
+    hint: 'Une notification suit le trajet, téléphone en poche.',
+    icon: 'bell',
+  },
+  {
+    screen: 'fin-trajet',
+    tone: 'electric',
+    title: 'Raccrochez, le trajet est fini',
+    text: "Au voyant vert et au double bip, le trajet s'arrête. Biclou affiche sa durée, son coût et les points gagnés.",
+    hint: 'Notez le vélo, ou signalez un défaut à la maintenance.',
+    icon: 'star',
+  },
+  {
+    screen: 'ami',
+    tone: 'friend',
+    title: 'Un vélo pour un ami',
+    text: "Ajoutez un vélo d'ami au moment de libérer le vôtre. Biclou prend son ticket, par carte ou avec vos points selon la ville, puis libère les vélos l'un après l'autre.",
+    hint: 'Le trajet planifié cherche des stations avec assez de vélos et de places pour tout le groupe.',
+    icon: 'users',
+  },
+  {
+    screen: 'ville',
+    tone: 'drop',
+    title: 'Changez de ville',
+    text: "Biclou fonctionne dans 20 villes, de Toulouse à Dublin et Toyama. Il trouve la vôtre d'après votre position, et vous restez connecté dans chaque ville où vous avez un compte.",
+    hint: 'Chaque ville garde son compte, ses offres et ses règles.',
+    icon: 'map',
+  },
+];
+
+const features: { icon: string; tone: Tone; title: string; text: string }[] = [
+  {
+    icon: 'receipt',
+    tone: 'take',
+    title: 'Trajets et factures',
+    text: "L'historique de vos trajets, les factures en PDF et vos statistiques par semaine, mois ou année.",
+  },
+  {
+    icon: 'ticket',
+    tone: 'drop',
+    title: 'Offres et abonnements',
+    text: "Achetez un ticket ou un abonnement. La carte bancaire s'enregistre sur la page sécurisée de Worldline, le prestataire de l'opérateur.",
+  },
+  {
+    icon: 'badge-percent',
+    tone: 'electric',
+    title: 'Points et réservation',
+    text: 'Suivez vos points. Réservez un vélo pour 10 ou 15 minutes dans les villes qui le proposent.',
+  },
+  {
+    icon: 'newspaper',
+    tone: 'take',
+    title: 'Fermetures annoncées',
+    text: "Les travaux et fermetures de stations, et l'état du réseau en direct.",
+  },
+  {
+    icon: 'heart',
+    tone: 'friend',
+    title: 'Stations favorites',
+    text: "Touchez le cœur d'une station pour la retrouver dans votre compte.",
+  },
+  {
+    icon: 'sun-moon',
+    tone: 'electric',
+    title: 'Thème clair ou sombre',
+    text: 'Un thème sombre pour la nuit, un thème clair pour le plein soleil.',
+  },
+  {
+    icon: 'life-buoy',
+    tone: 'drop',
+    title: "L'aide de votre ville",
+    text: 'La FAQ du service, son numéro et un formulaire vers son service client.',
+  },
+  {
+    icon: 'smartphone',
+    tone: 'take',
+    title: 'Écran allumé en trajet',
+    text: "La carte des places libres reste affichée jusqu'à la borne. Réglable dans les préférences.",
+  },
+];
+
+const faq = [
+  {
+    q: 'Biclou est-il une application officielle ?',
+    a: [
+      "Non. Biclou est un projet indépendant, sans lien avec JCDecaux, Tisséo ni les villes. Il utilise le même service que l'application officielle : votre compte, vos abonnements et vos trajets restent chez l'opérateur.",
+    ],
+  },
+  {
+    q: 'Est-ce gratuit ?',
+    a: [
+      "Oui. Biclou ne coûte rien et n'affiche aucune publicité. Vos trajets, tickets et abonnements sont facturés par l'opérateur, aux tarifs habituels.",
+    ],
+  },
+  {
+    q: 'Faut-il créer un nouveau compte ?',
+    a: [
+      "Non. Connectez-vous avec l'adresse e-mail et le code secret de votre compte vélôToulouse, ou du service de votre ville. Pas encore de compte ? Biclou ouvre la page d'inscription de l'opérateur. La carte et les disponibilités s'affichent sans connexion.",
+    ],
+  },
+  {
+    q: "Puis-je garder l'application officielle ?",
+    a: [
+      "Oui. Le service peut refuser une connexion quand le compte est déjà ouvert sur un autre appareil. Biclou vous le signale et indique comment libérer le compte, par exemple en vous déconnectant de l'application officielle.",
+    ],
+  },
+  {
+    q: 'Quelles données Biclou collecte-t-il ?',
+    a: [
+      "Aucune. Biclou n'a pas de serveur. Votre adresse e-mail et votre code partent directement chez l'opérateur, et la session reste chiffrée dans le coffre du téléphone.",
+      'DETAIL',
+    ],
+  },
+  {
+    q: 'Sur quels téléphones ?',
+    a: [
+      "Android 7.0 ou plus récent : l'APK est disponible sur GitHub, Google Play et F-Droid arrivent bientôt. iPhone sous iOS 15 ou plus récent : la version App Store arrive bientôt.",
+    ],
+  },
+  {
+    q: 'Un souci de facturation, un vélo bloqué ?',
+    a: [
+      "Contactez le service client de l'opérateur de votre ville : lui seul peut agir sur votre compte, vos trajets et vos paiements. Dans Biclou, l'onglet Compte, puis Aide et contact, donne son numéro et son formulaire.",
+      'SUPPORT',
+    ],
+  },
+];
+
+const groups = cityGroups();
+---
+
+<Base
+  title="Biclou · Un vélo au départ, une place à l'arrivée"
+  description={site.description}
+  jsonLd={jsonLd}
+>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero__grid">
+      <div class="hero__text">
+        <p class="hero__tag">
+          <img src="/logo-64.png" width="28" height="28" alt="" />
+          Biclou · libre et gratuit
+        </p>
+        <h1 id="hero-title" class="display hero__title">
+          <span class="visually-hidden">Biclou : </span>
+          <span>Un <span class="take">vélo</span> au départ,</span>
+          <span>une <span class="drop">place</span> à l'arrivée.</span>
+        </h1>
+        <p class="lead hero__lead">
+          L'application des vélos en libre-service Cyclocity, pour vélôToulouse et 19 autres villes. La
+          carte en direct, un trajet planifié de station en station, un vélo libéré d'un glissement.
+        </p>
+        <Downloads />
+        <p class="hero__note">Gratuit, sans publicité. Vous gardez votre compte habituel.</p>
+      </div>
+      <div class="hero__phones">
+        <Phone name="carte-clair" class="phone--left" sizes="(min-width: 960px) 190px, 38vw" eager />
+        <Phone name="carte" class="phone--main" sizes="(min-width: 960px) 240px, 48vw" priority />
+        <Phone name="itineraire" class="phone--right" sizes="(min-width: 960px) 190px, 38vw" eager />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--sheet" id="comment" aria-labelledby="comment-title">
+    <div class="container">
+      <div class="section__head">
+        <p class="eyebrow">Comment ça marche</p>
+        <h2 id="comment-title" class="h2">Trois étapes, puis vous roulez.</h2>
+      </div>
+      <ol class="steps">
+        {
+          threeSteps.map((s, i) => (
+            <li>
+              <span class:list={['steps__num', ['take', 'drop', 'take'][i]]} aria-hidden="true">
+                {i + 1}
+              </span>
+              <h3 class="h3">{s.title}</h3>
+              <p>{s.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="guide" aria-labelledby="guide-title">
+    <div class="container">
+      <div class="section__head section__head--center">
+        <p class="eyebrow">Le guide</p>
+        <h2 id="guide-title" class="h2">Biclou, geste par geste</h2>
+        <p class="lead">Sept écrans, de la carte jusqu'à la borne d'arrivée.</p>
+      </div>
+      <ol class="guide">
+        {
+          guide.map((g, i) => (
+            <li class:list={['guide__step', `tone-${g.tone}`]}>
+              <div class="guide__phone reveal">
+                <Phone name={g.screen} sizes="(min-width: 860px) 280px, min(250px, 68vw)" />
+              </div>
+              <div class="guide__text">
+                <span class="guide__num" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <h3 class="h3">{g.title}</h3>
+                <p>{g.text}</p>
+                <p class="guide__hint">
+                  <Icon name={g.icon} size={18} />
+                  <span>{g.hint}</span>
+                </p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--sheet" id="fonctions" aria-labelledby="fonctions-title">
+    <div class="container">
+      <div class="section__head">
+        <p class="eyebrow">Et aussi</p>
+        <h2 id="fonctions-title" class="h2">Tout votre compte, dans Biclou</h2>
+        <p class="lead">Le reste du service est là aussi.</p>
+      </div>
+      <ul class="features">
+        {
+          features.map((f) => (
+            <li class:list={['feature', `tone-${f.tone}`]}>
+              <span class="feature__icon">
+                <Icon name={f.icon} size={22} />
+              </span>
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="villes" aria-labelledby="villes-title">
+    <div class="container">
+      <div class="section__head">
+        <p class="eyebrow">Villes</p>
+        <h2 id="villes-title" class="h2">20 villes Cyclocity</h2>
+        <p class="lead">
+          Biclou fonctionne avec les vélos en libre-service JCDecaux de ces villes. Votre compte reste
+          celui du service de votre ville.
+        </p>
+      </div>
+      <div class="countries">
+        {
+          groups.map((g) => (
+            <div class="country">
+              <h3>{g.title}</h3>
+              <ul>
+                {g.cities.map((c) => (
+                  <li class:list={['city', { 'city--home': c.id === 'toulouse' }]}>
+                    <span class="city__name">
+                      {c.city}
+                      {g.showCountry && <span class="city__where">{c.country}</span>}
+                    </span>
+                    <span class="city__service">{c.service}</span>
+                    {c.mapOnly && <span class="city__tag">carte seulement</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+      <p class="cities__note">
+        Mulhouse : le service n'y propose pas de compte dans les applications. Biclou y affiche la carte
+        et les disponibilités.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--sheet" id="libre" aria-labelledby="libre-title">
+    <div class="container">
+      <div class="libre">
+        <div class="section__head" style="margin-bottom: 0">
+          <p class="eyebrow">Logiciel libre</p>
+          <h2 id="libre-title" class="h2">Libre et communautaire</h2>
+          <p class="lead">
+            Le code de Biclou est public, sous licence {site.license}. Chacun peut le lire, le vérifier et
+            l'améliorer.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href={site.repo}>
+              <Icon name="code" size={20} />
+              Voir le code sur GitHub
+            </a>
+            <a class="btn btn--ghost" href={site.issues}>Signaler un problème</a>
+          </div>
+        </div>
+        <ul class="libre__points">
+          <li class="tone-take">
+            <span class="feature__icon"><Icon name="eye-off" size={22} /></span>
+            <div>
+              <h3>Aucun traceur, aucune publicité</h3>
+              <p>Pas de mesure d'audience, pas de publicité, rien à vendre.</p>
+            </div>
+          </li>
+          <li class="tone-drop">
+            <span class="feature__icon"><Icon name="server-off" size={22} /></span>
+            <div>
+              <h3>Pas de serveur Biclou</h3>
+              <p>
+                L'application parle directement à l'opérateur de votre ville. Vos données ne passent par
+                aucun serveur Biclou.
+              </p>
+            </div>
+          </li>
+          <li class="tone-friend">
+            <span class="feature__icon"><Icon name="git-pull-request" size={22} /></span>
+            <div>
+              <h3>Contributions bienvenues</h3>
+              <p>
+                Un bug, une idée : ouvrez une issue ou proposez une modification sur <a
+                  class="link"
+                  href={site.repo}>GitHub</a
+                >.
+              </p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="questions" aria-labelledby="questions-title">
+    <div class="container">
+      <div class="section__head section__head--center">
+        <p class="eyebrow">Questions</p>
+        <h2 id="questions-title" class="h2">Questions fréquentes</h2>
+      </div>
+      <div class="faq">
+        {
+          faq.map((item) => (
+            <details>
+              <summary>
+                <span>{item.q}</span>
+                <Icon name="plus" size={22} />
+              </summary>
+              <div class="faq__answer">
+                {item.a.map((p) =>
+                  p === 'DETAIL' ? (
+                    <p>
+                      Le détail est dans la <a href="/confidentialite/">politique de confidentialité</a>.
+                    </p>
+                  ) : p === 'SUPPORT' ? (
+                    <p>
+                      Pour un bug de Biclou, voyez la page <a href="/support/">Support</a>.
+                    </p>
+                  ) : (
+                    <p>{p}</p>
+                  ),
+                )}
+              </div>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--sheet" id="telecharger" aria-labelledby="telecharger-title">
+    <div class="container get">
+      <img class="get__icon" src="/logo-128.png" width="88" height="88" alt="" />
+      <h2 id="telecharger-title" class="h2">Installer Biclou</h2>
+      <p class="lead">Gratuit et sans publicité. Vous gardez votre compte habituel.</p>
+      <Downloads />
+      <p class="get__fine">
+        L'APK s'installe sur Android 7.0 ou plus récent. Android vous demandera d'autoriser
+        l'installation depuis votre navigateur.
+      </p>
+    </div>
+  </section>
+</Base>

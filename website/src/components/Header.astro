@@ -1,0 +1,33 @@
+---
+const home = Astro.url.pathname === '/';
+const anchor = (id: string) => (home ? `#${id}` : `/#${id}`);
+const links = [
+  { href: anchor('guide'), label: 'Guide' },
+  { href: anchor('villes'), label: 'Villes' },
+  { href: anchor('questions'), label: 'Questions' },
+  { href: '/support/', label: 'Support' },
+];
+---
+
+<header class="header">
+  <div class="container header__inner">
+    <a class="brand" href="/" aria-label="Biclou, accueil">
+      <img src="/logo-64.png" width="32" height="32" alt="" />
+      <span class="brand__name">Biclou</span>
+    </a>
+    <nav class="header__nav" aria-label="Sections">
+      <ul>
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} aria-current={Astro.url.pathname === l.href ? 'page' : undefined}>
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <a class="header__cta" href={anchor('telecharger')}>Télécharger</a>
+  </div>
+</header>
