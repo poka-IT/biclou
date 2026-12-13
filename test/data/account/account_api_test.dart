@@ -625,6 +625,41 @@ void main() {
     });
   });
 
+  group('accountExists, the read back of a deletion (docs/api.md §6.6)', () {
+    test('the profile answers: the account is there', () async {
+      respond = (_) => FakeResponse.json({'id': 'acc-1', 'email': 'ana@example.org'});
+      expect(await api.accountExists(), isTrue);
+      expect(adapter.last.method, 'GET');
+      expect(adapter.last.path, _base);
+      expect(adapter.last.header('accept'), MediaType.account);
+      expect(adapter.last.header('identity'), 'identity-token');
+    });
+
+    test("Tomcat's 403 page with the identity: the account is deleted", () async {
+      respond = (_) => const FakeResponse(
+        403,
+        '<html><body>HTTP Status 403</body></html>',
+        contentType: 'text/html',
+      );
+      expect(await api.accountExists(), isFalse);
+      expect(adapter.requests, hasLength(2), reason: 'once more with a fresh client token');
+    });
+
+    test('any other answer settles nothing and throws', () async {
+      respond = (_) => FakeResponse.error(403, 'role.not.allowed');
+      await expectLater(api.accountExists(), throwsA(_failureWith(kind: FailureKind.forbidden)));
+
+      respond = (_) => const FakeResponse(500, '');
+      await expectLater(api.accountExists(), throwsA(_failureWith(kind: FailureKind.serviceDown)));
+
+      respond = (_) => const FakeResponse(200, '<html>Wifi</html>', contentType: 'text/html');
+      await expectLater(
+        api.accountExists(),
+        throwsA(_failureWith(kind: FailureKind.captivePortal)),
+      );
+    });
+  });
+
   test('support message is multipart with its attachments', () async {
     final res = await api.sendSupportMessage(
       SupportMessage(

@@ -199,6 +199,17 @@ La page de connexion charge `authChecker.js`, qui relit toutes les 2 s le cookie
 
 **Fournisseurs d'identité (brokers).** Relevé par contrat (MB) : `lyon`, `seville`, `bruxelles`, `valence` et `amiens` proposent Google et Apple ; `besancon` propose `besancon-ginko` ; `toulouse` propose `toulouse-tisseo`. La feature `external_idp.enabled` vaut `true` pour `besancon` et `toulouse` seulement (CAP, `contracts.json`). Parcours observé à Lyon (DC §3.2) : `/broker/{alias}/login` -> 303 chez le fournisseur -> retour sur `/broker/{alias}/endpoint` -> à la première connexion, `login-actions/first-broker-login` puis `broker/after-first-broker-login` -> `login-actions/post-broker-login` sert le même formulaire `vls-form-device-id` -> redirection avec `code`. La page du fournisseur est hors de Keycloak : hypothèse, elle demande un navigateur intégré, et Biclou la range dans le cas `needsBrowser`. Un compte créé par un fournisseur n'a pas de code secret tant que l'usager n'en définit pas un par `login-actions/reset-credentials` (DC §3.2, comportement standard de Keycloak non testé).
 
+Hôtes des fournisseurs, relevés le 2026-12-13 sans compte : `GET` de la page d'autorisation publique (avec `kc_idp_hint`, ou en lisant les liens de la page de Lyon), puis du lien `/broker/{alias}/login`, avec un jeu de cookies jeté ensuite. Chaque lien répond `303` vers le fournisseur :
+
+| Alias | Hôte du fournisseur |
+| --- | --- |
+| `toulouse-tisseo` | `authentification-client.tisseo.fr` (`/auth/realms/ceic/protocol/openid-connect/auth`) |
+| `besancon-ginko` | `connect.ginko.voyage` (`/realms/ginko/protocol/openid-connect/auth`) |
+| `lyon-apple` | `appleid.apple.com` (`/auth/authorize`) |
+| `lyon-google` | `accounts.google.com` (`/o/oauth2/v2/auth`) |
+
+Les alias de Séville, Bruxelles, Valence et Amiens n'ont pas été relevés.
+
 **Rafraîchissement.** `POST /protocol/openid-connect/token` avec `grant_type=refresh_token`, `refresh_token`, `client_id` (DC §3.2). L'app officielle en envoie jusqu'à quatre en parallèle au démarrage et tous répondent 200 (DC §3.2) ; VP §6 point 4 décrit les refresh tokens comme à usage unique. Un rafraîchissement unique à la fois, qui enregistre aussitôt le nouveau refresh token, convient dans les deux cas. Seul un 400 ou un 401 du point jeton signifie une session révoquée ; tout autre échec garde la session (VP §2.4). Compte supprimé : `400 invalid_grant` « Session not active » (DC §6.5).
 
 **Déconnexion.**
@@ -218,6 +229,7 @@ La page de connexion charge `authChecker.js`, qui relit toutes les 2 s le cookie
 
 - le parcours ci-dessus, avec `response_mode=query`, `scope=openid email`, `ui_locales=fr`, `kc_idp_hint` optionnel et un `device_id` stable (préférence `auth.deviceId`, `lib/core/pref_keys.dart`, tirée par `SignInService.deviceId`) ;
 - redirections et formulaires suivis seulement sous `https://iam.cyclocity.fr/realms/vls-default/`, comme VP ; ailleurs : `needsBrowser` et une ligne de journal (corrigé le 2026-12-12) ;
+- vue web de connexion (`lib/features/login/web_login_screen.dart`, règle `webLoginNavigation` de `lib/domain/web_login_policy.dart`, tests dans `test/domain/web_login_policy_test.dart`, ajouté le 2026-12-13) : la page reste dans la vue web sous `https://iam.cyclocity.fr/realms/vls-default/` et sur les quatre hôtes de fournisseurs du tableau ci-dessus ; l'URI de redirection termine la connexion ; tout autre lien (page web, `mailto:`, `tel:`) s'ouvre hors de l'app, sans être chargé. Les cadres qu'une page intègre chargent librement : la règle porte sur le cadre principal, le seul qu'Android soumet à l'app (`webview_flutter_android` 4.14.1, `_handleNavigation`). Hypothèse : les contrats à Google et Apple dont l'alias n'est pas relevé passent par les mêmes hôtes ; un fournisseur absent de la liste s'ouvrirait dans le navigateur, où la connexion ne peut pas revenir à l'app ;
 - refus classés : page « autre appareil » -> `otherDevice` ; formulaire de connexion -> identifiants refusés ou compte bloqué ; autre page -> `needsBrowser` ;
 - `id_token` : `iss`, `aud` et `nonce` vérifiés ; signature non vérifiée, le code s'appuyant sur TLS (OIDC Core §3.1.3.7) ;
 - expiration tirée de `expires_in` (300 s si absent), marge de 60 s ; rafraîchissement en single flight par ville ; stockage sécurisé sous la clé `sessions.v2` (§2.2, plusieurs villes) ;
@@ -448,6 +460,7 @@ Biclou suit Vélo'v+ (aligné le 2026-12-12, `test/data/api/failure_classifier_t
 | Notation, favori, points automatiques, profil, renouvellement | champ correspondant du compte | valeur demandée présente | valeur ancienne après 2 min |
 | Code « inviter un ami » | historique complet des points | débit `PROMOCODE` présent | absent |
 | Achat (process) | hypothèse : `transactions` et `subscriptions?periods=CURRENT` | nouvelle transaction ou nouvel abonnement | aucun des deux |
+| Suppression du compte (process) | `GET /accounts/{id}` avec l'access token en cours, identité non renouvelée (§6.6) | page 403 de Tomcat (DC §6.5) | profil rendu |
 
 Dans Biclou : registre `writes.pending` pour le déverrouillage et la réservation (`lib/domain/ride_pending.dart`, `lib/state/ride_pending.dart`), `pay.pendingPurchase` pour un achat (`lib/domain/purchase.dart`, `lib/state/offers.dart`) ; clés dans `lib/core/pref_keys.dart`.
 
@@ -461,7 +474,7 @@ Dans Biclou : registre `writes.pending` pour le déverrouillage et la réservati
 | Débit | DC §4.6 | deux `RateLimiter` | aucun |
 | Lecture : reprise sur 502/503/504 | VP §3.1 | 3 tentatives, aussi sur connexion refusée ou coupée | aucun |
 | Lecture : jamais après un délai dépassé | VP §3.1 | aucune reprise après un délai | aucun |
-| 401 : renouveler une fois | VP §3.1 | `_renewAuth` : jeton client toujours jeté, identité rafraîchie en plus pour `Auth.account` ; même traitement pour le 403 HTML d'une route de compte | aucun |
+| 401 : renouveler une fois | VP §3.1 | `_renewAuth` : jeton client toujours jeté, identité rafraîchie en plus pour `Auth.account` ; même traitement pour le 403 HTML d'une route de compte. Une lecture peut garder l'identité (`renewIdentity: false`) : seule la relecture d'une suppression de compte s'en sert (§6.6) | aucun |
 | 2xx HTML refusé | VP §3.2 point 5 | `captivePortal` (lecture : échec ; écriture : incertain) | aucun |
 | Écriture : aucune redirection | VP §2.6 | `followRedirects: false` | aucun |
 | Écriture : connexion neuve | VP §3.2 point 3 | un `Dio`, donc un `HttpClient`, neuf par écriture, fermé après la réponse (`writeTransport`) | aucun |
@@ -922,6 +935,16 @@ Le menu « Besoin d'aide » de l'app officielle est un arbre fixe, piloté par `
 
 **Dans Biclou** : `ProcessRequest.selfcareTripAmount` et les types `SELFCARE_*` (`lib/data/account/models/process.dart`) ; `AccountApi.sales`, `transactionBill`, `sendSupportMessage` (`POST /mail`).
 
+**Suppression du compte dans Biclou** (ajoutée le 2026-12-13 ; Préférences, Compte, « Supprimer mon compte », `lib/features/account/delete_account_screen.dart`) :
+
+- l'écran nomme la ville et l'adresse du compte, dit ce qui part et ce qui se perd, puis demande une confirmation. `AccountDeletion` (`lib/data/account/account_deletion.dart`) envoie alors `ACCOUNT_UNSUBSCRIBE` avec `platform: "MOBILE"`, sans `processOrigin` (l'entrée n'est pas dans l'aide), une seule fois ;
+- réponse lisible sans `inError` : compte supprimé. `inError`, ou échec certain (§4.4) : refus, rien n'a changé, une nouvelle demande est possible ;
+- réponse perdue, ou process laissé `toResume` : relecture `GET /accounts/{id}` (`AccountApi.accountExists`) avec l'access token en cours. La page 403 de Tomcat dit supprimé, le profil dit non appliqué (DC §6.5). Tout autre résultat laisse l'issue inconnue : l'écran propose seulement « Vérifier », qui relit sans renvoyer, et l'issue reste en mémoire tant que l'app tourne (`AccountDeletionFlow`, `lib/state/account_deletion.dart`). Elle n'est pas gardée d'un lancement à l'autre ;
+- la relecture ne renouvelle pas l'identité (`renewIdentity: false`, §4.5) : pour un compte supprimé, le rafraîchissement répond `400 invalid_grant` (§2.2) et lancerait la reconnexion silencieuse avec le code gardé. Limite : un access token à moins de 60 s de son expiration est renouvelé avant tout envoi (`IdentityStore.accessToken`), relecture comprise ; et une autre lecture de compte de la même ville peut déclencher ce renouvellement pendant que l'issue est inconnue. Si la session de la ville prend fin ainsi, la relecture n'est plus possible : l'issue reste inconnue et l'écran renvoie au service client ;
+- une suppression confirmée déconnecte la ville concernée seulement, efface son code et les cookies de la connexion web ;
+- refus, non appliqué ou inconnu : l'écran propose aussi l'e-mail et le téléphone du service client (`crc.mail.to`, `crc.phone`) et le site de la ville (`url`). Ni ce document ni les données des contrats ne donnent de page de suppression chez l'opérateur ;
+- jamais exercé par Biclou contre l'API : tests sur des faux (`test/data/account/account_deletion_test.dart`, `test/state/account_deletion_test.dart`, `test/features/account/delete_account_test.dart`).
+
 ### 6.7 Louer plusieurs vélos : un vélo pour un ami
 
 **Faits.**
@@ -1241,6 +1264,7 @@ Sources : WT §3.1 ; CAP (`gbfs_status.h`, `gbfs_status.json`) ; DC §10.1.
 18. **Liaison d'appareil et plusieurs villes** (ajouté le 2026-12-13). Tous les contrats partagent le realm `vls-default` (DC §3.2) et l'access token porte un rôle par contrat (`contract-lyon-user`, DC §3.2). Hypothèse : une même adresse e-mail est un seul usager Keycloak pour toutes les villes, et la règle un compte, un appareil porte sur cet usager. Biclou envoie alors le même `device_id` à chaque ville pour qu'une deuxième ville ne soit pas prise pour un autre appareil. À vérifier : la connexion à une deuxième ville avec la même adresse et le même `device_id` passe-t-elle sans la page « autre appareil », et garde-t-elle ouverte la session de la première ?
 19. **Déconnexion d'une ville et sessions des autres** (ajouté le 2026-12-13). Chaque connexion de Biclou ouvre sa propre session Keycloak (jeu de cookies propre à la tentative, `lib/data/auth/keycloak_client.dart`). Hypothèse : le `GET /logout` avec l'`id_token_hint` d'une ville et le `POST /logout` avec son refresh token ne ferment que cette session. À vérifier : les refresh tokens des autres villes restent-ils acceptés après la déconnexion d'une ville ? Et si la liaison d'appareil est libérée à la déconnexion (point 15), la session des autres villes la garde-t-elle ?
 20. **`accountId` par ville** (ajouté le 2026-12-13) : une même adresse a-t-elle un `accountId` distinct dans chaque contrat (§2.3, hypothèse) ? Biclou ne fait pas de supposition : chaque ville garde l'`accountId` résolu à sa connexion.
+21. **Suppression du compte et autres villes** (ajouté le 2026-12-13). `ACCOUNT_UNSUBSCRIBE` part sur le chemin d'un contrat (§6.6). Si une même adresse est un seul usager Keycloak pour toutes les villes (point 18), la suppression ferme-t-elle aussi les sessions des autres villes, et l'usager garde-t-il ses comptes ailleurs ? Biclou déconnecte la ville supprimée seulement ; une autre ville dont l'opérateur fermerait la session prendrait fin, ou serait rouverte par la reconnexion silencieuse, au prochain rafraîchissement refusé (§2.2). Inconnu aussi : le sort d'un abonnement en cours (résiliation, remboursement). L'écran dit seulement que les abonnements, tickets et points disparaissent avec le compte.
 
 ### 10.2 Points incertains relevés par le rapport web (WT §6)
 

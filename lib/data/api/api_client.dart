@@ -135,6 +135,10 @@ class ApiClient {
   /// GET returning the decoded JSON, mapped through [parse]. Gateway errors
   /// and retryable transport errors are retried up to three times; a 401
   /// renews the credentials once.
+  ///
+  /// With [renewIdentity] false, a refusal renews the client token only and
+  /// the identity stays as it is: a second refusal is then the answer. The
+  /// read back after an account deletion needs it (docs/api.md §6.6).
   Future<T> read<T>(
     String path, {
     required T Function(Object? json) parse,
@@ -142,8 +146,17 @@ class ApiClient {
     String accept = MediaType.json,
     Auth auth = Auth.client,
     String? op,
+    bool renewIdentity = true,
   }) async {
-    final req = _Request('GET', path, query: query, accept: accept, auth: auth, op: op);
+    final req = _Request(
+      'GET',
+      path,
+      query: query,
+      accept: accept,
+      auth: auth,
+      op: op,
+      renewIdentity: renewIdentity,
+    );
     final res = await _readWithRetry(req);
     return _decode(res, req, parse);
   }
@@ -315,10 +328,10 @@ class ApiClient {
 
   /// Renews what the refusal may be about. On an account route both tokens
   /// may be at fault: a bare 401 means a missing `Taknv1`. Only the
-  /// identity of the request's city is renewed.
+  /// identity of the request's city is renewed, unless the request keeps it.
   Future<void> _renewAuth(_Request req) async {
     clientTokens.invalidate();
-    if (req.auth == Auth.account) {
+    if (req.auth == Auth.account && req.renewIdentity) {
       await identity.accessToken(_identityContract(req), forceRefresh: true);
     }
   }
@@ -487,6 +500,7 @@ final class _Request {
     this.isWrite = false,
     this.allowHtml = false,
     this.bytes = false,
+    this.renewIdentity = true,
   }) : contract = contractOfPath(path);
 
   final String method;
@@ -508,6 +522,9 @@ final class _Request {
   final bool isWrite;
   final bool allowHtml;
   final bool bytes;
+
+  /// False when a refusal must not refresh the identity ([ApiClient.read]).
+  final bool renewIdentity;
 
   String get label => op ?? '$method $path';
 }

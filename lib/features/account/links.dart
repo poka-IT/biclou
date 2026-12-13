@@ -9,6 +9,10 @@ import '../../l10n/generated/app_localizations.dart';
 /// ("Déconnecter tous les appareils", docs/api.md §2.2).
 final deviceActivityUrl = Uri.parse('${ApiConfig.realm}/account/#/security/device-activity');
 
+/// Biclou's site, and its privacy policy (docs/publication.md §2).
+final biclouSiteUrl = Uri.parse('https://biclou-city.fr');
+final privacyPolicyUrl = Uri.parse('https://biclou-city.fr/confidentialite');
+
 /// `tel:` link of a phone number as the contract writes it.
 Uri phoneUri(String phone) => Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'[^\d+]'), ''));
 

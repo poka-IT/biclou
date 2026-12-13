@@ -91,6 +91,31 @@ class AccountApi {
     parse: (json) => Account.fromJson(requireObject(json, 'account')),
   );
 
+  /// Whether the account still exists: `GET /accounts/{id}` read back after
+  /// a deletion whose answer was lost (docs/api.md §6.6). With an access
+  /// token still valid, the profile answers while the account exists and
+  /// Tomcat's 403 page once it is deleted (DC §6.5). That page is the
+  /// answer: the identity is not renewed, since Keycloak refuses the
+  /// session of a deleted account and a silent login would only blur it.
+  /// Throws on any other outcome.
+  Future<bool> accountExists() async {
+    try {
+      await _client.read(
+        _base,
+        accept: MediaType.account,
+        auth: Auth.account,
+        op: 'account.exists',
+        renewIdentity: false,
+        parse: (json) => requireObject(json, 'account'),
+      );
+      return true;
+    } on AppFailure catch (f) {
+      // The page carries no code; a coded 403 is another refusal.
+      if (f.status == 403 && f.kind == FailureKind.sessionExpired && f.code == null) return false;
+      rethrow;
+    }
+  }
+
   /// `GET /accounts/{id}/alerts`.
   Future<List<AccountAlert>> alerts() => _client.read(
     '$_base/alerts',

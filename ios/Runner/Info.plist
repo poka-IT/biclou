@@ -58,9 +58,7 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Biclou utilise votre position pour trouver la station la plus proche et vérifier que vous êtes à moins de 200 m de la borne avant de libérer un vélo.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>Biclou utilise l'appareil photo pour lire le QR code d'un vélo ou d'une borne.</string>
+	<string>Biclou utilise votre position pour montrer les stations proches, tracer l'itinéraire à pied jusqu'à la station et vérifier que vous êtes près de la borne avant de libérer un vélo.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

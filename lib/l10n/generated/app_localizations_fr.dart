@@ -2448,6 +2448,89 @@ class L10nFr extends L10n {
   String get settingsSignedOutAll => 'Vous êtes déconnecté de toutes les villes.';
 
   @override
+  String get settingsDeleteAccount => 'Supprimer mon compte';
+
+  @override
+  String settingsDeleteWhich(String brand) {
+    return 'Compte $brand';
+  }
+
+  @override
+  String settingsDeleteOperator(String brand) {
+    return 'La demande part chez $brand, qui gère votre compte et le supprime.';
+  }
+
+  @override
+  String get settingsDeleteLoses =>
+      'Vos abonnements, tickets et points disparaissent avec le compte.';
+
+  @override
+  String get settingsDeleteFinal =>
+      'La suppression est définitive. Pour louer de nouveau un vélo, il faudra créer un autre compte.';
+
+  @override
+  String settingsDeleteSignOut(String brand) {
+    return 'Biclou vous déconnecte ensuite de $brand.';
+  }
+
+  @override
+  String settingsDeleteAction(String brand) {
+    return 'Supprimer mon compte $brand';
+  }
+
+  @override
+  String get settingsDeleteSending => 'Suppression en cours…';
+
+  @override
+  String settingsDeleteConfirmTitle(String brand) {
+    return 'Supprimer le compte $brand ?';
+  }
+
+  @override
+  String get settingsDeleteConfirmBody =>
+      'Cette action est définitive. Vos abonnements, tickets et points sont perdus.';
+
+  @override
+  String get settingsDeleteConfirm => 'Supprimer';
+
+  @override
+  String get settingsDeleteDoneTitle => 'Compte supprimé';
+
+  @override
+  String settingsDeleteDoneBody(String brand) {
+    return '$brand a accepté la demande. Vous êtes déconnecté de $brand.';
+  }
+
+  @override
+  String get settingsDeleteNotAppliedTitle => 'Compte non supprimé';
+
+  @override
+  String settingsDeleteNotAppliedBody(String brand) {
+    return 'La réponse de $brand s\'est perdue et votre compte existe toujours. Vous pouvez renvoyer la demande.';
+  }
+
+  @override
+  String get settingsDeleteUnknownTitle => 'Suppression non confirmée';
+
+  @override
+  String settingsDeleteUnknownBody(String brand) {
+    return 'La réponse de $brand n\'est pas arrivée : le compte est peut-être déjà supprimé. Vérifiez avant toute nouvelle demande.';
+  }
+
+  @override
+  String get settingsDeleteCheck => 'Vérifier';
+
+  @override
+  String settingsDeleteElsewhere(String brand) {
+    return 'Vous pouvez aussi demander la suppression au service client de $brand.';
+  }
+
+  @override
+  String settingsDeleteSite(String brand) {
+    return 'Site de $brand';
+  }
+
+  @override
   String settingsVersion(String version, String build) {
     return 'Version $version ($build)';
   }
@@ -2507,6 +2590,12 @@ class L10nFr extends L10n {
 
   @override
   String get helpDiagnosticsHint => 'Journal de l\'application, à joindre à un signalement';
+
+  @override
+  String get helpPrivacy => 'Confidentialité';
+
+  @override
+  String get helpBiclouSite => 'Site de Biclou';
 
   @override
   String get helpOpenFailed => 'Aucune application ne peut ouvrir ce lien.';

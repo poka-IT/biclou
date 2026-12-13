@@ -19,7 +19,8 @@ import 'links.dart';
 import 'widgets.dart';
 
 /// Preferences (mockup 12, "Application" and the account actions): city,
-/// screen during a ride, theme, connected devices, diagnostics, sign out.
+/// screen during a ride, theme, connected devices, diagnostics, sign out,
+/// account deletion.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -197,6 +198,15 @@ class SettingsScreen extends ConsumerWidget {
                 subtitle: otherCities.isEmpty ? null : brand,
                 danger: true,
                 onTap: () => _signOut(context, ref, brand),
+              ),
+              MenuRow(
+                key: const Key('settings.deleteAccount'),
+                icon: LucideIcons.userX,
+                title: l.settingsDeleteAccount,
+                // Always name the city: only its account goes.
+                subtitle: brand,
+                danger: true,
+                onTap: () => context.push('/account/settings/delete'),
               ),
             ],
           ),

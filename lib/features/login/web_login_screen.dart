@@ -10,6 +10,7 @@ import '../../core/error/failure.dart';
 import '../../core/log/log.dart';
 import '../../data/auth/keycloak_client.dart';
 import '../../domain/account_login.dart';
+import '../../domain/web_login_policy.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/city.dart';
 import '../../state/services.dart';
@@ -17,12 +18,14 @@ import '../../state/session.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/failure_view.dart';
 import '../../ui/widgets/layout.dart';
+import '../account/links.dart';
 
 /// The Keycloak pages in a web view: forgotten code, registration,
 /// identity providers (`kc_idp_hint`), and whatever the headless login
 /// cannot answer (`LoginRefusal.needsBrowser`). The redirect URI is
 /// intercepted, never loaded, and its code exchanged by
-/// `SessionController.completeWebLogin`. Pops with `true` once signed in.
+/// `SessionController.completeWebLogin`. Other links leave for the browser.
+/// Pops with `true` once signed in.
 class WebLoginScreen extends ConsumerStatefulWidget {
   const WebLoginScreen({super.key, this.mode = WebLoginMode.signIn, this.idpHint});
 
@@ -77,8 +80,7 @@ class _WebLoginScreenState extends ConsumerState<WebLoginScreen> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
         NavigationDelegate(
-          onNavigationRequest: (r) =>
-              _intercept(r.url) ? NavigationDecision.prevent : NavigationDecision.navigate,
+          onNavigationRequest: (r) => _navigate(r.url, mainFrame: r.isMainFrame),
           onPageStarted: (url) {
             if (_intercept(url)) return;
             if (mounted) setState(() => _loading = true);
@@ -107,6 +109,27 @@ class _WebLoginScreenState extends ConsumerState<WebLoginScreen> {
         ),
       )
       ..loadRequest(request.url);
+  }
+
+  /// Keeps the web view on the login pages of the operator and of its
+  /// identity providers ([webLoginNavigation]): the redirect URI ends the
+  /// login, any other link opens outside the app.
+  NavigationDecision _navigate(String url, {required bool mainFrame}) {
+    final request = _request;
+    final uri = Uri.tryParse(url);
+    if (request == null || uri == null) return NavigationDecision.prevent;
+    switch (webLoginNavigation(uri, redirectUri: request.redirectUri, mainFrame: mainFrame)) {
+      case WebLoginNavigation.finish:
+        _intercept(url);
+        return NavigationDecision.prevent;
+      case WebLoginNavigation.load:
+        return NavigationDecision.navigate;
+      case WebLoginNavigation.outside:
+        // Host only: the query may carry login state.
+        log.i('auth', 'web login link opened outside', {'scheme': uri.scheme, 'host': uri.host});
+        if (mounted) unawaited(openExternal(context, uri));
+        return NavigationDecision.prevent;
+    }
   }
 
   /// Whether [url] is the redirect URI; if so, finishes the login once.

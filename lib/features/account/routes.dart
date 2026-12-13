@@ -7,6 +7,7 @@ import '../city/city_scoped.dart';
 import 'account_screen.dart';
 import 'bookmarks_screen.dart';
 import 'contact_screen.dart';
+import 'delete_account_screen.dart';
 import 'diagnostics_screen.dart';
 import 'help_screen.dart';
 import 'profile_edit_screen.dart';
@@ -30,6 +31,7 @@ GoRoute _child(
 /// - `/account`: home (mockup 07);
 /// - `/account/profile`, `/account/profile/edit`: personal information;
 /// - `/account/settings`: city, devices, diagnostics, sign out (mockup 12);
+/// - `/account/settings/delete`: delete the account of the city on screen;
 /// - `/account/rewards`: points and referral (mockup 10);
 /// - `/account/bookmarks`: favourite stations;
 /// - `/account/help`, `/account/help/faq/<RIDE|ABO|PAY|VLS|PARKING|REWARDS>`,
@@ -45,7 +47,11 @@ final accountRoutes = <RouteBase>[
         (_) => const ProfileScreen(),
         routes: [_child('edit', (_) => const ProfileEditScreen())],
       ),
-      _child('settings', (_) => const SettingsScreen()),
+      _child(
+        'settings',
+        (_) => const SettingsScreen(),
+        routes: [_child('delete', (_) => const DeleteAccountScreen())],
+      ),
       _child('rewards', (_) => const RewardsScreen()),
       _child('bookmarks', (_) => const BookmarksScreen()),
       _child(

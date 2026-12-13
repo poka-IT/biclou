@@ -97,7 +97,9 @@ String subscriptionLabel(L10n l, Subscription s, Map<int, Offer>? offers, DateTi
 DateTime? subscriptionEnd(Subscription s, DateTime now) =>
     (s.periodAt(now) ?? s.lastPeriod)?.validityEnd;
 
-/// Opens the platform's map app with cycling directions to [to].
+/// Opens the platform's map app with cycling directions to [to]. On
+/// Android, `geo:` first: any installed map app answers it; the web page
+/// only when none does.
 Future<void> openCyclingDirections(LatLng to, String name) async {
   final lat = to.latitude;
   final lng = to.longitude;
@@ -106,11 +108,11 @@ Future<void> openCyclingDirections(LatLng to, String name) async {
   );
   final apple = Uri.parse('https://maps.apple.com/?daddr=$lat,$lng');
   final geo = Uri.parse('geo:$lat,$lng?q=$lat,$lng(${Uri.encodeComponent(name)})');
-  final candidates = defaultTargetPlatform == TargetPlatform.iOS ? [google, apple] : [google, geo];
+  final candidates = defaultTargetPlatform == TargetPlatform.iOS ? [google, apple] : [geo, google];
   for (final uri in candidates) {
     try {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        log.i('ride', 'directions opened', {'host': uri.host});
+        log.i('ride', 'directions opened', {'host': uri.hasAuthority ? uri.host : uri.scheme});
         return;
       }
     } catch (e) {

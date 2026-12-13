@@ -238,6 +238,18 @@ void main() {
       expect(dead.api.requests, hasLength(2));
     });
 
+    test('renewIdentity: false renews only the client token on a 403 page', () async {
+      final h = _Harness((_) => const FakeResponse(403, '<html></html>', contentType: 'text/html'));
+      await expectLater(
+        h.client.read('$_acc/x', auth: Auth.account, renewIdentity: false, parse: (j) => j),
+        throwsA(_failure(FailureKind.sessionExpired).having((f) => f.status, 'status', 403)),
+      );
+      expect(h.identity.forced, 0, reason: 'no refresh, hence no silent login');
+      expect(h.issued, 2, reason: 'a fresh client token rules out a stale Taknv1');
+      expect(h.api.requests, hasLength(2));
+      expect(h.api.requests.map((r) => r.header('Identity')), everyElement('identity-0'));
+    });
+
     test('a timeout is not retried', () async {
       final h = _Harness(
         (_) => throw DioException(

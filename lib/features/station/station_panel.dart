@@ -165,7 +165,9 @@ class StationSummary extends ConsumerWidget {
   }
 }
 
-/// Opens the platform's map app with walking directions to [s].
+/// Opens the platform's map app with walking directions to [s]. On
+/// Android, `geo:` first: any installed map app answers it (OsmAnd,
+/// Organic Maps, Google Maps); the web page only when none does.
 Future<void> openWalkingDirections(Station s) async {
   final lat = s.position.latitude;
   final lng = s.position.longitude;
@@ -174,11 +176,14 @@ Future<void> openWalkingDirections(Station s) async {
     'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=walking',
   );
   final geo = Uri.parse('geo:$lat,$lng?q=$lat,$lng(${Uri.encodeComponent(s.name)})');
-  final candidates = defaultTargetPlatform == TargetPlatform.iOS ? [apple, google] : [google, geo];
+  final candidates = defaultTargetPlatform == TargetPlatform.iOS ? [apple, google] : [geo, google];
   for (final uri in candidates) {
     try {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        log.i('station', 'directions opened', {'station': s.number, 'host': uri.host});
+        log.i('station', 'directions opened', {
+          'station': s.number,
+          'host': uri.hasAuthority ? uri.host : uri.scheme,
+        });
         return;
       }
     } catch (e) {

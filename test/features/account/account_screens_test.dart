@@ -458,6 +458,20 @@ void main() {
       expect(find.text('Où rendre le vélo ?'), findsNothing);
     });
 
+    testWidgets("Biclou's privacy policy and site, signed in or not", (tester) async {
+      await pumpAccount(
+        tester,
+        location: '/account/help',
+        overrides: accountOverrides(session: FakeSessionController(const SignedOut())),
+      );
+      await tester.pumpAndSettle();
+      await scrollTo(tester, find.byKey(const Key('help.site')));
+
+      expect(find.text('Confidentialité'), findsOneWidget);
+      expect(find.text('Site de Biclou'), findsOneWidget);
+      expect(find.byKey(const Key('help.privacy')), findsOneWidget);
+    });
+
     testWidgets('the contact form checks the message, then sends it once', (tester) async {
       await pumpAccount(
         tester,

@@ -3854,6 +3854,126 @@ abstract class L10n {
   /// **'Vous êtes déconnecté de toutes les villes.'**
   String get settingsSignedOutAll;
 
+  /// No description provided for @settingsDeleteAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer mon compte'**
+  String get settingsDeleteAccount;
+
+  /// No description provided for @settingsDeleteWhich.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte {brand}'**
+  String settingsDeleteWhich(String brand);
+
+  /// No description provided for @settingsDeleteOperator.
+  ///
+  /// In fr, this message translates to:
+  /// **'La demande part chez {brand}, qui gère votre compte et le supprime.'**
+  String settingsDeleteOperator(String brand);
+
+  /// No description provided for @settingsDeleteLoses.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos abonnements, tickets et points disparaissent avec le compte.'**
+  String get settingsDeleteLoses;
+
+  /// No description provided for @settingsDeleteFinal.
+  ///
+  /// In fr, this message translates to:
+  /// **'La suppression est définitive. Pour louer de nouveau un vélo, il faudra créer un autre compte.'**
+  String get settingsDeleteFinal;
+
+  /// No description provided for @settingsDeleteSignOut.
+  ///
+  /// In fr, this message translates to:
+  /// **'Biclou vous déconnecte ensuite de {brand}.'**
+  String settingsDeleteSignOut(String brand);
+
+  /// No description provided for @settingsDeleteAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer mon compte {brand}'**
+  String settingsDeleteAction(String brand);
+
+  /// No description provided for @settingsDeleteSending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suppression en cours…'**
+  String get settingsDeleteSending;
+
+  /// No description provided for @settingsDeleteConfirmTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer le compte {brand} ?'**
+  String settingsDeleteConfirmTitle(String brand);
+
+  /// No description provided for @settingsDeleteConfirmBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette action est définitive. Vos abonnements, tickets et points sont perdus.'**
+  String get settingsDeleteConfirmBody;
+
+  /// No description provided for @settingsDeleteConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get settingsDeleteConfirm;
+
+  /// No description provided for @settingsDeleteDoneTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte supprimé'**
+  String get settingsDeleteDoneTitle;
+
+  /// No description provided for @settingsDeleteDoneBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'{brand} a accepté la demande. Vous êtes déconnecté de {brand}.'**
+  String settingsDeleteDoneBody(String brand);
+
+  /// No description provided for @settingsDeleteNotAppliedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte non supprimé'**
+  String get settingsDeleteNotAppliedTitle;
+
+  /// No description provided for @settingsDeleteNotAppliedBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'La réponse de {brand} s\'est perdue et votre compte existe toujours. Vous pouvez renvoyer la demande.'**
+  String settingsDeleteNotAppliedBody(String brand);
+
+  /// No description provided for @settingsDeleteUnknownTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suppression non confirmée'**
+  String get settingsDeleteUnknownTitle;
+
+  /// No description provided for @settingsDeleteUnknownBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'La réponse de {brand} n\'est pas arrivée : le compte est peut-être déjà supprimé. Vérifiez avant toute nouvelle demande.'**
+  String settingsDeleteUnknownBody(String brand);
+
+  /// No description provided for @settingsDeleteCheck.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier'**
+  String get settingsDeleteCheck;
+
+  /// No description provided for @settingsDeleteElsewhere.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous pouvez aussi demander la suppression au service client de {brand}.'**
+  String settingsDeleteElsewhere(String brand);
+
+  /// No description provided for @settingsDeleteSite.
+  ///
+  /// In fr, this message translates to:
+  /// **'Site de {brand}'**
+  String settingsDeleteSite(String brand);
+
   /// No description provided for @settingsVersion.
   ///
   /// In fr, this message translates to:
@@ -3967,6 +4087,18 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'Journal de l\'application, à joindre à un signalement'**
   String get helpDiagnosticsHint;
+
+  /// No description provided for @helpPrivacy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confidentialité'**
+  String get helpPrivacy;
+
+  /// No description provided for @helpBiclouSite.
+  ///
+  /// In fr, this message translates to:
+  /// **'Site de Biclou'**
+  String get helpBiclouSite;
 
   /// No description provided for @helpOpenFailed.
   ///

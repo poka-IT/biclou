@@ -8,8 +8,8 @@ Textes des fiches : `fastlane/metadata/android/fr-FR/` (Google Play et F-Droid),
 
 ## 1. Ordre des opérations
 
-1. Corriger dans l'app les points de la section 2 (suppression de compte, lien vers la politique de confidentialité, dépendances non libres).
-2. Mettre en ligne sur `https://biclou-city.fr` : `/confidentialite`, `/mentions-legales`, `/support` avec un moyen de contact, et une page qui explique la suppression du compte.
+1. Corriger dans l'app les points de la section 2 (suppression de compte, lien vers la politique de confidentialité, dépendances non libres). Fait le 2026-12-13, sauf `geolocator`, corrigé à la construction F-Droid.
+2. Mettre en ligne sur `https://biclou-city.fr` : `/confidentialite`, `/mentions-legales`, `/support` avec un moyen de contact, et `/suppression-compte` qui explique la suppression du compte. Pages écrites le 2026-12-13 (`website/`) ; mise en ligne par `npm run deploy` après `npx wrangler login`.
 3. Créer la clé d'envoi Android (section 3).
 4. Google Play : ouvrir le compte, publier la 1.0.2 en test fermé, tenir 12 testeurs pendant 14 jours, demander l'accès à la production (section 4).
 5. App Store : adhérer au programme, signer dans Xcode, envoyer la 1.0.2 avec le compte de démonstration (section 5).
@@ -17,17 +17,17 @@ Textes des fiches : `fastlane/metadata/android/fr-FR/` (Google Play et F-Droid),
 
 ## 2. À corriger dans l'app avant soumission
 
-Constats de l'audit ; ce lot ne modifie ni `lib/` ni `pubspec.yaml`.
+Constats de l'audit. Les corrections faites dans l'app le 2026-12-13 sont marquées « Fait ».
 
 | Constat | Magasins | Source de la règle | Correction proposée |
 | --- | --- | --- | --- |
-| `mobile_scanner` est déclaré dans `pubspec.yaml` mais aucun fichier de `lib/` ne l'importe. Il apporte ML Kit, les services Google Play et la télémétrie Google (`com.google.android.datatransport`) | F-Droid, Google Play | F-Droid Inclusion Policy ; ML Kit : developers.google.com/ml-kit/android-data-disclosure (« Device information… Used for diagnostics and usage analytics ») | Retirer `mobile_scanner`, la permission `CAMERA` du manifeste et `NSCameraUsageDescription`. Coût nul |
+| `mobile_scanner` est déclaré dans `pubspec.yaml` mais aucun fichier de `lib/` ne l'importe. Il apporte ML Kit, les services Google Play et la télémétrie Google (`com.google.android.datatransport`) | F-Droid, Google Play | F-Droid Inclusion Policy ; ML Kit : developers.google.com/ml-kit/android-data-disclosure (« Device information… Used for diagnostics and usage analytics ») | Retirer `mobile_scanner`, la permission `CAMERA` du manifeste et `NSCameraUsageDescription`. Coût nul. **Fait** : retiré de `pubspec.yaml` et `pubspec.lock` ; `CAMERA` et `android.hardware.camera` retirés du manifeste ; `NSCameraUsageDescription` retiré d'`Info.plist`. Aucun autre code ne se sert de l'appareil photo |
 | `geolocator_android` tire `play-services-location` | F-Droid | F-Droid Inclusion Policy | Correctif à la construction côté F-Droid (section 6.4) |
-| Le bouton « Créer un compte » ouvre l'inscription de l'opérateur, et l'app n'offre aucune suppression de compte. La couche `data` sait déjà envoyer `ACCOUNT_UNSUBSCRIBE` (`lib/data/account/models/process.dart`, docs/api.md §6.6) | Google Play, App Store | GP 13327111 ; App Review 5.1.1(v) et FAQ Apple (section 5.5) | Écran « Supprimer mon compte » dans Compte, plus une page web qui décrit la démarche |
-| Aucun lien vers la politique de confidentialité dans l'app | Google Play | GP 10144311 : « a privacy policy link or text within the app itself » | Lien vers `https://biclou-city.fr/confidentialite` dans Compte, Aide |
-| L'itinéraire à vélo essaie `https://www.google.com/maps/...` avant `geo:` sur Android (`lib/features/ride/ride_widgets.dart`) : un lien https s'ouvre toujours, `geo:` n'est jamais atteint | F-Droid | hypothèse : un relecteur F-Droid peut y voir la promotion d'un service non libre | Mettre `geo:` en premier sur Android |
-| La vue web de connexion suit tout lien (seule la redirection finale est interceptée) | App Store | hypothèse : la question « Unrestricted Web Access » de la classification par âge | Limiter la navigation aux hôtes de l'opérateur et des fournisseurs d'identité |
-| Le texte de localisation iOS cite « moins de 200 m » : la distance va de 50 à 400 m selon la ville (docs/api.md §8.1) et l'itinéraire à pied n'y figure pas | App Store | App Review 5.1.1 (hypothèse : texte d'usage précis attendu) | « Biclou utilise votre position pour montrer les stations proches, tracer l'itinéraire à pied jusqu'à la station et vérifier que vous êtes près de la borne avant de libérer un vélo. » |
+| Le bouton « Créer un compte » ouvre l'inscription de l'opérateur, et l'app n'offre aucune suppression de compte. La couche `data` sait déjà envoyer `ACCOUNT_UNSUBSCRIBE` (`lib/data/account/models/process.dart`, docs/api.md §6.6) | Google Play, App Store | GP 13327111 ; App Review 5.1.1(v) et FAQ Apple (section 5.5) | Écran « Supprimer mon compte » dans Compte, plus une page web qui décrit la démarche. **Fait dans l'app** : Préférences, Compte, « Supprimer mon compte », pour la ville à l'écran ; confirmation, envoi unique, issue incertaine tranchée par relecture, service client de la ville en recours (docs/api.md §6.6). **Page web faite** : `https://biclou-city.fr/suppression-compte/` (`website/src/pages/suppression-compte.astro`), l'adresse à donner à la Play Console |
+| Aucun lien vers la politique de confidentialité dans l'app | Google Play | GP 10144311 : « a privacy policy link or text within the app itself » | Lien vers `https://biclou-city.fr/confidentialite` dans Compte, Aide. **Fait** : « Confidentialité » et « Site de Biclou » dans Aide, « Plus d'aide » |
+| L'itinéraire à vélo essaie `https://www.google.com/maps/...` avant `geo:` sur Android (`lib/features/ride/ride_widgets.dart`) : un lien https s'ouvre toujours, `geo:` n'est jamais atteint | F-Droid | hypothèse : un relecteur F-Droid peut y voir la promotion d'un service non libre | Mettre `geo:` en premier sur Android. **Fait** pour l'itinéraire à vélo et pour « Y aller » (`lib/features/station/station_panel.dart`) : la page Google Maps ne sert que si aucune app ne répond à `geo:`. iOS inchangé |
+| La vue web de connexion suit tout lien (seule la redirection finale est interceptée) | App Store | hypothèse : la question « Unrestricted Web Access » de la classification par âge | Limiter la navigation aux hôtes de l'opérateur et des fournisseurs d'identité. **Fait** : realm `vls-default` d'`iam.cyclocity.fr` et quatre hôtes de fournisseurs relevés le 2026-12-13 (docs/api.md §2.2) ; tout autre lien s'ouvre dans le navigateur |
+| Le texte de localisation iOS cite « moins de 200 m » : la distance va de 50 à 400 m selon la ville (docs/api.md §8.1) et l'itinéraire à pied n'y figure pas | App Store | App Review 5.1.1 (hypothèse : texte d'usage précis attendu) | « Biclou utilise votre position pour montrer les stations proches, tracer l'itinéraire à pied jusqu'à la station et vérifier que vous êtes près de la borne avant de libérer un vélo. » **Fait** dans `Info.plist` ; commentaire du manifeste Android corrigé. Aucun texte de l'app ne cite de distance fixe : `unlockBlockTooFar` affiche celle du contrat |
 
 ## 3. Clé d'envoi Android
 
@@ -113,7 +113,7 @@ Pour la première version, copier les textes à la main dans la Play Console. En
 - [ ] Classification IARC : « All apps must have a content rating from the IARC to be on Google Play » ; sans elle, « Apps without a content rating will be removed from the Play Store » (GP 9898843). Réponses prévues (hypothèse sur le résultat : PEGI 3) : ni violence, ni contenu sexuel, ni jeu d'argent, ni échange entre utilisateurs, ni partage de la position avec d'autres utilisateurs ; achats de services réels (tickets de vélo).
 - [ ] Public cible : adultes (hypothèse : évite les règles « Familles »).
 - [ ] Publicité : aucune.
-- [ ] Suppression de compte : obligatoire dès que l'app « directs the user to an app account creation flow outside of the app » ; il faut « an in-app path to delete their app accounts and associated data; and… a web link resource where users can request app account deletion » (GP 13327111). Aucune page ne traite un compte détenu par un tiers ; le bouton « Créer un compte » expose Biclou à cette règle (section 2).
+- [ ] Suppression de compte : obligatoire dès que l'app « directs the user to an app account creation flow outside of the app » ; il faut « an in-app path to delete their app accounts and associated data; and… a web link resource where users can request app account deletion » (GP 13327111). Aucune page ne traite un compte détenu par un tiers ; le bouton « Créer un compte » expose Biclou à cette règle (section 2). Le chemin dans l'app existe depuis le 2026-12-13 ; reste la page web.
 
 ### 4.6 Sécurité des données
 
@@ -135,8 +135,8 @@ Flux mesurés dans le code au 2026-12-13 :
 | Journal et crash | aucun | restent sur le téléphone ; l'usager peut les exporter lui-même | non collectés |
 
 - Chiffrement en transit : oui, aucun appel `http://` dans `lib/`.
-- Suppression : par le compte de l'opérateur (section 2).
-- Si `mobile_scanner` reste, ML Kit envoie à Google des informations sur l'appareil et l'app « for diagnostics and usage analytics » (developers.google.com/ml-kit/android-data-disclosure) : il faudrait le déclarer.
+- Suppression : l'app transmet la demande de suppression du compte à l'opérateur (Préférences, Compte, « Supprimer mon compte », section 2).
+- `mobile_scanner` est retiré depuis le 2026-12-13 : ML Kit, qui envoyait à Google des informations sur l'appareil et l'app « for diagnostics and usage analytics » (developers.google.com/ml-kit/android-data-disclosure), ne fait plus partie de l'app.
 
 ### 4.7 Accès pour les relecteurs
 
@@ -192,7 +192,7 @@ Mesures déjà prises dans les textes : nom et icône propres à Biclou, aucun l
 - Copyright, obligatoire : « 2026 <votre nom> » (même page).
 - Captures obligatoires : iPhone à Dynamic Island taille moyenne (1206 × 2622 ou 1179 × 2556) et, si l'app tourne sur iPad, iPad 13 pouces (2064 × 2752 ou 2048 × 2732), sans transparence (developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications). Le projet déclare `TARGETED_DEVICE_FAMILY = "1,2"` (iPhone et iPad) : soit fournir les captures iPad, soit passer à `1` (iPhone seul).
 - Catégorie proposée : Navigation, puis Voyages (hypothèse : choix éditorial).
-- Classification par âge : hypothèse 4+ si la vue web de connexion est limitée aux pages de l'opérateur (section 2).
+- Classification par âge : hypothèse 4+ si la vue web de connexion est limitée aux pages de l'opérateur (section 2). Limitée depuis le 2026-12-13 aux pages de l'opérateur et de ses fournisseurs d'identité.
 
 ### 5.4 Confidentialité de l'app (App Privacy)
 
@@ -248,11 +248,11 @@ Arbre résolu par `./gradlew :app:dependencies --configuration releaseRuntimeCla
 
 | Greffon | Bibliothèque non libre | Solutions et coût |
 | --- | --- | --- |
-| `mobile_scanner` 7.5.1 | `com.google.mlkit:barcode-scanning:17.3.0`, qui tire `play-services-mlkit-barcode-scanning`, `play-services-base`, `play-services-basement`, `play-services-tasks`, `firebase-components` et la télémétrie `com.google.android.datatransport`. La variante « unbundled » tire aussi `play-services-mlkit-barcode-scanning` | Le retirer : aucun code ne l'utilise. Coût nul. Si un lecteur de QR code revient un jour : un greffon fondé sur ZXing pour les deux plateformes (hypothèse : à choisir et vérifier) |
+| `mobile_scanner` 7.5.1 | `com.google.mlkit:barcode-scanning:17.3.0`, qui tire `play-services-mlkit-barcode-scanning`, `play-services-base`, `play-services-basement`, `play-services-tasks`, `firebase-components` et la télémétrie `com.google.android.datatransport`. La variante « unbundled » tire aussi `play-services-mlkit-barcode-scanning` | Retiré le 2026-12-13 : aucun code ne l'utilisait. Si un lecteur de QR code revient un jour : un greffon fondé sur ZXing pour les deux plateformes (hypothèse : à choisir et vérifier) |
 | `geolocator_android` 5.3.0 | `com.google.android.gms:play-services-location:21.2.0` | a) Correctif à la construction F-Droid (36 recettes de fdroiddata le font, voir 6.4) : rien à changer dans l'app ; à revérifier à chaque mise à jour de `geolocator_android`. b) Fork libre via `dependency_overrides` pour F-Droid seul (exemple `fr.onyx.lyon1`) : demande un `pubspec.lock` propre à F-Droid. c) Remplacer `geolocator` sur Android par un petit greffon maison sur `LocationManager`, derrière `LocationSource` (`lib/platform/geolocation.dart`, sept appels) : quelques centaines de lignes, et une première position plus lente sans le fournisseur « fused » (hypothèse) |
 | autres greffons | aucun paquet `com.google.android.gms`, `com.google.mlkit` ni `com.google.firebase` dans leur arbre | |
 
-Recommandation : retirer `mobile_scanner` dans l'app, et appliquer la solution a) pour `geolocator`. Le correctif a été rejoué le 2026-12-13 sur une copie des sources de `geolocator_android` 5.3.0 : plus aucune référence à `com.google.android.gms`. Les paquets de notification en cours d'ajout passent au même contrôle (hypothèse : `firebase_messaging` serait refusé).
+Recommandation : retirer `mobile_scanner` dans l'app (fait le 2026-12-13), et appliquer la solution a) pour `geolocator`. Le correctif a été rejoué le 2026-12-13 sur une copie des sources de `geolocator_android` 5.3.0 : plus aucune référence à `com.google.android.gms`. Les paquets de notification en cours d'ajout passent au même contrôle (hypothèse : `firebase_messaging` serait refusé).
 
 ### 6.4 Recette fdroiddata
 
