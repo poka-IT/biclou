@@ -17,6 +17,7 @@ Le dépôt fixe Flutter avec `.fvmrc` : toujours `fvm flutter ...` et `fvm dart 
 | Tests | `fvm flutter test` |
 | Sondes de l'API | `fvm dart run tool/probe/<script>.dart` : affichent des statuts et des noms de champs, jamais un jeton |
 | Fond de carte CARTO | `fvm flutter run --dart-define-from-file=keys.json` (même option pour `build`) ; `keys.json` à la racine, ignoré par git : `{"CARTO_KEY": "…"}`. Sans lui, les cartes prennent Esri (`docs/api.md` §11.2) |
+| Captures du site et des stores | `tool/screenshots/capture.sh` avec l'émulateur lancé : `integration_test/screenshots_test.dart` sur données fictives, puis `website/src/assets/screens/` et `fastlane/metadata/android/fr-FR/images/phoneScreenshots/` |
 | Icônes et écran de lancement | `python3 tool/brand/make_icons.py` puis `tool/brand/compress.sh` |
 | Polices | `tool/brand/make_fonts.sh` |
 
