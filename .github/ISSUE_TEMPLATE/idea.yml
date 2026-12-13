@@ -1,0 +1,19 @@
+name: Proposer une idée
+description: Une fonction, une amélioration, une ville qui se comporte autrement.
+labels: [idée]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Le besoin
+      description: La situation que vous vivez à vélo et ce qui vous manque.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Votre idée
+  - type: input
+    id: city
+    attributes:
+      label: Ville concernée

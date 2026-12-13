@@ -1,6 +1,6 @@
 # Biclou
 
-Client Flutter des vélos en libre-service JCDecaux Cyclocity : vélôToulouse et les 20 autres contrats publics. Il remplace l'app officielle et reprend toutes ses fonctions (carte, réservation, déverrouillage, trajets, offres, compte), plus un planificateur de trajet qui garantit une place à l'arrivée.
+Client Flutter des vélos en libre-service JCDecaux Cyclocity : vélôToulouse et 19 autres villes (21 contrats, dont `jcdecauxbike`, contrat de démonstration caché). Il remplace l'app officielle et reprend toutes ses fonctions (carte, réservation, déverrouillage, trajets, offres, compte), plus un planificateur de trajet qui garantit une place à l'arrivée.
 
 Référence de l'API : `docs/api.md`. Journaux et crashs : `docs/diagnostics.md`. Maquette : `Refonte VélôToulouse.html` (racine).
 

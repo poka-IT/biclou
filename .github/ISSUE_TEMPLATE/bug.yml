@@ -1,0 +1,39 @@
+name: Signaler un bug
+description: Quelque chose ne marche pas comme prévu dans Biclou.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ne collez jamais de jeton, de mot de passe, d'adresse e-mail ni de numéro de compte.
+  - type: input
+    id: city
+    attributes:
+      label: Ville
+      placeholder: Toulouse
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de Biclou et téléphone
+      placeholder: 1.0.2, Pixel 8, Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Ce qui s'est passé
+      description: Ce que vous faisiez, ce que vous attendiez, ce que l'application a fait.
+    validations:
+      required: true
+  - type: input
+    id: ref
+    attributes:
+      label: Référence d'erreur
+      description: Les 6 caractères affichés avec le message d'erreur, s'il y en a eu un.
+  - type: textarea
+    id: log
+    attributes:
+      label: Journal
+      description: Si possible, joignez l'export du journal (écran Aide, rubrique Diagnostic).
