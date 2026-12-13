@@ -20,6 +20,7 @@ import 'package:biclou/data/stations/bike.dart';
 import 'package:biclou/data/stations/station.dart';
 import 'package:biclou/data/stations/stations_api.dart';
 import 'package:biclou/domain/stations_view.dart';
+import 'package:biclou/features/city/city_screen.dart';
 import 'package:biclou/features/station/station_panel.dart';
 import 'package:biclou/l10n/generated/app_localizations.dart';
 import 'package:biclou/platform/ride_alerts.dart';
@@ -41,6 +42,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart' show ListTile;
 import 'package:path_provider/path_provider.dart';
 
 import '../test/support/fakes.dart';
@@ -188,16 +190,13 @@ void _screenshots() {
     router.go('/unlock/$demoStation?bike=20186');
     await wait(3);
     await shot('liberer');
-    await tester.tap(find.text('Un vélo pour un ami aussi'));
-    await wait(2);
-    await shot('ami');
     // Through the map: the unlock route keeps its state across a `go` to
     // itself.
     router.go('/map');
     await wait(1);
     router.go('/unlock/$demoStation?bike=42565&friend=1');
     await wait(3);
-    await shot('ami-ticket');
+    await shot('ami');
 
     // Riding to the Muséum: the planned station fills up on the way.
     final started = clock.now().subtract(const Duration(minutes: 7));
@@ -241,15 +240,33 @@ void _screenshots() {
     await wait(7);
     await shot('fin-trajet');
 
-    // The cities, down to the two the account is signed in to.
+    // The cities, down to the two the account is signed in to, with a
+    // whole row at the top edge of the list.
     router.go('/city');
     await wait(2);
-    await tester.timedDrag(
-      find.text('BicikeLJ'),
-      const Offset(0, -1500),
-      const Duration(milliseconds: 700),
-    );
+    final list = find.descendant(of: find.byType(CityScreen), matching: find.byType(Scrollable));
+    final position = tester.state<ScrollableState>(list.first).position;
+    // The extent of a list is an estimate until its last rows are laid out.
+    var end = -1.0;
+    while (end != position.maxScrollExtent) {
+      end = position.maxScrollExtent;
+      position.jumpTo(end);
+      await tester.pump();
+    }
+    final edge = tester.getRect(list.first);
+    final tiles = find.byType(ListTile);
+    for (var i = 0; i < tiles.evaluate().length; i++) {
+      final row = tester.getRect(tiles.at(i));
+      if (row.top < edge.top && row.bottom > edge.top) {
+        position.jumpTo(position.pixels - (edge.top - row.top));
+        break;
+      }
+    }
     await wait(2.5);
+    debugPrint(
+      'BICLOU-GEOMETRY ville list ${edge.top}..${edge.bottom}, '
+      'first row ${tester.getRect(tiles.first)}, last row ${tester.getRect(tiles.last)}',
+    );
     await shot('ville');
 
     // The system notifications of a ride, as the phone shows them.
