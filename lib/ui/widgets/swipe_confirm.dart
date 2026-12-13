@@ -93,17 +93,27 @@ class _SwipeToConfirmState extends State<SwipeToConfirm> with SingleTickerProvid
             child: Stack(
               alignment: Alignment.centerLeft,
               children: [
-                Center(
-                  child: Opacity(
-                    opacity: (1 - progress * 1.4).clamp(0.0, 1.0) * (active ? 1 : 0.5),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(width: _knob * 0.6),
-                        Text(widget.label, style: TextStyles.button.copyWith(color: Palette.text2)),
-                        const SizedBox(width: Space.m),
-                        Icon(LucideIcons.chevronsRight, size: 20, color: Palette.muted),
-                      ],
+                // The label sits on the track right of the knob, and shrinks
+                // when it is longer than the track (the friend's unlock).
+                Padding(
+                  padding: const EdgeInsets.only(left: 4 + _knob + Space.s, right: Space.m),
+                  child: Center(
+                    child: Opacity(
+                      opacity: (1 - progress * 1.4).clamp(0.0, 1.0) * (active ? 1 : 0.5),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              widget.label,
+                              style: TextStyles.button.copyWith(color: Palette.text2),
+                            ),
+                            const SizedBox(width: Space.m),
+                            Icon(LucideIcons.chevronsRight, size: 20, color: Palette.muted),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
