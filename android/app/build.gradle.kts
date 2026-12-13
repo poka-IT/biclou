@@ -1,8 +1,21 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Store builds sign with the upload key described in android/key.properties
+// (gitignored, see docs/publication.md). The passwords may stay out of the file:
+// BICLOU_UPLOAD_KEY_PASSWORD then provides both. Without the file, release
+// builds keep the debug key, as before.
+val uploadKeyFile = rootProject.file("key.properties")
+val uploadKey = Properties().apply {
+    if (uploadKeyFile.exists()) uploadKeyFile.inputStream().use { load(it) }
+}
+fun uploadKeySecret(name: String): String? =
+    uploadKey.getProperty(name) ?: System.getenv("BICLOU_UPLOAD_KEY_PASSWORD")
 
 android {
     namespace = "legal.p2p.biclou"
@@ -29,11 +42,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (uploadKeyFile.exists()) {
+            create("upload") {
+                storeFile = file(uploadKey.getProperty("storeFile"))
+                storePassword = uploadKeySecret("storePassword")
+                keyAlias = uploadKey.getProperty("keyAlias")
+                keyPassword = uploadKeySecret("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            val signingKey = if (uploadKeyFile.exists()) "upload" else "debug"
+            signingConfig = signingConfigs.getByName(signingKey)
         }
     }
 }

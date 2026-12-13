@@ -1,0 +1,5 @@
+• Thème clair et thème sombre.
+• Plusieurs villes connectées en même temps.
+• Notification du trajet quand l'application passe en arrière-plan, et un écran de fin de trajet : durée, coût, points.
+• Appui long sur la carte pour préparer un trajet vers ce point.
+• Sur la fiche d'une station, faites glisser la tuile d'un vélo pour le libérer ou le réserver.

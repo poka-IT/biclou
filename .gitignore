@@ -45,6 +45,12 @@ app.*.map.json
 # Build-time keys (--dart-define-from-file=keys.json)
 /keys.json
 
+# Store review: demo account and reviewer contact stay out of git, only the
+# notes are versioned. fastlane run reports.
+/fastlane/metadata/ios/review_information/*
+!/fastlane/metadata/ios/review_information/notes.txt
+/fastlane/report.xml
+
 # Agent worktrees and local agent settings
 /.claude/worktrees/
 /.claude/settings.local.json
