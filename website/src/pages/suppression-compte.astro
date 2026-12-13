@@ -1,0 +1,105 @@
+---
+// The account deletion page the stores ask for (Google Play policy 13327111,
+// App Review 5.1.1(v)). The in-app steps follow lib/features/account/
+// (settings_screen.dart, delete_account_screen.dart); the request is the
+// ACCOUNT_UNSUBSCRIBE process of docs/api.md §6.6.
+import Base from '../layouts/Base.astro';
+import { cities } from '../data/cities';
+
+const withAccounts = cities
+  .filter((c) => !c.mapOnly)
+  .sort((a, b) => a.city.localeCompare(b.city, 'fr'));
+---
+
+<Base
+  title="Supprimer votre compte"
+  description="Comment supprimer le compte de votre service de vélos (vélôToulouse, Vélov et les autres villes Cyclocity) depuis Biclou, ou auprès du service client de votre ville."
+>
+  <header class="page-head">
+    <div class="container">
+      <p class="eyebrow">Compte</p>
+      <h1 class="h2">Supprimer votre compte</h1>
+      <p class="lead">
+        Dans Biclou, vous vous connectez avec le compte du service de votre ville, par exemple
+        vélôToulouse ou Vélov. Ce compte est géré par l'opérateur du service, qui le supprime à votre
+        demande.
+      </p>
+    </div>
+  </header>
+
+  <div class="container prose">
+    <h2 id="application">Depuis l'application</h2>
+    <ol>
+      <li>Ouvrez l'onglet <strong>Compte</strong>, puis <strong>Préférences</strong>.</li>
+      <li>
+        Touchez <strong>Supprimer mon compte</strong>. La ligne indique le service concerné, par exemple
+        vélôToulouse.
+      </li>
+      <li>
+        Lisez l'écran qui s'ouvre, touchez <strong>Supprimer mon compte</strong> suivi du nom du service,
+        puis confirmez.
+      </li>
+    </ol>
+    <p>
+      Biclou envoie la demande à l'opérateur, qui supprime le compte. Biclou vous déconnecte ensuite de
+      cette ville et efface du téléphone son code et sa session.
+    </p>
+    <p>
+      Connecté à plusieurs villes ? La suppression ne concerne que la ville en cours. Changez de ville
+      dans Préférences pour supprimer un autre compte.
+    </p>
+    <p>
+      Si la réponse de l'opérateur ne parvient pas, Biclou ne renvoie pas la demande : l'écran propose
+      de vérifier si le compte existe encore.
+    </p>
+
+    <h2 id="effets">Ce qui est supprimé</h2>
+    <ul>
+      <li>
+        Le compte chez l'opérateur, avec ses abonnements, ses tickets et ses points. La suppression est
+        définitive : pour louer de nouveau un vélo, il faudra créer un autre compte.
+      </li>
+      <li>
+        Sur le téléphone, le code et la session de cette ville. Biclou n'a pas de serveur et ne garde
+        aucune donnée de votre compte ailleurs, voir la <a href="/confidentialite/">politique de confidentialité</a>.
+      </li>
+    </ul>
+    <p>
+      L'opérateur peut conserver certaines données pendant les durées que la loi lui impose, comme les
+      factures. Sa politique de confidentialité, sur le site de votre ville, les précise.
+    </p>
+
+    <h2 id="sans-application">Sans l'application</h2>
+    <p>
+      Vous pouvez aussi demander la suppression au service client de votre ville, au titre du droit à
+      l'effacement. Son site donne son adresse e-mail, son téléphone ou son formulaire de contact.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Ville</th>
+            <th scope="col">Site du service</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            withAccounts.map((c) => (
+              <tr>
+                <td>
+                  {c.city}
+                  <span class="city__country">{c.country}</span>
+                </td>
+                <td>
+                  <a href={c.site}>{c.service}</a>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p>Une question sur Biclou lui-même ? Voir la page <a href="/support/">Support</a>.</p>
+  </div>
+</Base>

@@ -1,10 +1,11 @@
 import type { APIRoute } from 'astro';
 import { legalDates, site } from '../config';
 
-// Four pages: a hand-written sitemap beats an integration to keep updated.
+// Five pages: a hand-written sitemap beats an integration to keep updated.
 const pages = [
   { path: '/', priority: '1.0' },
   { path: '/support/', priority: '0.6' },
+  { path: '/suppression-compte/', priority: '0.4' },
   { path: '/confidentialite/', priority: '0.5', lastmod: legalDates.privacy },
   { path: '/mentions-legales/', priority: '0.3', lastmod: legalDates.legal },
 ];
