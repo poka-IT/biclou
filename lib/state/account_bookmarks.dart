@@ -53,10 +53,22 @@ class StationBookmarks extends _$StationBookmarks {
       if (!ref.mounted) return result;
       if (result case WriteFailed(certain: true)) {
         state = AsyncData(before);
-      } else {
-        ref.invalidate(accountProfileProvider);
+        return result;
       }
-      return result;
+      ref.invalidate(accountProfileProvider);
+      if (result is WriteOk) return result;
+      // Uncertain: the re-read profile says whether the write applied, and
+      // only a write that did not apply is reported (docs/api.md §4.4).
+      final fresh = ref.read(accountProfileProvider.future);
+      try {
+        final present = (await fresh)?.stationBookmarks.contains(station) ?? false;
+        final applied = present == adding;
+        log.i('account', 'bookmark settled by re-read', {'station': station, 'applied': applied});
+        return applied ? const WriteOk(null) : result;
+      } on AppFailure catch (e) {
+        log.failure('account', e);
+        return result;
+      }
     } on AppFailure {
       if (ref.mounted) state = AsyncData(before);
       rethrow;

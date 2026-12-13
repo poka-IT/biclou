@@ -86,6 +86,59 @@ void main() {
     expect(c.read(stationBookmarksProvider).value, [12]);
   });
 
+  group('an uncertain failure is settled by the re-read profile', () {
+    // A Tomcat 500 on POST stationbookmarks (user report, 2026-12-13).
+    final tomcat500 = WriteFailed<void>(
+      AppFailure(FailureKind.serviceDown, status: 500, operation: 'bookmark.add'),
+      certain: false,
+    );
+
+    test('applied after all: a success, no error to show', () async {
+      final api = FakeAccountApi(
+        profile: const Account(id: 'acc-1', stationBookmarks: [12]),
+      )..bookmarkResult = tomcat500;
+      final c = testContainer(
+        overrides: [
+          ...testOverrides(),
+          ...accountOverrides(api: api),
+        ],
+      );
+      addTearDown(c.dispose);
+      final sub = c.listen(stationBookmarksProvider, (_, _) {});
+      addTearDown(sub.close);
+      await c.read(stationBookmarksProvider.future);
+
+      final add = c.read(stationBookmarksProvider.notifier).toggle(40);
+      api.profile = const Account(id: 'acc-1', stationBookmarks: [12, 40]);
+
+      expect(await add, isA<WriteOk<void>>());
+      expect(await c.read(stationBookmarksProvider.future), [12, 40]);
+      expect(api.calls.where((x) => x.startsWith('bookmark')), ['bookmark.add 40']);
+    });
+
+    test('not applied: the failure is reported and the list follows the profile', () async {
+      final api = FakeAccountApi(
+        profile: const Account(id: 'acc-1', stationBookmarks: [12]),
+      )..bookmarkResult = tomcat500;
+      final c = testContainer(
+        overrides: [
+          ...testOverrides(),
+          ...accountOverrides(api: api),
+        ],
+      );
+      addTearDown(c.dispose);
+      final sub = c.listen(stationBookmarksProvider, (_, _) {});
+      addTearDown(sub.close);
+      await c.read(stationBookmarksProvider.future);
+
+      final r = await c.read(stationBookmarksProvider.notifier).toggle(40);
+
+      expect(r, isA<WriteFailed<void>>());
+      expect(await c.read(stationBookmarksProvider.future), [12]);
+      expect(api.calls.where((x) => x.startsWith('bookmark')), ['bookmark.add 40']);
+    });
+  });
+
   test('a second tap on a station being written is ignored', () async {
     final api = FakeAccountApi(profile: const Account(id: 'acc-1'));
     final c = testContainer(

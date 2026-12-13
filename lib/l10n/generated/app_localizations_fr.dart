@@ -107,6 +107,15 @@ class L10nFr extends L10n {
       'Votre connexion fonctionne, les serveurs du service sont en panne ou surchargés. Réessayez dans quelques minutes.';
 
   @override
+  String failServerErrorTitle(String brand) {
+    return '$brand a renvoyé une erreur';
+  }
+
+  @override
+  String get failServerErrorBody =>
+      'La demande lui est parvenue et ses serveurs ont répondu par une erreur interne. Réessayez plus tard.';
+
+  @override
   String failMaintenanceTitle(String brand) {
     return '$brand en maintenance';
   }

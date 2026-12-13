@@ -260,6 +260,18 @@ abstract class L10n {
   /// **'Votre connexion fonctionne, les serveurs du service sont en panne ou surchargés. Réessayez dans quelques minutes.'**
   String get failServiceDownBody;
 
+  /// No description provided for @failServerErrorTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{brand} a renvoyé une erreur'**
+  String failServerErrorTitle(String brand);
+
+  /// No description provided for @failServerErrorBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'La demande lui est parvenue et ses serveurs ont répondu par une erreur interne. Réessayez plus tard.'**
+  String get failServerErrorBody;
+
   /// No description provided for @failMaintenanceTitle.
   ///
   /// In fr, this message translates to:

@@ -19,6 +19,12 @@ FailureText describeFailure(L10n l, AppFailure f, {String brand = 'Le service'})
     FailureKind.timeout => FailureText(l.failTimeoutTitle, l.failTimeoutBody(brand)),
     FailureKind.insecureNetwork => FailureText(l.failInsecureTitle, l.failInsecureBody),
     FailureKind.captivePortal => FailureText(l.failPortalTitle, l.failPortalBody),
+    // A 500 is an answer: the service received the request and failed on
+    // it. Gateways (502, 503, 504) are the outage case.
+    FailureKind.serviceDown when f.status == 500 => FailureText(
+      l.failServerErrorTitle(brand),
+      l.failServerErrorBody,
+    ),
     FailureKind.serviceDown => FailureText(l.failServiceDownTitle(brand), l.failServiceDownBody),
     FailureKind.maintenance => FailureText(l.failMaintenanceTitle(brand), l.failMaintenanceBody),
     FailureKind.rateLimited => FailureText(l.failRateLimitedTitle, l.failRateLimitedBody),
