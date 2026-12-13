@@ -51,7 +51,7 @@ final class StationBookmarksProvider
   StationBookmarks create() => StationBookmarks();
 }
 
-String _$stationBookmarksHash() => r'614bda46d29a561eaa291cd63011d0a9f00786dc';
+String _$stationBookmarksHash() => r'8fa351fbbf9a60ae81974b83ec341c130d6a278b';
 
 /// Favourite stations of the signed-in account (the `stations` of the
 /// profile, docs/api.md §5.5), null when signed out.
