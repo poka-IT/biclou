@@ -11,7 +11,9 @@ import '../data/account/models/rewards.dart';
 import '../data/account/models/subscription.dart';
 import '../data/account/models/trip.dart';
 import '../domain/ride.dart';
+import '../domain/ride_alerts.dart';
 import 'account.dart';
+import 'app_lifecycle.dart';
 import 'services.dart';
 
 part 'ride.g.dart';
@@ -26,10 +28,12 @@ Future<List<Subscription>?> rideSubscriptions(Ref ref) async {
 
 /// The trips in progress on the account, the user's and their friends'
 /// (one account may ride several bikes, docs/api.md §6.7), polled while
-/// listened to: every [ridePollPeriod] during a ride, every
+/// listened to: in front, every [ridePollPeriod] during a ride, every
 /// [idlePollPeriod] otherwise (a ride started with a card at the dock shows
-/// up too), [failedPollPeriod] after a failure (docs/api.md §6.3). Null
-/// when signed out.
+/// up too); in the background at [ongoingPollPeriod]'s slower pace;
+/// [failedPollPeriod] after a failure (docs/api.md §6.3). Null when signed
+/// out. The ride alerts (lib/state/ride_alerts.dart) listen to it for the
+/// whole session.
 ///
 /// The timer is armed after the answer, since its period depends on it;
 /// requests never overlap and the previous value stays shown meanwhile.
@@ -42,7 +46,12 @@ Future<List<OngoingTrip>?> ongoingRides(Ref ref) async {
   try {
     final trips = await api.ongoingTrips();
     if (ref.mounted) {
-      timer = Timer(trips.isEmpty ? idlePollPeriod : ridePollPeriod, ref.invalidateSelf);
+      final period = ongoingPollPeriod(
+        trips,
+        foreground: ref.read(appForegroundProvider),
+        now: clock.now(),
+      );
+      timer = Timer(period, ref.invalidateSelf);
     }
     return trips;
   } catch (_) {

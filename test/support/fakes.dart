@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:biclou/core/error/failure.dart';
 import 'package:biclou/core/geo.dart';
 import 'package:biclou/core/kv_store.dart';
+import 'package:biclou/core/ride_alerts.dart';
 import 'package:biclou/core/screen_wake.dart';
 import 'package:biclou/data/api/api_client.dart';
 import 'package:biclou/data/auth/identity_store.dart';
@@ -152,7 +154,73 @@ final class FakeScreenWake implements ScreenWake {
   Future<void> keepOn(bool on) async => calls.add(on);
 }
 
-/// The five platform seams plus the network services, all in memory. A
+/// Records the ride notifications the app asked for; [granted] answers the
+/// permission request.
+final class FakeRideAlerts implements RideAlerts {
+  FakeRideAlerts({this.granted = true});
+
+  bool granted;
+  int permissionRequests = 0;
+
+  /// The ride in progress notification now: null when none.
+  RidingAlert? riding;
+
+  /// Every call, in order: `riding`, `clear`, `docked`, `cancel`, `still`.
+  final calls = <String>[];
+  final ridingShown = <RidingAlert>[];
+  final docked = <DockedAlert>[];
+  final cancelled = <String>[];
+  final still = <StillRidingAlert>[];
+  final tapController = StreamController<RideAlertTap>.broadcast();
+  RideAlertTap? launch;
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return granted;
+  }
+
+  @override
+  Future<void> showRiding(RidingAlert alert) async {
+    calls.add('riding');
+    ridingShown.add(alert);
+    riding = alert;
+  }
+
+  @override
+  Future<void> clearRiding() async {
+    calls.add('clear');
+    riding = null;
+  }
+
+  @override
+  Future<void> showDocked(DockedAlert alert) async {
+    calls.add('docked');
+    docked.add(alert);
+  }
+
+  @override
+  Future<void> cancelDocked(String tripId) async {
+    calls.add('cancel');
+    cancelled.add(tripId);
+  }
+
+  @override
+  Future<void> showStillRiding(StillRidingAlert alert) async {
+    calls.add('still');
+    still.add(alert);
+  }
+
+  @override
+  Stream<RideAlertTap> get taps => tapController.stream;
+
+  @override
+  Future<RideAlertTap?> launchTap() async => launch;
+
+  Future<void> close() => tapController.close();
+}
+
+/// The platform seams plus the network services, all in memory. A
 /// provider built on [apiClientProvider] that a test does not replace gets
 /// [offlineApiClient], so a widget test never reaches the real API.
 List<Override> testOverrides({
@@ -163,12 +231,14 @@ List<Override> testOverrides({
   ScreenWake? screen,
   StreetRouter? router,
   SecretStore? secrets,
+  RideAlerts? alerts,
 }) => [
   appEnvironmentProvider.overrideWithValue(testEnvironment()),
   preferencesProvider.overrideWithValue(prefs ?? MemoryKeyValueStore()),
   secretStoreProvider.overrideWithValue(secrets ?? MemorySecretStore()),
   locationSourceProvider.overrideWithValue(location ?? FakeLocationSource()),
   screenWakeProvider.overrideWithValue(screen ?? FakeScreenWake()),
+  rideAlertsProvider.overrideWithValue(alerts ?? FakeRideAlerts()),
   apiClientProvider.overrideWithValue(api ?? offlineApiClient()),
   stationsApiProvider.overrideWithValue(stationsApi ?? FakeStationsApi()),
   diskCacheProvider.overrideWithValue(MemoryDiskCache()),

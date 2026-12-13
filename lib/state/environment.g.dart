@@ -245,3 +245,58 @@ final class ScreenWakeProvider
 }
 
 String _$screenWakeHash() => r'd8e26ca855e8247643c25da90537f3e521d3fe8a';
+
+/// System notifications of the ride, and on Android the foreground service
+/// that keeps a ride followed in the background (flutter_local_notifications
+/// in the app).
+// keepAlive: process-wide service.
+
+@ProviderFor(rideAlerts)
+final rideAlertsProvider = RideAlertsProvider._();
+
+/// System notifications of the ride, and on Android the foreground service
+/// that keeps a ride followed in the background (flutter_local_notifications
+/// in the app).
+// keepAlive: process-wide service.
+
+final class RideAlertsProvider
+    extends $FunctionalProvider<RideAlerts, RideAlerts, RideAlerts>
+    with $Provider<RideAlerts> {
+  /// System notifications of the ride, and on Android the foreground service
+  /// that keeps a ride followed in the background (flutter_local_notifications
+  /// in the app).
+  // keepAlive: process-wide service.
+  RideAlertsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'rideAlertsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$rideAlertsHash();
+
+  @$internal
+  @override
+  $ProviderElement<RideAlerts> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  RideAlerts create(Ref ref) {
+    return rideAlerts(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RideAlerts value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RideAlerts>(value),
+    );
+  }
+}
+
+String _$rideAlertsHash() => r'bc46b11b1bf35b279359012935949da3bd8e55c9';

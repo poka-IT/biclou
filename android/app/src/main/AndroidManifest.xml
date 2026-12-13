@@ -10,6 +10,12 @@
     <!-- Trip and booking reminders. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- During a ride: a foreground service keeps the app alive in the
+         background to see the bike docked (lib/platform/ride_alerts.dart).
+         Android 16 may promote its notification to a live update. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <application
         android:label="Biclou"
@@ -35,6 +41,19 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- The ride in progress (flutter_local_notifications). Special use:
+             no other type fits a rental timer, and dataSync is capped at
+             6 h a day from Android 15. Stops when the app is swiped away,
+             since the watch runs in the app's own Dart isolate. -->
+        <service
+            android:name="com.dexterous.flutterlocalnotifications.ForegroundService"
+            android:exported="false"
+            android:stopWithTask="true"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows the bike rental in progress and detects when the bike is docked, so the rider knows the rental is closed." />
+        </service>
         <!-- Used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
             android:name="flutterEmbedding"

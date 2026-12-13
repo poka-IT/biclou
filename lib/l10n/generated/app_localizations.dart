@@ -2453,7 +2453,7 @@ abstract class L10n {
   /// No description provided for @rideEndTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Vélo bien raccroché'**
+  /// **'Bravo, vélo bien raccroché'**
   String get rideEndTitle;
 
   /// No description provided for @rideEndWhere.
@@ -2486,12 +2486,6 @@ abstract class L10n {
   /// **'durée'**
   String get rideEndDuration;
 
-  /// No description provided for @rideEndMinutes.
-  ///
-  /// In fr, this message translates to:
-  /// **'{count} min'**
-  String rideEndMinutes(int count);
-
   /// No description provided for @rideEndCost.
   ///
   /// In fr, this message translates to:
@@ -2509,6 +2503,108 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'Le reçu est dans Activité'**
   String get rideEndReceipt;
+
+  /// No description provided for @rideEndDurationEstimated.
+  ///
+  /// In fr, this message translates to:
+  /// **'durée estimée'**
+  String get rideEndDurationEstimated;
+
+  /// No description provided for @rideEndRouteEstimated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Itinéraire estimé depuis {station} · {distance}'**
+  String rideEndRouteEstimated(String station, String distance);
+
+  /// No description provided for @rideEndRouteFrom.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parti de {station}'**
+  String rideEndRouteFrom(String station);
+
+  /// No description provided for @rideEndSameStation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parti et raccroché à {station}'**
+  String rideEndSameStation(String station);
+
+  /// No description provided for @rideEndMapLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carte du trajet, du départ à l\'arrivée'**
+  String get rideEndMapLabel;
+
+  /// No description provided for @rideAlertChannelRiding.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajet en cours'**
+  String get rideAlertChannelRiding;
+
+  /// No description provided for @rideAlertChannelDocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin de trajet'**
+  String get rideAlertChannelDocked;
+
+  /// No description provided for @rideAlertRidingTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Trajet en cours} other{Trajet en cours · {count} vélos}}'**
+  String rideAlertRidingTitle(int count);
+
+  /// No description provided for @rideAlertRidingFrom.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parti de {station} à {time}'**
+  String rideAlertRidingFrom(String station, String time);
+
+  /// No description provided for @rideAlertRidingSince.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parti à {time}'**
+  String rideAlertRidingSince(String time);
+
+  /// No description provided for @rideAlertDuration.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajet de {duration}.'**
+  String rideAlertDuration(String duration);
+
+  /// No description provided for @rideAlertDurationAbout.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajet d\'environ {duration}.'**
+  String rideAlertDurationAbout(String duration);
+
+  /// No description provided for @rideAlertPlace.
+  ///
+  /// In fr, this message translates to:
+  /// **'Raccroché à {station}, borne {stand}.'**
+  String rideAlertPlace(String station, String stand);
+
+  /// No description provided for @rideAlertPlaceNoStand.
+  ///
+  /// In fr, this message translates to:
+  /// **'Raccroché à {station}.'**
+  String rideAlertPlaceNoStand(String station);
+
+  /// No description provided for @rideAlertDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajet terminé.'**
+  String get rideAlertDone;
+
+  /// No description provided for @rideAlertStillTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajet toujours ouvert après {hours} h'**
+  String rideAlertStillTitle(int hours);
+
+  /// No description provided for @rideAlertStillBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si le vélo est raccroché, raccrochez-le de nouveau jusqu\'au voyant vert. Ouvrez Biclou pour suivre le trajet.'**
+  String get rideAlertStillBody;
 
   /// No description provided for @ratingQuestion.
   ///
