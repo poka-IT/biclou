@@ -30,9 +30,21 @@ part 'activity.g.dart';
 /// Trips per page of `GET /trips`.
 const tripPageSize = 50;
 
-/// Disk cache key of the trip history. One entry for the device, with the
-/// account id inside (`encodeTripCache`): another account never reads it.
-const tripCacheKey = 'activity.trips';
+/// Disk cache key of the trip history of [contract]. One entry per city,
+/// so that each signed-in city keeps its own, with the account id inside
+/// (`encodeTripCache`): another account never reads it.
+String tripCacheKey(String contract) => '$legacyTripCacheKey.$contract';
+
+/// The single entry of the versions signed in to one city at a time. Read
+/// while the city has no entry of its own (the account id decides whose it
+/// is), removed once that city saves its own.
+const legacyTripCacheKey = 'activity.trips';
+
+/// The history saved for [accountId] in [contract], else in the entry of
+/// the previous version; null when neither is this account's.
+Future<List<Trip>?> _readTripCache(DiskCache cache, String contract, String accountId) async =>
+    decodeTripCache((await cache.read(tripCacheKey(contract)))?.value, accountId: accountId) ??
+    decodeTripCache((await cache.read(legacyTripCacheKey))?.value, accountId: accountId);
 
 /// The trip history saved by the last run, shown before the network
 /// answers. Null when signed out or when nothing was saved for this account.
@@ -40,8 +52,7 @@ const tripCacheKey = 'activity.trips';
 Future<List<Trip>?> cachedTrips(Ref ref) async {
   final key = ref.watch(accountKeyProvider);
   if (key == null) return null;
-  final cached = await ref.watch(diskCacheProvider).read(tripCacheKey);
-  return decodeTripCache(cached?.value, accountId: key.accountId);
+  return _readTripCache(ref.watch(diskCacheProvider), key.contract, key.accountId);
 }
 
 /// The pages of `GET /trips` loaded so far.
@@ -74,7 +85,7 @@ class TripHistoryPages extends _$TripHistoryPages {
     final batch = await api.trips(page: 0, size: tripPageSize);
     final r = appendTripPage(const [], batch, pageSize: tripPageSize);
     log.i('activity', 'trips loaded', {'count': r.trips.length, 'end': r.reachedEnd});
-    unawaited(_save(cache, api.accountId, r.trips));
+    unawaited(_save(cache, api.contract, api.accountId, r.trips));
     return TripPages(trips: r.trips, nextPage: 1, reachedEnd: r.reachedEnd);
   }
 
@@ -100,7 +111,7 @@ class TripHistoryPages extends _$TripHistoryPages {
         'count': r.trips.length,
         'end': r.reachedEnd,
       });
-      unawaited(_save(cache, api.accountId, r.trips));
+      unawaited(_save(cache, api.contract, api.accountId, r.trips));
       if (!ref.mounted) return;
       state = AsyncData(
         TripPages(trips: r.trips, nextPage: current.nextPage + 1, reachedEnd: r.reachedEnd),
@@ -120,17 +131,29 @@ class TripHistoryPages extends _$TripHistoryPages {
     }
   }
 
-  static Future<void> _save(DiskCache cache, String accountId, List<Trip> loaded) async {
-    final known =
-        decodeTripCache((await cache.read(tripCacheKey))?.value, accountId: accountId) ??
-        const <Trip>[];
+  static Future<void> _save(
+    DiskCache cache,
+    String contract,
+    String accountId,
+    List<Trip> loaded,
+  ) async {
+    final own = decodeTripCache(
+      (await cache.read(tripCacheKey(contract)))?.value,
+      accountId: accountId,
+    );
+    final legacy = own != null
+        ? null
+        : decodeTripCache((await cache.read(legacyTripCacheKey))?.value, accountId: accountId);
+    final known = own ?? legacy ?? const <Trip>[];
     await cache.write(
-      tripCacheKey,
+      tripCacheKey(contract),
       encodeTripCache(
         accountId: accountId,
         trips: mergeTripHistory(known: known, fresh: loaded),
       ),
     );
+    // Moved into the city's own entry: the previous version's goes.
+    if (legacy != null) await cache.remove(legacyTripCacheKey);
   }
 }
 
@@ -341,18 +364,41 @@ StraightLine? statsDistance(Ref ref, ({StatsPeriod period, DateTime at}) key) {
 
 // ---------------------------------------------------------------------------
 
-/// Clears the cached trip history once the user signs out. Kept alive from
-/// the first activity screen so that it sees the sign-out; at its creation
-/// it also clears a history left by a session that ended in another run.
+/// Clears the cached trip history of a city once its session ends, whichever
+/// city is on screen; the other cities keep theirs. Kept alive from the
+/// first activity screen so that it sees the sign-out. Once the stored
+/// sessions are read, signed in nowhere, it also clears every history left
+/// by a session that ended in another run.
 // keepAlive: must outlive the screens to observe the sign-out.
 @Riverpod(keepAlive: true)
 bool activityCacheJanitor(Ref ref) {
   final cache = ref.watch(diskCacheProvider);
-  ref.listen(sessionControllerProvider, (_, next) {
-    if (next is SignedOut) {
-      unawaited(cache.remove(tripCacheKey));
+  ref.listen(citySessionsProvider, (previous, next) {
+    if (!next.known) return;
+    if (next.byContract.isEmpty) {
+      // The per-city entries share the previous version's key as prefix.
+      unawaited(cache.removePrefix(legacyTripCacheKey));
       log.i('activity', 'cached trip history cleared');
+      return;
+    }
+    final ended = [
+      for (final s in previous?.byContract.values ?? const <SignedIn>[])
+        if (!next.byContract.containsKey(s.contract)) s,
+    ];
+    for (final s in ended) {
+      unawaited(_forget(cache, s));
     }
   }, fireImmediately: true);
   return true;
+}
+
+/// Removes the history of [ended], and the previous version's entry when
+/// it was that account's.
+Future<void> _forget(DiskCache cache, SignedIn ended) async {
+  await cache.remove(tripCacheKey(ended.contract));
+  final legacy = (await cache.read(legacyTripCacheKey))?.value;
+  if (decodeTripCache(legacy, accountId: ended.accountId) != null) {
+    await cache.remove(legacyTripCacheKey);
+  }
+  log.i('activity', 'cached trip history cleared', {'city': ended.contract});
 }

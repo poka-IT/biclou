@@ -71,8 +71,9 @@ CrashSummary? crashSummary(Map<String, Object?>? report) {
 }
 
 /// The header of the shared diagnostic bundle (`AppLog.exportBundle`):
-/// build, device, city, whether a session is open, and the log session
-/// that ties the lines to this run. No token, e-mail nor account id.
+/// build, device, city, whether a session is open there, the names of the
+/// signed-in cities, and the log session that ties the lines to this run.
+/// No token, e-mail nor account id.
 Map<String, Object?> diagnosticHeader({
   required String appVersion,
   required String buildNumber,
@@ -81,6 +82,7 @@ Map<String, Object?> diagnosticHeader({
   required String logSession,
   required bool signedIn,
   String? accountContract,
+  Iterable<String> signedInCities = const [],
   bool previousCrash = false,
   required DateTime now,
 }) => {
@@ -92,6 +94,7 @@ Map<String, Object?> diagnosticHeader({
   'logSession': logSession,
   'signedIn': signedIn,
   if (signedIn && accountContract != null) 'accountContract': accountContract,
+  if (signedInCities.isNotEmpty) 'signedInCities': signedInCities.toList()..sort(),
   'previousCrash': previousCrash,
   'exportedAt': now.toUtc().toIso8601String(),
 };

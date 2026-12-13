@@ -165,5 +165,5 @@ final class _Ended extends IdentityStore {
   final SessionEnd end;
 
   @override
-  SessionEnd? get lastEnd => end;
+  SessionEnd? lastEnd(String contract) => contract == 'toulouse' ? end : null;
 }

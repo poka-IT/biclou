@@ -48,7 +48,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void initState() {
     super.initState();
     _email.text = ref.read(signInServiceProvider).lastEmail ?? '';
-    final ended = ref.read(identityStoreProvider).lastEnd;
+    final city = ref.read(cityChoiceProvider);
+    final ended = city == null ? null : ref.read(identityStoreProvider).lastEnd(city);
     // Another device or a locked account: the refusal card explains it,
     // with what to do.
     _refusal = switch (ended) {

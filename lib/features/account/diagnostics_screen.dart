@@ -53,6 +53,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
       logSession: log.session,
       signedIn: session is SignedIn,
       accountContract: session is SignedIn ? session.contract : null,
+      signedInCities: ref.read(citySessionsProvider).byContract.keys,
       previousCrash: env.previousCrash != null,
       now: clock.now(),
     );

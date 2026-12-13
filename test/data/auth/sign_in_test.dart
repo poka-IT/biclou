@@ -37,6 +37,8 @@ final class _Keycloak implements KeycloakClient {
   AuthTokens next = _tokens();
   Object? loginError;
 
+  final loginCities = <String>[];
+
   @override
   Future<AuthTokens> login({
     required Contract contract,
@@ -45,12 +47,23 @@ final class _Keycloak implements KeycloakClient {
     required String deviceId,
   }) async {
     logins.add((email: email, code: code, deviceId: deviceId));
+    loginCities.add(contract.name);
     if (loginError != null) throw loginError!;
-    return next;
+    return _inCity(next, contract.name);
   }
 
   @override
-  Future<AuthTokens> finish(AuthorizationRequest req, Uri redirect) async => next;
+  Future<AuthTokens> finish(AuthorizationRequest req, Uri redirect) async =>
+      _inCity(next, req.contract);
+
+  /// [t] as issued for [contract] (its own client); outside Toulouse the
+  /// access token ends with the city.
+  static AuthTokens _inCity(AuthTokens t, String contract) => AuthTokens.fromJson({
+    ...t.toJson(),
+    'contract': contract,
+    'clientId': 'vls-web-$contract',
+    if (contract != 'toulouse') 'accessToken': '${t.accessToken}-$contract',
+  });
 
   @override
   Future<void> logout(AuthTokens tokens) async => logouts++;
@@ -130,7 +143,7 @@ void main() {
 
   test('signs in with a code, resolves the account and stores the session', () async {
     final h = _Harness(routes({'GET $idPath': (_) => FakeResponse.json('acc-42')}));
-    final emitted = <AuthTokens?>[];
+    final emitted = <Map<String, AuthTokens>>[];
     final sub = h.identity.changes.listen(emitted.add);
 
     final t = await h.service.withCode(
@@ -141,7 +154,7 @@ void main() {
 
     expect(t.accountId, 'acc-42');
     expect(t.email, 'ana@example.org');
-    expect(h.identity.current?.accountId, 'acc-42');
+    expect(h.identity.current('toulouse')?.accountId, 'acc-42');
     expect(h.keycloak.logins.single.email, 'ana@example.org');
     expect(h.keycloak.logins.single.code, '123456');
     expect(
@@ -152,7 +165,7 @@ void main() {
     expect(h.prefs.getString(PrefKeys.lastEmail), 'ana@example.org');
     expect(h.secrets.values, isNotEmpty, reason: 'the session survives a restart');
     await pumpEventQueue();
-    expect(emitted.single?.accountId, 'acc-42');
+    expect(emitted.single['toulouse']?.accountId, 'acc-42');
     await sub.cancel();
   });
 
@@ -180,7 +193,7 @@ void main() {
       h.service.withCode(contract: _toulouse, email: 'ana@example.org', code: 'bad'),
       throwsA(isA<LoginRefused>()),
     );
-    expect(h.identity.current, isNull);
+    expect(h.identity.current('toulouse'), isNull);
     expect(h.prefs.getString(PrefKeys.lastEmail), isNull);
   });
 
@@ -190,7 +203,7 @@ void main() {
       h.service.withCode(contract: _toulouse, email: 'ana@example.org', code: '1'),
       throwsA(isA<AppFailure>().having((f) => f.kind, 'kind', FailureKind.serviceDown)),
     );
-    expect(h.identity.current, isNull);
+    expect(h.identity.current('toulouse'), isNull);
     expect(h.secrets.values, isEmpty);
     expect(h.keycloak.logouts, 0, reason: 'no remote logout for a session never shown');
   });
@@ -202,7 +215,7 @@ void main() {
       Uri.parse('https://www.velo.toulouse.fr/openid_connect_login?code=c&state=s'),
     );
     expect(t.accountId, 'acc-7');
-    expect(h.identity.current?.email, 'ana@example.org');
+    expect(h.identity.current('toulouse')?.email, 'ana@example.org');
   });
 
   test('a token without e-mail: the address comes from the Keycloak account', () async {
@@ -211,7 +224,7 @@ void main() {
     h.keycloak.accountMail = 'ana@example.org';
     final t = await h.service.completeWeb(_request, Uri.parse('https://x/?code=c'));
     expect(t.accountId, 'acc-8');
-    expect(h.identity.current?.email, 'ana@example.org');
+    expect(h.identity.current('toulouse')?.email, 'ana@example.org');
     expect(h.keycloak.accountReads, 1);
   });
 
@@ -221,7 +234,7 @@ void main() {
     h.keycloak.accountMail = 'ana@example.org';
     final t = await h.service.withCode(contract: _toulouse, email: 'jdupont', code: '1');
     expect(t.accountId, 'acc-9', reason: 'the account is resolved by address, never by username');
-    expect(h.identity.current?.email, 'ana@example.org');
+    expect(h.identity.current('toulouse')?.email, 'ana@example.org');
     expect(h.service.lastEmail, 'jdupont', reason: 'the form shows what the user typed');
   });
 
@@ -238,15 +251,15 @@ void main() {
       h.service.completeWeb(_request, Uri.parse('https://x/?code=c')),
       throwsA(isA<AppFailure>().having((f) => f.code, 'code', 'session.noEmail')),
     );
-    expect(h.identity.current, isNull);
+    expect(h.identity.current('toulouse'), isNull);
   });
 
   test('signs out remotely', () async {
     final h = _Harness(routes({'GET $idPath': (_) => FakeResponse.json('acc-42')}));
     await h.service.withCode(contract: _toulouse, email: 'ana@example.org', code: '1');
-    await h.service.signOut();
+    await h.service.signOut('toulouse');
     await pumpEventQueue();
-    expect(h.identity.current, isNull);
+    expect(h.identity.current('toulouse'), isNull);
     expect(h.keycloak.logouts, 1);
   });
 
@@ -269,7 +282,7 @@ void main() {
       final device = h.prefs.getString(PrefKeys.deviceId);
       h.keycloak.next = _tokens(access: 'access-2');
 
-      final t = await h.service.silentSignIn(h.identity.current!);
+      final t = await h.service.silentSignIn(h.identity.current('toulouse')!);
 
       expect(t!.accessToken, 'access-2');
       final login = h.keycloak.logins.single;
@@ -286,11 +299,11 @@ void main() {
       h.keycloak.next = _tokens(email: null);
       h.keycloak.accountMail = 'ana@example.org';
       await h.service.withCode(contract: _toulouse, email: 'jdupont', code: '123456');
-      expect(h.identity.current?.email, 'ana@example.org');
+      expect(h.identity.current('toulouse')?.email, 'ana@example.org');
       h.keycloak.logins.clear();
 
       h.keycloak.next = _tokens(email: null, access: 'access-2');
-      final t = await h.service.silentSignIn(h.identity.current!);
+      final t = await h.service.silentSignIn(h.identity.current('toulouse')!);
 
       expect(t?.accessToken, 'access-2');
       expect(t?.email, 'ana@example.org');
@@ -314,20 +327,20 @@ void main() {
     test('a code refused by Keycloak is forgotten, the refusal goes up', () async {
       final h = await signedIn();
       h.keycloak.loginError = const LoginRefused(LoginRefusal.badCredentials);
-      await expectLater(h.service.silentSignIn(h.identity.current!), throwsA(isA<LoginRefused>()));
+      await expectLater(h.service.silentSignIn(h.identity.current('toulouse')!), throwsA(isA<LoginRefused>()));
       expect(h.vault.values, isEmpty);
     });
 
     test('another refusal keeps the credentials for a later try', () async {
       final h = await signedIn();
       h.keycloak.loginError = const LoginRefused(LoginRefusal.otherDevice);
-      await expectLater(h.service.silentSignIn(h.identity.current!), throwsA(isA<LoginRefused>()));
+      await expectLater(h.service.silentSignIn(h.identity.current('toulouse')!), throwsA(isA<LoginRefused>()));
       expect(h.vault.values, isNotEmpty);
     });
 
     test('sign-out forgets the credentials', () async {
       final h = await signedIn();
-      await h.service.signOut();
+      await h.service.signOut('toulouse');
       expect(h.vault.values, isEmpty);
     });
 
@@ -341,6 +354,121 @@ void main() {
     });
   });
 
+  group('several cities', () {
+    const lyonId = '/contracts/lyon/accounts/ana%40example.org/id';
+
+    Future<_Harness> inBoth({Responder? lyon}) async {
+      final h = _Harness(
+        routes({
+          'GET $idPath': (_) => FakeResponse.json('acc-42'),
+          'GET $lyonId': lyon ?? (_) => FakeResponse.json('acc-77'),
+        }),
+      );
+      await h.service.withCode(contract: _toulouse, email: 'ana@example.org', code: '111111');
+      return h;
+    }
+
+    test('signing in to a second city keeps the first one', () async {
+      final h = await inBoth();
+      final t = await h.service.withCode(contract: _lyon, email: 'ana@example.org', code: '222222');
+      expect(t.contract, 'lyon');
+      expect(t.accountId, 'acc-77');
+      expect(h.identity.current('toulouse')?.accountId, 'acc-42');
+      expect(h.identity.current('lyon')?.accountId, 'acc-77');
+      expect(
+        h.adapter.requests.where((r) => r.path == lyonId).single.header('Identity'),
+        'access-1-lyon',
+        reason: 'the Lyon account is resolved with the Lyon session',
+      );
+      expect(
+        h.adapter.requests.where((r) => r.path == idPath).single.header('Identity'),
+        'access-1',
+      );
+    });
+
+    test('the same device id for every city', () async {
+      final h = await inBoth();
+      await h.service.withCode(contract: _lyon, email: 'ana@example.org', code: '222222');
+      expect(h.keycloak.logins.map((l) => l.deviceId).toSet(), hasLength(1));
+    });
+
+    test('a failed sign-in in a second city leaves the first one signed in', () async {
+      final h = await inBoth(lyon: (_) => const FakeResponse(503, ''));
+      await expectLater(
+        h.service.withCode(contract: _lyon, email: 'ana@example.org', code: '222222'),
+        throwsA(isA<AppFailure>()),
+      );
+      expect(h.identity.current('lyon'), isNull);
+      expect(h.identity.current('toulouse')?.accountId, 'acc-42');
+      h.keycloak.logins.clear();
+      h.keycloak.next = _tokens(access: 'access-2');
+      expect(await h.service.silentSignIn(h.identity.current('toulouse')!), isNotNull);
+      expect(h.keycloak.logins.single.code, '111111', reason: 'the Toulouse code is still stored');
+    });
+
+    test('each city logs in again with its own code', () async {
+      final h = await inBoth();
+      await h.service.withCode(contract: _lyon, email: 'ana@example.org', code: '222222');
+      h.keycloak.logins.clear();
+      h.keycloak.loginCities.clear();
+
+      await h.service.silentSignIn(h.identity.current('lyon')!);
+      await h.service.silentSignIn(h.identity.current('toulouse')!);
+
+      expect(h.keycloak.logins.map((l) => l.code), ['222222', '111111']);
+      expect(h.keycloak.loginCities, ['lyon', 'toulouse']);
+    });
+
+    test('a city signs out alone: its code goes, the other city keeps its own', () async {
+      final h = await inBoth();
+      await h.service.withCode(contract: _lyon, email: 'ana@example.org', code: '222222');
+      await h.service.signOut('lyon');
+      await pumpEventQueue();
+      expect(h.identity.current('lyon'), isNull);
+      expect(h.identity.current('toulouse'), isNotNull);
+      expect(h.keycloak.logouts, 1);
+      expect(h.vault.values.values.single, isNot(contains('222222')));
+      expect(h.vault.values.values.single, contains('111111'));
+    });
+
+    test('a web login in one city keeps the code of another', () async {
+      final h = await inBoth();
+      await h.service.completeWeb(
+        _lyonRequest,
+        Uri.parse('https://velov.grandlyon.com/openid_connect_login?code=c&state=s'),
+      );
+      expect(h.identity.current('lyon')?.accountId, 'acc-77');
+      expect(h.vault.values.values.single, contains('111111'));
+    });
+
+    test('signing out of every city forgets every session and code', () async {
+      final h = await inBoth();
+      await h.service.withCode(contract: _lyon, email: 'ana@example.org', code: '222222');
+      await h.service.signOutAll();
+      await pumpEventQueue();
+      expect(h.identity.sessions, isEmpty);
+      expect(h.secrets.values, isEmpty);
+      expect(h.vault.values, isEmpty);
+      expect(h.keycloak.logouts, 2);
+    });
+  });
+
+  group('migration from the single-city format', () {
+    test('credentials of the previous version still log their city in again', () async {
+      final h = _Harness(routes({}));
+      h.vault.values['auth.credentials.v1'] =
+          '{"contract":"toulouse","url":"https://www.velo.toulouse.fr/",'
+          '"login":"ana@example.org","email":"ana@example.org","code":"123456"}';
+
+      final t = await h.service.silentSignIn(_tokens());
+
+      expect(t, isNotNull);
+      expect(h.keycloak.logins.single.code, '123456');
+      expect(h.keycloak.loginCities.single, 'toulouse');
+      expect(h.vault.values.keys, ['auth.credentials.v2']);
+    });
+  });
+
   test('offers the last e-mail for the next login', () async {
     final h = _Harness(routes({}));
     expect(h.service.lastEmail, isNull);
@@ -348,6 +476,23 @@ void main() {
     expect(h.service.lastEmail, 'ana@example.org');
   });
 }
+
+final _lyon = Contract.fromJson(const {
+  'id': 2,
+  'name': 'lyon',
+  'commercialName': "Vélo'v",
+  'url': 'https://velov.grandlyon.com/',
+});
+
+final _lyonRequest = AuthorizationRequest(
+  url: Uri.parse('https://iam.cyclocity.fr/realms/vls-default/protocol/openid-connect/auth'),
+  state: 's',
+  nonce: 'n',
+  verifier: 'v',
+  redirectUri: 'https://velov.grandlyon.com/openid_connect_login',
+  clientId: 'vls-web-lyon',
+  contract: 'lyon',
+);
 
 final _request = AuthorizationRequest(
   url: Uri.parse('https://iam.cyclocity.fr/realms/vls-default/protocol/openid-connect/auth'),

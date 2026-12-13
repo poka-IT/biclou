@@ -50,12 +50,41 @@ class SettingsScreen extends ConsumerWidget {
     if (context.mounted) context.go('/account');
   }
 
+  Future<void> _signOutAll(BuildContext context, WidgetRef ref) async {
+    final l = L10n.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.settingsSignOutTitle),
+        content: Text(l.settingsSignOutAllBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.signOut)),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await signOutEverywhereAndForget(ref);
+    } catch (e, st) {
+      final f = AppFailure.from(e, st, 'account.signOutAll');
+      log.failure('account', f);
+      if (context.mounted) showFailureSnack(context, f);
+      return;
+    }
+    log.i('account', 'signed out of every city from settings');
+    messenger.showSnackBar(SnackBar(content: Text(l.settingsSignedOutAll)));
+    if (context.mounted) context.go('/account');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final contract = ref.watch(currentContractProvider);
     final brand = brandOr(l, contract?.displayName);
     final session = ref.watch(sessionControllerProvider);
+    final otherCities = ref.watch(citySessionsProvider).others(ref.watch(cityChoiceProvider));
     final env = ref.watch(appEnvironmentProvider);
     final screenOn = ref.watch(rideScreenOnChoiceProvider);
     return AccountPage(
@@ -105,8 +134,27 @@ class SettingsScreen extends ConsumerWidget {
               MenuRow(
                 icon: LucideIcons.logOut,
                 title: l.signOut,
+                // The other cities stay signed in: say which one this is.
+                subtitle: otherCities.isEmpty ? null : brand,
                 danger: true,
                 onTap: () => _signOut(context, ref, brand),
+              ),
+            ],
+          ),
+        ],
+        if (otherCities.isNotEmpty) ...[
+          if (session is SignedIn)
+            const SizedBox(height: Space.m)
+          else
+            AccountSection(l.settingsSectionAccount),
+          InfoList(
+            children: [
+              MenuRow(
+                key: const Key('settings.signOutAll'),
+                icon: LucideIcons.logOut,
+                title: l.settingsSignOutAll,
+                danger: true,
+                onTap: () => _signOutAll(context, ref),
               ),
             ],
           ),

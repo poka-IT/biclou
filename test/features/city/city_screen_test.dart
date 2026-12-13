@@ -67,8 +67,9 @@ void main() {
   group('another city', () {
     Future<(FakeSessionController, FakeWebLoginCookies, MemoryKeyValueStore)> pumpCities(
       WidgetTester tester,
-      Session session,
-    ) async {
+      Session session, {
+      SignedInCities? cities,
+    }) async {
       final prefs = MemoryKeyValueStore({PrefKeys.city: 'toulouse'});
       final controller = FakeSessionController(session);
       final cookies = FakeWebLoginCookies();
@@ -90,6 +91,7 @@ void main() {
               stationsApi: FakeStationsApi(contracts: contracts),
             ),
             sessionControllerProvider.overrideWith(() => controller),
+            if (cities != null) citySessionsProvider.overrideWith(() => FakeCitySessions(cities)),
             webLoginCookiesProvider.overrideWithValue(cookies),
           ],
           retry: (_, _) => null,
@@ -104,18 +106,16 @@ void main() {
       return (controller, cookies, prefs);
     }
 
-    testWidgets('signed in elsewhere: asks, signs out and forgets the web login', (tester) async {
+    testWidgets('signed in: switches with no question, keeps the session, forgets the web login', (
+      tester,
+    ) async {
       final (session, cookies, prefs) = await pumpCities(
         tester,
         const SignedIn(contract: 'toulouse', accountId: 'acc-1'),
       );
       await tester.tap(find.text("Vélo'v"));
       await tester.pumpAndSettle();
-      expect(find.text('Changer de ville ?'), findsOneWidget);
-
-      await tester.tap(find.text('Changer et se déconnecter'));
-      await tester.pumpAndSettle();
-      expect(session.signOuts, 1);
+      expect(session.signOuts, 0);
       expect(cookies.clears, 1);
       expect(prefs.getString(PrefKeys.city), 'lyon');
       expect(find.text('route /map'), findsOneWidget);
@@ -125,10 +125,19 @@ void main() {
       final (session, cookies, prefs) = await pumpCities(tester, const SignedOut());
       await tester.tap(find.text("Vélo'v"));
       await tester.pumpAndSettle();
-      expect(find.text('Changer de ville ?'), findsNothing);
       expect(session.signOuts, 0);
       expect(cookies.clears, 1);
       expect(prefs.getString(PrefKeys.city), 'lyon');
+    });
+
+    testWidgets('marks the cities the user is signed in to', (tester) async {
+      await pumpCities(
+        tester,
+        const SignedIn(contract: 'toulouse', accountId: 'acc-1'),
+        cities: signedInCities({'toulouse': 'acc-1', 'lyon': 'acc-2'}),
+      );
+      expect(find.text('Toulouse · connecté'), findsOneWidget);
+      expect(find.text('Lyon · connecté'), findsOneWidget);
     });
 
     testWidgets('the same city again keeps everything', (tester) async {

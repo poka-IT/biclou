@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import '../../core/error/failure.dart';
@@ -10,37 +9,45 @@ import '../account/account_api.dart';
 import '../api/api_client.dart';
 import '../contract/contract.dart';
 import 'auth_tokens.dart';
+import 'city_vault.dart';
 import 'identity_store.dart';
 import 'keycloak_client.dart';
 
-/// Opens and closes the user's session: Keycloak login (headless or web
-/// view), resolution of the account id the API routes need, persistence.
+/// Opens and closes the user's sessions, one per city: Keycloak login
+/// (headless or web view), resolution of the account id the API routes
+/// need, persistence. Signing in to a city never touches another city's
+/// session.
 ///
-/// The session becomes visible ([IdentityStore.signIn]) only once the
+/// A session becomes visible ([IdentityStore.signIn]) only once the
 /// account id is known, so no screen ever sees a half-open session.
 ///
-/// A code login keeps the e-mail and code in [secrets] (the platform's
-/// secure storage), so that [silentSignIn] can open a new session when
-/// Keycloak ends the current one, without asking the user. Sign-out
-/// forgets them.
+/// A code login keeps the e-mail and code of its city in [secrets] (the
+/// platform's secure storage), so that [silentSignIn] can open a new
+/// session when Keycloak ends the current one, without asking the user.
+/// Signing out of a city forgets its code.
 class SignInService {
   SignInService({
     required this.keycloak,
     required this.identity,
     required this.api,
     required this.prefs,
-    required this.secrets,
+    required SecretStore secrets,
     math.Random? random,
-  }) : _random = random ?? math.Random.secure();
+  }) : _random = random ?? math.Random.secure(),
+       _credentials = CityVault(secrets, key: credentialsKey, legacyKey: legacyCredentialsKey);
 
   final KeycloakClient keycloak;
   final IdentityStore identity;
   final ApiClient api;
   final KeyValueStore prefs;
-  final SecretStore secrets;
   final math.Random _random;
+  final CityVault _credentials;
 
-  static const _credentialsKey = 'auth.credentials.v1';
+  /// One record per city: `{contract, url, login, email, code}`.
+  static const credentialsKey = 'auth.credentials.v2';
+
+  /// The single record of earlier versions, moved at first use.
+  static const legacyCredentialsKey = 'auth.credentials.v1';
 
   /// The e-mail of the last successful login, to prefill the form.
   String? get lastEmail => prefs.getString(PrefKeys.lastEmail);
@@ -68,29 +75,38 @@ class SignInService {
   }
 
   /// Ends a web-view login once it reached the redirect URI. A web login
-  /// cannot be replayed: credentials of an earlier code login go.
+  /// cannot be replayed: credentials of an earlier code login in the same
+  /// city go.
   Future<AuthTokens> completeWeb(AuthorizationRequest request, Uri redirect) async {
     final tokens = await keycloak.finish(request, redirect);
     final session = await _complete(tokens);
-    await secrets.write(_credentialsKey, null);
+    await _credentials.put(session.contract, null);
     return session;
   }
 
-  Future<void> signOut() async {
-    await secrets.write(_credentialsKey, null);
-    await identity.signOut();
+  /// Ends the session of [contract] and forgets its code.
+  Future<void> signOut(String contract) async {
+    await _credentials.put(contract, null);
+    await identity.signOut(contract);
   }
 
-  /// A new Keycloak session for the account of [expired], with the stored
-  /// e-mail, code and device id: [IdentityStore] calls it when Keycloak
-  /// refuses the refresh token. Null when nothing usable is stored.
+  /// Ends the session of every city and forgets every code.
+  Future<void> signOutAll() async {
+    await _credentials.clear();
+    await identity.signOutAll();
+  }
+
+  /// A new Keycloak session for the account of [expired], in its city,
+  /// with the e-mail and code stored for that city and the device id:
+  /// [IdentityStore] calls it when Keycloak refuses the refresh token. Null
+  /// when nothing usable is stored.
   ///
   /// The account id is not resolved again: the API would wait on the very
   /// identity being renewed, and the same e-mail is the same account.
   /// A refused code is forgotten; other refusals (another device, a locked
   /// account) keep it for a later try.
   Future<AuthTokens?> silentSignIn(AuthTokens expired) async {
-    final c = await _readCredentials();
+    final c = await _readCredentials(expired.contract);
     if (c == null || c.contract.name != expired.contract) return null;
     if (expired.email != null && expired.email != c.email) return null;
     try {
@@ -100,11 +116,15 @@ class SignInService {
         code: c.code,
         deviceId: deviceId(),
       );
-      log.i('auth', 'silent login succeeded');
+      log.i('auth', 'silent login succeeded', {'contract': expired.contract});
       return tokens.copyWith(email: c.email, accountId: expired.accountId);
     } on LoginRefused catch (r) {
-      log.w('auth', 'silent login refused', data: {'reason': r.reason.name});
-      if (r.reason == LoginRefusal.badCredentials) await secrets.write(_credentialsKey, null);
+      log.w(
+        'auth',
+        'silent login refused',
+        data: {'contract': expired.contract, 'reason': r.reason.name},
+      );
+      if (r.reason == LoginRefusal.badCredentials) await _credentials.put(expired.contract, null);
       rethrow;
     }
   }
@@ -116,22 +136,20 @@ class SignInService {
     required String login,
     required String email,
     required String code,
-  }) => secrets.write(
-    _credentialsKey,
-    jsonEncode({
-      'contract': contract.name,
-      'url': contract.url,
-      'login': login,
-      'email': email,
-      'code': code,
-    }),
-  );
+  }) => _credentials.put(contract.name, {
+    'contract': contract.name,
+    'url': contract.url,
+    'login': login,
+    'email': email,
+    'code': code,
+  });
 
-  Future<({Contract contract, String login, String email, String code})?> _readCredentials() async {
+  Future<({Contract contract, String login, String email, String code})?> _readCredentials(
+    String contract,
+  ) async {
     try {
-      final raw = await secrets.read(_credentialsKey);
-      if (raw == null) return null;
-      final json = (jsonDecode(raw) as Map).cast<String, Object?>();
+      final json = await _credentials.read(contract);
+      if (json == null) return null;
       final (name, url, email, code) = (
         json.str('contract'),
         json.str('url'),
@@ -150,7 +168,7 @@ class SignInService {
       );
     } catch (e) {
       log.w('auth', 'stored credentials unreadable, dropped', error: e);
-      await secrets.write(_credentialsKey, null);
+      await _credentials.put(contract, null);
       return null;
     }
   }
@@ -168,7 +186,8 @@ class SignInService {
   }
 
   Future<AuthTokens> _complete(AuthTokens tokens, {String? email}) async {
-    // The account routes need the identity: install it, unannounced.
+    // The account routes need the identity: install it in its city,
+    // unannounced. The other cities keep theirs.
     await identity.update(tokens);
     try {
       // A username without `@` (identity providers): the address of the
@@ -183,7 +202,7 @@ class SignInService {
       log.i('auth', 'signed in', session.describe());
       return session;
     } catch (_) {
-      await identity.signOut(remote: false);
+      await identity.signOut(tokens.contract, remote: false);
       rethrow;
     }
   }

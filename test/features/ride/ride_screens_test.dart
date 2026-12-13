@@ -3,13 +3,18 @@ import 'package:biclou/data/account/models/common.dart';
 import 'package:biclou/data/account/models/rewards.dart';
 import 'package:biclou/data/account/models/trip.dart';
 import 'package:biclou/data/api/api_client.dart';
+import 'package:biclou/domain/city_activity.dart';
+import 'package:biclou/features/login/sign_out.dart';
 import 'package:biclou/features/ride/booking.dart';
 import 'package:biclou/features/ride/ride_banner.dart';
 import 'package:biclou/features/ride/ride_screen.dart';
+import 'package:biclou/state/city.dart';
+import 'package:biclou/state/city_activity.dart';
 import 'package:biclou/state/plan.dart';
 import 'package:biclou/ui/widgets/layout.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/ride_builders.dart';
 import '../../state/ride_support.dart';
 import '../../support/builders.dart';
+import '../account/fakes.dart' show FakeWebLoginCookies;
 import 'harness.dart';
 
 void main() {
@@ -163,6 +169,70 @@ void main() {
     testWidgets('signed out: nothing', (tester) async {
       await pumpRide(tester, location: '/banner', extra: [bannerRoute]);
       expect(find.byType(TintedBanner), findsNothing);
+    });
+
+    group('another signed-in city', () {
+      List<Override> elsewhere(CityActivity activity, FakeWebLoginCookies cookies) => [
+        otherCityActivityProvider.overrideWithValue((contract: 'lyon', activity: activity)),
+        webLoginCookiesProvider.overrideWithValue(cookies),
+      ];
+
+      testWidgets('a ride there shows here and opens in its city', (tester) async {
+        final cookies = FakeWebLoginCookies();
+        final router = await pumpRide(
+          tester,
+          location: '/banner',
+          extra: [bannerRoute],
+          overrides: elsewhere(CityActivity.ride, cookies),
+        );
+        expect(find.byKey(const Key('ride.elsewhere')), findsOneWidget);
+        expect(find.textContaining('Trajet en cours à'), findsOneWidget);
+        expect(find.text('Afficher cette ville'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('ride.elsewhere')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+        expect(container.read(cityChoiceProvider), 'lyon');
+        expect(cookies.clears, 1);
+        expect(router.state.uri.path, '/ride');
+      });
+
+      testWidgets('a booking there: shows that city, no ride screen', (tester) async {
+        final router = await pumpRide(
+          tester,
+          location: '/banner',
+          api: FakeRideApi(),
+          stations: [start],
+          extra: [bannerRoute],
+          overrides: elsewhere(CityActivity.booking, FakeWebLoginCookies()),
+        );
+        await tester.pump();
+        expect(find.textContaining('Vélo réservé à'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('ride.elsewhere')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+        expect(container.read(cityChoiceProvider), 'lyon');
+        expect(router.state.uri.path, '/banner');
+      });
+
+      testWidgets('a ride in the city on screen comes first', (tester) async {
+        final api = FakeRideApi()..ongoing = [riding()];
+        await pumpRide(
+          tester,
+          location: '/banner',
+          api: api,
+          stations: [start],
+          extra: [bannerRoute],
+          overrides: elsewhere(CityActivity.ride, FakeWebLoginCookies()),
+        );
+        expect(find.text('Trajet en cours'), findsOneWidget);
+        expect(find.byKey(const Key('ride.elsewhere')), findsNothing);
+      });
     });
   });
 

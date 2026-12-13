@@ -14,9 +14,10 @@ import '../../state/session.dart';
 import '../../ui/read_future.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/failure_view.dart';
-import '../login/sign_out.dart';
+import 'switch_city.dart';
 
 /// Choice of the city (contract). Shown on first launch and from settings.
+/// Changing city keeps every session; the cities signed in say so.
 class CityScreen extends ConsumerStatefulWidget {
   const CityScreen({super.key});
 
@@ -34,32 +35,8 @@ class _CityScreenState extends ConsumerState<CityScreen> {
     if (_choosing) return;
     _choosing = true;
     try {
-      final session = ref.read(sessionControllerProvider);
-      final previous = ref.read(cityChoiceProvider);
-      if (session is SignedIn && session.contract != c.name) {
-        final l = L10n.of(context);
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(l.cityChangeTitle),
-            content: Text(l.cityChangeBody(session.contract)),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(l.cityChangeConfirm),
-              ),
-            ],
-          ),
-        );
-        if (ok != true || !mounted) return;
-        await signOutAndForget(ref);
-      } else if (previous != null && previous != c.name) {
-        // A web login started in the previous city must not carry over.
-        await ref.read(webLoginCookiesProvider).clear();
-      }
-      if (!mounted) return;
-      await ref.read(cityChoiceProvider.notifier).choose(c.name);
+      // Every city keeps its session: changing city signs nobody out.
+      await switchCity(ref, c.name);
       if (mounted) context.go('/map');
     } catch (e, st) {
       final f = AppFailure.from(e, st, 'city.choose');
@@ -106,6 +83,7 @@ class _CityScreenState extends ConsumerState<CityScreen> {
     final contracts = ref.watch(contractsProvider);
     final network = ref.watch(networkContractsProvider);
     final current = ref.watch(cityChoiceProvider);
+    final signedIn = ref.watch(citySessionsProvider).byContract;
     return Scaffold(
       appBar: current == null ? null : AppBar(),
       body: SafeArea(
@@ -153,7 +131,11 @@ class _CityScreenState extends ConsumerState<CityScreen> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(c.displayName, style: TextStyles.rowTitle),
                       subtitle: Text(
-                        c.supportsAccounts ? c.cityName : '${c.cityName} · ${l.cityMapOnly}',
+                        signedIn.containsKey(c.name)
+                            ? '${c.cityName} · ${l.citySignedIn}'
+                            : !c.supportsAccounts
+                            ? '${c.cityName} · ${l.cityMapOnly}'
+                            : c.cityName,
                         style: TextStyles.secondary,
                       ),
                       trailing: c.name == current

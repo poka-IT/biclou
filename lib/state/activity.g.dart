@@ -53,7 +53,7 @@ final class CachedTripsProvider
   }
 }
 
-String _$cachedTripsHash() => r'318adef4fe1ace4d3f7d85bf38850012ce922dfb';
+String _$cachedTripsHash() => r'0b0a65e7b299257a46b6de4872fbcda0a514ecd3';
 
 /// The trip history from the network, page by page (`loadMore`). Each page
 /// is merged into the disk copy, which keeps the stations of trips the
@@ -89,7 +89,7 @@ final class TripHistoryPagesProvider
   TripHistoryPages create() => TripHistoryPages();
 }
 
-String _$tripHistoryPagesHash() => r'40589f6a2186051e411f8c2cee85bb1fe908c907';
+String _$tripHistoryPagesHash() => r'5fee661e1be6f35ab53e8d7b5f285810e4de25d5';
 
 /// The trip history from the network, page by page (`loadMore`). Each page
 /// is merged into the disk copy, which keeps the stations of trips the
@@ -688,25 +688,31 @@ final class StatsDistanceFamily extends $Family
   String toString() => r'statsDistanceProvider';
 }
 
-/// Clears the cached trip history once the user signs out. Kept alive from
-/// the first activity screen so that it sees the sign-out; at its creation
-/// it also clears a history left by a session that ended in another run.
+/// Clears the cached trip history of a city once its session ends, whichever
+/// city is on screen; the other cities keep theirs. Kept alive from the
+/// first activity screen so that it sees the sign-out. Once the stored
+/// sessions are read, signed in nowhere, it also clears every history left
+/// by a session that ended in another run.
 // keepAlive: must outlive the screens to observe the sign-out.
 
 @ProviderFor(activityCacheJanitor)
 final activityCacheJanitorProvider = ActivityCacheJanitorProvider._();
 
-/// Clears the cached trip history once the user signs out. Kept alive from
-/// the first activity screen so that it sees the sign-out; at its creation
-/// it also clears a history left by a session that ended in another run.
+/// Clears the cached trip history of a city once its session ends, whichever
+/// city is on screen; the other cities keep theirs. Kept alive from the
+/// first activity screen so that it sees the sign-out. Once the stored
+/// sessions are read, signed in nowhere, it also clears every history left
+/// by a session that ended in another run.
 // keepAlive: must outlive the screens to observe the sign-out.
 
 final class ActivityCacheJanitorProvider
     extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
-  /// Clears the cached trip history once the user signs out. Kept alive from
-  /// the first activity screen so that it sees the sign-out; at its creation
-  /// it also clears a history left by a session that ended in another run.
+  /// Clears the cached trip history of a city once its session ends, whichever
+  /// city is on screen; the other cities keep theirs. Kept alive from the
+  /// first activity screen so that it sees the sign-out. Once the stored
+  /// sessions are read, signed in nowhere, it also clears every history left
+  /// by a session that ended in another run.
   // keepAlive: must outlive the screens to observe the sign-out.
   ActivityCacheJanitorProvider._()
     : super(
@@ -742,4 +748,4 @@ final class ActivityCacheJanitorProvider
 }
 
 String _$activityCacheJanitorHash() =>
-    r'd65287ab9eb021491423c00454e3c6fd30c1a2d3';
+    r'9afecc46351fd3b801f33aa5890c5117d2bf6f29';

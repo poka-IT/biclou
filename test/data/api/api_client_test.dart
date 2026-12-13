@@ -9,20 +9,28 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_http.dart';
 
-/// Identity whose renewals are counted.
+/// Identity whose renewals are counted. Toulouse answers `identity-<n>`,
+/// another city `<city>-identity-<n>`.
 final class _Identity implements IdentitySource {
   int forced = 0;
+  final asked = <String>[];
+  final renewed = <String>[];
   AppFailure? refuseRenewal;
 
   @override
-  Future<String> accessToken({bool forceRefresh = false}) async {
+  Future<String> accessToken(String contract, {bool forceRefresh = false}) async {
+    asked.add(contract);
     if (forceRefresh) {
       forced++;
+      renewed.add(contract);
       if (refuseRenewal != null) throw refuseRenewal!;
     }
-    return 'identity-$forced';
+    return contract == 'toulouse' ? 'identity-$forced' : '$contract-identity-$forced';
   }
 }
+
+/// An account route of Toulouse.
+const _acc = '/contracts/toulouse/accounts/acc-1';
 
 final class _Harness {
   _Harness(Responder respond) : api = FakeAdapter(respond) {
@@ -92,12 +100,39 @@ void main() {
 
     test('adds the identity on account routes, nothing on public ones', () async {
       final h = _Harness((_) => FakeResponse.json(null));
-      await h.client.read('/a', auth: Auth.account, parse: (_) => null);
+      await h.client.read(_acc, auth: Auth.account, parse: (_) => null);
       expect(h.api.last.header('Identity'), 'identity-0');
       await h.client.read('/b', auth: Auth.none, parse: (_) => null);
       expect(h.api.last.header('Authorization'), isNull);
       expect(h.api.last.header('Identity'), isNull);
       expect(h.issued, 1, reason: 'the public read asked for no token');
+    });
+
+    test("each account read carries its own city's identity", () async {
+      final h = _Harness((_) => FakeResponse.json(null));
+      await h.client.read('/contracts/lyon/accounts/acc-9', auth: Auth.account, parse: (_) => null);
+      expect(h.api.last.header('Identity'), 'lyon-identity-0');
+      await h.client.read(_acc, auth: Auth.account, parse: (_) => null);
+      expect(h.api.last.header('Identity'), 'identity-0');
+      expect(h.identity.asked, ['lyon', 'toulouse']);
+    });
+
+    test('a 401 renews the identity of that city only', () async {
+      var n = 0;
+      final h = _Harness((_) => ++n == 1 ? const FakeResponse(401, '') : FakeResponse.json(1));
+      await h.client.read('/contracts/lyon/accounts/acc-9/x', auth: Auth.account, parse: (j) => j);
+      expect(h.identity.renewed, ['lyon']);
+      expect(h.api.last.header('Identity'), 'lyon-identity-1');
+    });
+
+    test('an account read without a city in its path fails without being sent', () async {
+      final h = _Harness((_) => FakeResponse.json(null));
+      await expectLater(
+        h.client.read('/accounts/acc-1', auth: Auth.account, parse: (_) => null),
+        throwsA(_failure(FailureKind.unexpected, code: 'identity.noContract')),
+      );
+      expect(h.api.requests, isEmpty);
+      expect(h.identity.asked, isEmpty);
     });
 
     test('repeats list query parameters', () async {
@@ -173,7 +208,7 @@ void main() {
     test('a 401 on an account route renews both the identity and the client token', () async {
       var n = 0;
       final h = _Harness((_) => ++n == 1 ? const FakeResponse(401, '') : FakeResponse.json(1));
-      await h.client.read('/x', auth: Auth.account, parse: (j) => j);
+      await h.client.read('$_acc/x', auth: Auth.account, parse: (j) => j);
       expect(h.identity.forced, 1);
       expect(h.issued, 2, reason: 'a bare 401 means a missing Taknv1 (docs/api.md §3.2)');
       expect(h.api.last.header('Identity'), 'identity-1');
@@ -190,14 +225,14 @@ void main() {
               )
             : FakeResponse.json(1),
       );
-      expect(await h.client.read('/x', auth: Auth.account, parse: (j) => j), 1);
+      expect(await h.client.read('$_acc/x', auth: Auth.account, parse: (j) => j), 1);
       expect(h.identity.forced, 1);
 
       final dead = _Harness(
         (_) => const FakeResponse(403, '<html></html>', contentType: 'text/html'),
       );
       await expectLater(
-        dead.client.read('/x', auth: Auth.account, parse: (j) => j),
+        dead.client.read('$_acc/x', auth: Auth.account, parse: (j) => j),
         throwsA(_failure(FailureKind.sessionExpired)),
       );
       expect(dead.api.requests, hasLength(2));
@@ -278,7 +313,7 @@ void main() {
       final pdf = [0x25, 0x50, 0x44, 0x46, 0xff, 0x00];
       final h = _Harness((_) => FakeResponse.bytes(pdf, contentType: 'application/pdf'));
       final bytes = await h.client.readBytes(
-        '/bill',
+        '$_acc/bill',
         accept: 'application/pdf',
         contentType: 'application/vnd.transaction.v1+json',
         auth: Auth.account,
@@ -291,7 +326,7 @@ void main() {
 
     test('classifies errors like a read', () async {
       final h = _Harness((_) => FakeResponse.error(404, 'document.not.found'));
-      await expectLater(h.client.readBytes('/bill', op: 'bill'), throwsA(isA<AppFailure>()));
+      await expectLater(h.client.readBytes('$_acc/bill', op: 'bill'), throwsA(isA<AppFailure>()));
     });
   });
 
@@ -300,7 +335,7 @@ void main() {
       final h = _Harness((_) => FakeResponse.json({'id': 'b1'}));
       final r = await h.client.write(
         'POST',
-        '/bookings',
+        '$_acc/bookings',
         body: {'stationNumber': 3},
         contentType: 'application/vnd.trip.v6+json',
         parse: (j) => (j! as Map)['id'],
@@ -315,7 +350,7 @@ void main() {
       final h = _Harness((_) => FakeResponse.json(null));
       await h.client.write(
         'POST',
-        '/processes',
+        '$_acc/processes',
         query: {
           'returns': ['A', 'B'],
         },
@@ -327,7 +362,7 @@ void main() {
 
     test('is never retried on a server error, whose outcome is unknown', () async {
       final h = _Harness((_) => const FakeResponse(503, ''));
-      final r = await h.client.write('POST', '/unlock');
+      final r = await h.client.write('POST', '$_acc/unlock');
       expect(r, isA<WriteFailed<Object?>>().having((f) => f.certain, 'certain', isFalse));
       expect(h.api.requests, hasLength(1));
       expect(h.sleeps, isEmpty);
@@ -335,7 +370,7 @@ void main() {
 
     test('a coded server error leaves the outcome unknown', () async {
       final h = _Harness((_) => FakeResponse.error(500, 'trips.exception.release'));
-      final r = await h.client.write('POST', '/unlock');
+      final r = await h.client.write('POST', '$_acc/unlock');
       expect(
         r,
         isA<WriteFailed<Object?>>()
@@ -347,14 +382,14 @@ void main() {
     test('a bare 400 or a redirect leaves the outcome unknown', () async {
       final bare = _Harness((_) => const FakeResponse(400, ''));
       expect(
-        await bare.client.write('POST', '/x'),
+        await bare.client.write('POST', '$_acc/x'),
         isA<WriteFailed<Object?>>().having((f) => f.certain, 'certain', isFalse),
       );
       final moved = _Harness(
         (_) => const FakeResponse(302, '', headers: {'location': 'http://portal/'}),
       );
       expect(
-        await moved.client.write('POST', '/x'),
+        await moved.client.write('POST', '$_acc/x'),
         isA<WriteFailed<Object?>>().having((f) => f.certain, 'certain', isFalse),
       );
     });
@@ -379,11 +414,11 @@ void main() {
         },
       );
       await client.read('/a', parse: (_) => null);
-      await client.write('POST', '/b');
-      await client.write('POST', '/c');
+      await client.write('POST', '$_acc/b');
+      await client.write('POST', '$_acc/c');
       expect(made, 2);
       expect(shared.requests.map((r) => r.path), ['/a']);
-      expect(writes.requests.map((r) => r.path), ['/b', '/c']);
+      expect(writes.requests.map((r) => r.path), ['$_acc/b', '$_acc/c']);
       expect(
         writes.last.header('User-Agent'),
         'test',
@@ -395,7 +430,7 @@ void main() {
       final h = _Harness(
         (_) => FakeResponse.error(400, 'trips.exception.invalid.customer.maxBikesRented'),
       );
-      final r = await h.client.write('POST', '/unlock');
+      final r = await h.client.write('POST', '$_acc/unlock');
       expect(
         r,
         isA<WriteFailed<Object?>>()
@@ -408,17 +443,17 @@ void main() {
       final html = _Harness(
         (_) => const FakeResponse(200, '<html></html>', contentType: 'text/html'),
       );
-      final a = await html.client.write('POST', '/x');
+      final a = await html.client.write('POST', '$_acc/x');
       expect(a, isA<WriteFailed<Object?>>().having((f) => f.certain, 'certain', isFalse));
 
       final bad = _Harness((_) => const FakeResponse(200, '{"cut'));
-      final b = await bad.client.write('POST', '/x', parse: (j) => j);
+      final b = await bad.client.write('POST', '$_acc/x', parse: (j) => j);
       expect(b, isA<WriteFailed<Object?>>().having((f) => f.certain, 'certain', isFalse));
     });
 
     test('no network before sending is certain, a timeout after sending is not', () async {
       final dns = _Harness((_) => throw _socket('Failed host lookup'));
-      final a = await dns.client.write('POST', '/x');
+      final a = await dns.client.write('POST', '$_acc/x');
       expect(a, isA<WriteFailed<Object?>>().having((f) => f.certain, 'certain', isTrue));
 
       final slow = _Harness(
@@ -427,7 +462,7 @@ void main() {
           type: DioExceptionType.receiveTimeout,
         ),
       );
-      final b = await slow.client.write('POST', '/x');
+      final b = await slow.client.write('POST', '$_acc/x');
       expect(
         b,
         isA<WriteFailed<Object?>>()
@@ -439,7 +474,7 @@ void main() {
 
     test('a 401 on a non-idempotent write renews but does not replay', () async {
       final h = _Harness((_) => const FakeResponse(401, ''));
-      final r = await h.client.write('POST', '/unlock');
+      final r = await h.client.write('POST', '$_acc/unlock');
       expect(h.api.requests, hasLength(1));
       expect(h.identity.forced, 1, reason: 'the next call goes out with fresh credentials');
       expect(
@@ -454,7 +489,7 @@ void main() {
     test('a 401 on an idempotent write renews and replays once', () async {
       var n = 0;
       final h = _Harness((_) => ++n == 1 ? const FakeResponse(401, '') : FakeResponse.json(true));
-      final r = await h.client.write('PUT', '/bookmarks/3', idempotent: true, parse: (j) => j);
+      final r = await h.client.write('PUT', '$_acc/bookmarks/3', idempotent: true, parse: (j) => j);
       expect(r, isA<WriteOk<Object?>>());
       expect(h.api.requests, hasLength(2));
     });
@@ -467,7 +502,7 @@ void main() {
           FailureKind.sessionExpired,
           code: 'session.refreshExpired',
         );
-        final r = await h.client.write('POST', '/unlock');
+        final r = await h.client.write('POST', '$_acc/unlock');
         expect(
           r,
           isA<WriteFailed<Object?>>()
@@ -477,10 +512,48 @@ void main() {
       },
     );
 
+    test('a write carries the identity of the city in its path', () async {
+      final h = _Harness((_) => FakeResponse.json(null));
+      await h.client.write('POST', '/contracts/lyon/accounts/acc-9/bookings');
+      expect(h.api.last.header('Identity'), 'lyon-identity-0');
+      expect(h.identity.asked, ['lyon']);
+    });
+
+    test('an account write without a city in its path is not sent, certainly', () async {
+      final h = _Harness((_) => FakeResponse.json(null));
+      final r = await h.client.write('POST', '/unlock');
+      expect(h.api.requests, isEmpty);
+      expect(h.identity.asked, isEmpty);
+      expect(
+        r,
+        isA<WriteFailed<Object?>>()
+            .having((f) => f.certain, 'certain', isTrue)
+            .having((f) => f.failure.code, 'code', 'identity.noContract'),
+      );
+    });
+
     test('valueOrThrow returns the value or throws the failure', () async {
       expect(const WriteOk(3).valueOrThrow, 3);
       final f = AppFailure(FailureKind.business);
       expect(() => WriteFailed<int>(f, certain: true).valueOrThrow, throwsA(same(f)));
+    });
+  });
+
+  group('contractOfPath', () {
+    test('reads the segment after /contracts/', () {
+      expect(contractOfPath('/contracts/toulouse/accounts/acc-1/trips'), 'toulouse');
+      expect(contractOfPath('/contracts/lyon'), 'lyon');
+      expect(contractOfPath('/contracts/nantes/offers/3/packages?x=1'), 'nantes');
+      expect(contractOfPath('https://api.cyclocity.fr/contracts/dublin/accounts/a'), 'dublin');
+      expect(contractOfPath('/contracts/caf%C3%A9/accounts/a'), 'café');
+    });
+
+    test('null when the path names no city', () {
+      expect(contractOfPath('/contracts'), isNull);
+      expect(contractOfPath('/contracts/'), isNull);
+      expect(contractOfPath('/auth/access_tokens'), isNull);
+      expect(contractOfPath('/accounts/contracts/toulouse'), isNull);
+      expect(contractOfPath(''), isNull);
     });
   });
 }

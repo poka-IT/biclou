@@ -14,6 +14,7 @@ import 'package:biclou/data/stations/stations_api.dart';
 import 'package:biclou/state/environment.dart';
 import 'package:biclou/state/routing.dart';
 import 'package:biclou/state/services.dart';
+import 'package:biclou/state/session.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -161,10 +162,11 @@ List<Override> testOverrides({
   ApiClient? api,
   ScreenWake? screen,
   StreetRouter? router,
+  SecretStore? secrets,
 }) => [
   appEnvironmentProvider.overrideWithValue(testEnvironment()),
   preferencesProvider.overrideWithValue(prefs ?? MemoryKeyValueStore()),
-  secretStoreProvider.overrideWithValue(MemorySecretStore()),
+  secretStoreProvider.overrideWithValue(secrets ?? MemorySecretStore()),
   locationSourceProvider.overrideWithValue(location ?? FakeLocationSource()),
   screenWakeProvider.overrideWithValue(screen ?? FakeScreenWake()),
   apiClientProvider.overrideWithValue(api ?? offlineApiClient()),
@@ -204,3 +206,35 @@ final class FakeStreetRouter implements StreetRouter {
 /// A container for state tests, disposed with the test.
 ProviderContainer testContainer({List<Override> overrides = const []}) =>
     ProviderContainer(overrides: overrides, retry: (_, _) => null);
+
+/// The signed-in cities fixed to [initial]; sign-outs are recorded and
+/// applied.
+class FakeCitySessions extends CitySessions {
+  FakeCitySessions(this.initial);
+
+  final SignedInCities initial;
+  final signOuts = <String>[];
+  // ignore: riverpod_lint/avoid_public_notifier_properties
+  int signOutAlls = 0;
+
+  @override
+  SignedInCities build() => initial;
+
+  @override
+  Future<void> signOut(String contract) async {
+    signOuts.add(contract);
+    state = SignedInCities({...state.byContract}..remove(contract));
+  }
+
+  @override
+  Future<void> signOutAll() async {
+    signOutAlls++;
+    state = SignedInCities(const {});
+  }
+}
+
+/// Signed in to each of [accounts] (contract to account id).
+SignedInCities signedInCities(Map<String, String> accounts) => SignedInCities({
+  for (final MapEntry(key: contract, value: id) in accounts.entries)
+    contract: SignedIn(contract: contract, accountId: id),
+});

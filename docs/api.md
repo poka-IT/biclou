@@ -71,7 +71,8 @@ L'API tourne sur Apache devant Spring et Tomcat ; ses erreurs portent un en-têt
 | `lib/data/api/api_config.dart` | hôtes, couple `code`/`key` Android de Toulouse, délais |
 | `lib/data/api/media_types.dart` | types de média |
 | `lib/data/api/rate_limiter.dart` | fenêtre glissante des limites de débit |
-| `lib/data/auth/keycloak_client.dart`, `auth_tokens.dart`, `identity_store.dart` | connexion Keycloak sans navigateur, jetons d'identité |
+| `lib/data/auth/keycloak_client.dart`, `auth_tokens.dart`, `identity_store.dart` | connexion Keycloak sans navigateur, jetons d'identité, une session par ville |
+| `lib/data/auth/city_vault.dart` | entrée du stockage sécurisé qui range un enregistrement par ville |
 | `lib/data/stations/stations_api.dart`, `station.dart`, `bike.dart` | stations, GBFS, vélos |
 | `lib/state/stations.dart` | rafraîchissements et fusion GBFS et `/stations` v4 |
 | `lib/data/contract/contract.dart`, `lib/state/city.dart` | contrats, choix de la ville |
@@ -219,17 +220,26 @@ La page de connexion charge `authChecker.js`, qui relit toutes les 2 s le cookie
 - redirections et formulaires suivis seulement sous `https://iam.cyclocity.fr/realms/vls-default/`, comme VP ; ailleurs : `needsBrowser` et une ligne de journal (corrigé le 2026-12-12) ;
 - refus classés : page « autre appareil » -> `otherDevice` ; formulaire de connexion -> identifiants refusés ou compte bloqué ; autre page -> `needsBrowser` ;
 - `id_token` : `iss`, `aud` et `nonce` vérifiés ; signature non vérifiée, le code s'appuyant sur TLS (OIDC Core §3.1.3.7) ;
-- expiration tirée de `expires_in` (300 s si absent), marge de 60 s ; rafraîchissement en single flight ; stockage sécurisé sous la clé `session.v1` ;
+- expiration tirée de `expires_in` (300 s si absent), marge de 60 s ; rafraîchissement en single flight par ville ; stockage sécurisé sous la clé `sessions.v2` (§2.2, plusieurs villes) ;
+- **plusieurs villes** (`lib/data/auth/identity_store.dart`, `city_vault.dart`, `lib/state/session.dart`, tests dans `test/data/auth/` et `test/state/session_test.dart`) :
+  - une session par contrat, autant de villes que l'usager le veut. Se connecter à une ville ne touche pas les autres ;
+  - stockage sécurisé : une entrée `sessions.v2` qui contient un objet JSON indexé par contrat (jetons, client, `accountId`). L'adresse et le code de la reconnexion silencieuse suivent la même forme sous `auth.credentials.v2`. Aucune préférence ni aucun fichier de cache ne contient de jeton ;
+  - reprise des versions à une seule ville : au premier lancement, l'enregistrement de `session.v1` (et de `auth.credentials.v1`) passe sous son contrat dans la nouvelle entrée, puis l'ancienne clé est effacée. Si l'écriture échoue, l'ancienne clé reste et le lancement suivant recommence. L'usager reste connecté et ne voit rien ;
+  - chaque ville se renouvelle seule : un rafraîchissement à la fois par ville, le nouveau refresh token enregistré avant de servir. Un refus, une reconnexion silencieuse ou une fin de session dans une ville ne modifie pas les autres ;
+  - la ville à l'écran donne la session affichée ; changer de ville change de compte sans nouvelle connexion. Une ville sans session s'affiche déconnectée ;
+  - le même `device_id` (préférence `auth.deviceId`) sert pour toutes les villes, faute de source qui en demande un par ville (§10.1 point 18) ;
+  - déconnexion d'une ville (les autres restent connectées) ou de toutes à la fois (Préférences) ;
+  - un trajet, une réservation ou un déverrouillage à vérifier dans une autre ville connectée reste visible sur la carte de la ville à l'écran (`lib/state/city_activity.dart`, lecture de `trips/ongoing` et des réservations de cette ville avec son propre jeton, toutes les 60 s) ;
 - **tenue de la session** (`lib/data/auth/identity_store.dart`, `sign_in.dart`, tests dans `test/data/auth/`) :
   - portée `openid email offline_access` : le point d'autorisation l'accepte pour `vls-web-toulouse` et `vls-web-lyon`, et refuse une portée inconnue par `302 ...?error=invalid_scope` (SD, 2026-12-12, requête sans compte sur la page de connexion publique). Sur `invalid_scope`, la connexion repart avec `openid email`. Hypothèse, à vérifier avec un compte : le refresh token reçu est une session hors ligne (`refresh_expires_in` à 0, ou `typ: Offline`), qui survit aux limites de la session SSO ;
   - les dates d'expiration locales ne déconnectent jamais : le refresh token est toujours présenté à Keycloak ;
   - un échec réseau garde la session ;
   - refus du refresh token (400 ou 401) : reconnexion silencieuse avec l'adresse et le code gardés dans le stockage sécurisé après une connexion par code, avec le même `device_id`. Le code refusé est oublié ; un refus « autre appareil » ou « compte bloqué » ferme la session et le motif s'affiche à l'écran de connexion. Une connexion par la page web (fournisseur d'identité) ne garde aucun code ;
   - renouvellement anticipé au lancement et à chaque retour au premier plan quand l'access token expire dans moins de 5 min ;
-  - la déconnexion efface la session et le code.
+  - la déconnexion efface la session et le code de cette ville seulement.
 
   Hypothèses sur les déconnexions fréquentes de l'app officielle, aucune mesurée : expiration de la session SSO de Keycloak (durées du realm inconnues) ; refresh tokens à usage unique (VP §6) et rafraîchissements parallèles au démarrage (DC §3.2) ; liaison d'appareil reprise par une connexion sur un autre appareil ou sur le site.
-- **déconnexion** (`KeycloakClient.logout`) : d'abord `GET /logout?id_token_hint={id_token}&client_id={client}`, la forme que DC recommande pour libérer l'appareil, puis `POST /logout` avec le refresh token. Le `POST` reste nécessaire : dans Keycloak, une session hors ligne (`offline_access`) survit à la déconnexion du navigateur et ne se ferme que par son propre jeton (comportement documenté de Keycloak, non mesuré ici). Le `GET` part sans `post_logout_redirect_uri` : hypothèse, Keycloak ferme alors la session sans page de confirmation puisque `id_token_hint` est présent. Chaque appel est journalisé avec son statut ; un échec ne bloque pas la déconnexion locale. Après une déconnexion ou un changement de ville, Biclou efface aussi les cookies de la page de connexion web (`lib/features/login/sign_out.dart`).
+- **déconnexion** (`KeycloakClient.logout`) : d'abord `GET /logout?id_token_hint={id_token}&client_id={client}`, la forme que DC recommande pour libérer l'appareil, puis `POST /logout` avec le refresh token. Le `POST` reste nécessaire : dans Keycloak, une session hors ligne (`offline_access`) survit à la déconnexion du navigateur et ne se ferme que par son propre jeton (comportement documenté de Keycloak, non mesuré ici). Le `GET` part sans `post_logout_redirect_uri` : hypothèse, Keycloak ferme alors la session sans page de confirmation puisque `id_token_hint` est présent. Chaque appel est journalisé avec son statut ; un échec ne bloque pas la déconnexion locale. Après une déconnexion ou un changement de ville, Biclou efface aussi les cookies de la page de connexion web (`lib/features/login/sign_out.dart`, `lib/features/city/switch_city.dart`) : une connexion web commencée dans une ville ne se poursuit pas dans une autre. Les sessions déjà ouvertes n'en dépendent pas : chaque connexion sans navigateur a son propre jeu de cookies (`_CookieJar`, `lib/data/auth/keycloak_client.dart`).
 
 ### 2.3 Résolution de l'`accountId`
 
@@ -260,6 +270,7 @@ Réponse `200 "<uuid>"`, une chaîne JSON (DC §3.3 ; VP §2.4).
 | `/contracts/{c}/gbfs/...` | aucun | aucun | aucun | MB ; DC §10.1 |
 | `iam.cyclocity.fr` | aucun, sauf `Bearer` sur `/account` | aucun | formulaires `application/x-www-form-urlencoded` | DC §3.2 |
 
+- Biclou choisit le jeton `Identity` d'après le contrat du chemin (`/contracts/{c}/...`, `contractOfPath` dans `lib/data/api/api_client.dart`) : une requête de compte porte toujours le jeton de la ville qu'elle vise, quelle que soit la ville à l'écran. Une route de compte sans contrat dans le chemin ne part pas (`identity.noContract`).
 - L'app Android envoie `Identity` dès qu'un segment du chemin vaut `accounts` ; le devis `POST /offers/.../packages` part donc sans ce jeton. L'app iOS l'y ajoute (DC §4.5, §5.4). Biclou l'y ajoute (`AccountApi.quote`, les écritures valant `Auth.account` par défaut).
 - Sans `Taknv1`, DC §4.2 relève un `401` sans corps et, dans son tableau de dépannage, un `403 role.not.allowed` ; Vélo'v+ a mesuré le `403 role.not.allowed` sur `/stations`, `/stations/{n}` et `/bikes` le 2026-10-30 (VP §2.5). Les deux réponses signalent un jeton client absent.
 - `Accept-Language` : l'app Android envoie la langue du téléphone si le contrat la connaît, puis celle du contrat, puis `*` (`fr, *;q=0.9`) (DC §4.5). Biclou envoie `fr-FR` (`ApiClient`). `statusLabel` reste en français quel que soit `Accept-Language` (DC §8).
@@ -445,7 +456,7 @@ Dans Biclou : registre `writes.pending` pour le déverrouillage et la réservati
 | Règle | Source | `lib/data/api/api_client.dart` | Écart |
 | --- | --- | --- | --- |
 | `Taknv1` sur toute route hors GBFS et `/auth` | DC §3 | `Auth.client` par défaut des lectures, `Auth.account` des écritures, `Auth.none` pour le GBFS | aucun |
-| `Identity` sur les routes de compte | DC §3.3 | `Auth.account` ajoute l'access token | aucun |
+| `Identity` sur les routes de compte | DC §3.3 | `Auth.account` ajoute l'access token de la ville nommée dans le chemin ; sans ville dans le chemin, la requête ne part pas | aucun |
 | Type versionné exact | DC §4.1 | `MediaType` par route | aucun |
 | Débit | DC §4.6 | deux `RateLimiter` | aucun |
 | Lecture : reprise sur 502/503/504 | VP §3.1 | 3 tentatives, aussi sur connexion refusée ou coupée | aucun |
@@ -1146,6 +1157,7 @@ Colonnes `id` à `url`, `keycloak.enabled`, paiement, réservation, distance et 
 - `jcdecauxbike`, contrat de démonstration de l'opérateur, est caché (`Contract._hidden`, écrit en dur) ; un contrat sans la feature `keycloak.enabled` active est réduit à la carte, sans compte (`Contract.supportsAccounts`). Au relevé, elle manque à `mulhouse` et `jcdecauxbike` seulement (CAP) ;
 - liste publique triée par nom ;
 - choix enregistré dans la préférence `city.choice` (`CityChoice`) ;
+- changer de ville garde la session de chaque ville (§2.2, plusieurs villes) ; la liste marque les villes connectées, et l'écran Compte liste les autres villes connectées pour y passer d'un geste ;
 - `nearestContract` propose le contrat dont `geoPosition` est à moins de 40 km de l'usager ;
 - client Keycloak `vls-web-{name}`, redirection `{url}openid_connect_login`, déconnexion `{url}openid_connect_logout` (`Contract.loginRedirectUri`, `Contract.logoutRedirectUri`).
 
@@ -1226,6 +1238,9 @@ Sources : WT §3.1 ; CAP (`gbfs_status.h`, `gbfs_status.json`) ; DC §10.1.
 15. **Liaison d'appareil après déconnexion** : le `GET /logout` avec `id_token_hint` la libère-t-il, contrairement au `POST` (DC §3.2 contre VP §2.3) ?
 16. **Session hors ligne** : avec `offline_access`, la réponse du point jeton porte-t-elle `refresh_expires_in: 0` et un refresh token `typ: Offline` ? Combien de temps tient-elle sans usage (§2.2) ?
 17. **Reconnexion silencieuse et liaison d'appareil** : une nouvelle connexion avec le même `device_id` passe-t-elle sans le formulaire d'appareil, et sans fermer une session de l'app officielle sur le même téléphone ?
+18. **Liaison d'appareil et plusieurs villes** (ajouté le 2026-12-13). Tous les contrats partagent le realm `vls-default` (DC §3.2) et l'access token porte un rôle par contrat (`contract-lyon-user`, DC §3.2). Hypothèse : une même adresse e-mail est un seul usager Keycloak pour toutes les villes, et la règle un compte, un appareil porte sur cet usager. Biclou envoie alors le même `device_id` à chaque ville pour qu'une deuxième ville ne soit pas prise pour un autre appareil. À vérifier : la connexion à une deuxième ville avec la même adresse et le même `device_id` passe-t-elle sans la page « autre appareil », et garde-t-elle ouverte la session de la première ?
+19. **Déconnexion d'une ville et sessions des autres** (ajouté le 2026-12-13). Chaque connexion de Biclou ouvre sa propre session Keycloak (jeu de cookies propre à la tentative, `lib/data/auth/keycloak_client.dart`). Hypothèse : le `GET /logout` avec l'`id_token_hint` d'une ville et le `POST /logout` avec son refresh token ne ferment que cette session. À vérifier : les refresh tokens des autres villes restent-ils acceptés après la déconnexion d'une ville ? Et si la liaison d'appareil est libérée à la déconnexion (point 15), la session des autres villes la garde-t-elle ?
+20. **`accountId` par ville** (ajouté le 2026-12-13) : une même adresse a-t-elle un `accountId` distinct dans chaque contrat (§2.3, hypothèse) ? Biclou ne fait pas de supposition : chaque ville garde l'`accountId` résolu à sa connexion.
 
 ### 10.2 Points incertains relevés par le rapport web (WT §6)
 
