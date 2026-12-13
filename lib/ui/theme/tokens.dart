@@ -50,6 +50,13 @@ abstract final class Palette {
   static const friend = Color(0xFFB79CFF);
   static const friendTint = Color(0x29B79CFF);
   static const friendInk = Color(0xFF140B2B);
+
+  /// Booking a bike for later from a station's list: the drag-left side of
+  /// a bike and its menu entry. Kept far in hue from [take], which releases
+  /// the bike now from the other side of the same row.
+  static const book = Color(0xFF3CCFC4);
+  static const bookTint = Color(0x293CCFC4);
+  static const bookInk = Color(0xFF032220);
 }
 
 abstract final class Radii {

@@ -561,6 +561,31 @@ class L10nFr extends L10n {
   String get bikeChecked => 'Révisé';
 
   @override
+  String get bikeSwipeRelease => 'Libérer';
+
+  @override
+  String get bikeSwipeBook => 'Réserver';
+
+  @override
+  String bikeActions(int number) {
+    return 'Actions du vélo $number';
+  }
+
+  @override
+  String get bikeActionRelease => 'Libérer ce vélo';
+
+  @override
+  String get bikeActionReleaseHint => 'Ou glissez-le vers la droite';
+
+  @override
+  String get bikeActionBook => 'Réserver ce vélo';
+
+  @override
+  String bikeActionBookHint(int points) {
+    return '$points pts · ou glissez-le vers la gauche';
+  }
+
+  @override
   String get batteryLow => 'Batterie faible';
 
   @override

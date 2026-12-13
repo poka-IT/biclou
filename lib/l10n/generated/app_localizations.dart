@@ -986,6 +986,48 @@ abstract class L10n {
   /// **'Révisé'**
   String get bikeChecked;
 
+  /// No description provided for @bikeSwipeRelease.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libérer'**
+  String get bikeSwipeRelease;
+
+  /// No description provided for @bikeSwipeBook.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réserver'**
+  String get bikeSwipeBook;
+
+  /// No description provided for @bikeActions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actions du vélo {number}'**
+  String bikeActions(int number);
+
+  /// No description provided for @bikeActionRelease.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libérer ce vélo'**
+  String get bikeActionRelease;
+
+  /// No description provided for @bikeActionReleaseHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ou glissez-le vers la droite'**
+  String get bikeActionReleaseHint;
+
+  /// No description provided for @bikeActionBook.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réserver ce vélo'**
+  String get bikeActionBook;
+
+  /// No description provided for @bikeActionBookHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'{points} pts · ou glissez-le vers la gauche'**
+  String bikeActionBookHint(int points);
+
   /// No description provided for @batteryLow.
   ///
   /// In fr, this message translates to:

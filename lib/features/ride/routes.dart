@@ -10,7 +10,9 @@ import 'unlock_screen.dart';
 ///
 /// - `/unlock/:station?bike=<number>`: opened from the station sheet of the
 ///   map (lib/features/map/map_screen.dart) with the bike the user tapped;
-///   without `bike`, on the bike booked at this station.
+///   without `bike`, on the bike booked at this station. A [ReleaseAtOnce]
+///   extra (a bike dragged right in the list) sends the unlock on opening
+///   when nothing stops it.
 /// - `/ride`: the ride in progress.
 /// - `/ride/end/:tripId`: the end of a ride and its rating.
 final rideRoutes = <RouteBase>[
@@ -24,6 +26,10 @@ final rideRoutes = <RouteBase>[
         kind: BikeChoice.values.asNameMap()[state.uri.queryParameters['kind']] ?? BikeChoice.any,
         riders: (int.tryParse(state.uri.queryParameters['riders'] ?? '') ?? 1).clamp(1, maxRiders),
         friend: state.uri.queryParameters['friend'] == '1',
+        releaseAtOnce: switch (state.extra) {
+          final ReleaseAtOnce r => r,
+          _ => null,
+        },
       ),
     ),
   ),

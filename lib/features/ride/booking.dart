@@ -71,19 +71,7 @@ class BookBikeAction extends ConsumerWidget {
       );
     }
 
-    ref.listen(bookingControllerProvider, (previous, next) {
-      if (identical(previous, next)) return;
-      switch (next) {
-        case BookingDone(:final booking, :final bikeNumber):
-          final end = booking.endTime;
-          if (end != null) _snack(context, l.bookingDone(bikeNumber, Fmt.time(end)));
-        case BookingFailed(:final failure):
-          showFailureSnack(context, failure, brand: ref.read(currentContractProvider)?.displayName);
-        case BookingRefuted(:final write):
-          _snack(context, l.bookingRefuted(write.bikeNumber));
-        default:
-      }
-    });
+    listenBookingOutcome(context, ref);
 
     final booking = ref.watch(rideBookingProvider(true)).value;
     if (booking != null && booking.stationNumber == station.number) {
@@ -126,72 +114,8 @@ class BookBikeAction extends ConsumerWidget {
     );
   }
 
-  Future<void> _book(BuildContext context, WidgetRef ref, int cost) async {
-    final l = L10n.of(context);
-    final brand = ref.read(currentContractProvider)?.displayName;
-    final List<Subscription> subscriptions;
-    final List<Bike> bikes;
-    try {
-      subscriptions = await ref.readFuture(rideSubscriptionsProvider.future) ?? const [];
-      bikes = bike == null
-          ? await ref.readFuture(
-              stationBikesProvider((contract: contract, station: station.number)).future,
-            )
-          : const [];
-    } catch (e, st) {
-      if (context.mounted) {
-        showFailureSnack(context, AppFailure.from(e, st, 'booking'), brand: brand);
-      }
-      return;
-    }
-    int? balance;
-    try {
-      balance = (await ref.readFuture(rideRewardsBalanceProvider.future))?.balance;
-    } catch (e, st) {
-      // An unknown balance does not block: the server checks it.
-      log.failure('booking', AppFailure.from(e, st, 'booking.balance'), 'balance unknown');
-    }
-    if (!context.mounted) return;
-    final target = bike ?? _bestFree(bikes);
-    final assessment = assessBooking(
-      contractOffersBooking: true,
-      cost: cost,
-      signedIn: true,
-      balance: balance,
-      subscriptions: subscriptions,
-      activeBooking: ref.read(rideBookingProvider(true)).value,
-      bike: target,
-      stationNumber: station.number,
-      bookingPending:
-          ref.read(ridePendingWritesProvider.notifier).blocking(PendingWriteKind.booking) != null,
-      now: clock.now(),
-    );
-    final subscription = defaultSubscription(subscriptions, clock.now());
-    if (!assessment.canBook || target == null || subscription == null) {
-      _snack(context, _blockText(l, assessment));
-      return;
-    }
-    final minutes =
-        ref.read(currentContractProvider)?.bookingDuration.inMinutes ??
-        Booking.defaultDuration.inMinutes;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.bookingConfirmTitle(target.number)),
-        content: Text(l.bookingConfirmBody(target.standNumber ?? 0, minutes, cost)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.bookingConfirm),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-    final controller = ref.read(bookingControllerProvider.notifier)..prepare();
-    await controller.send(subscription: subscription, station: station, bike: target);
-  }
+  Future<void> _book(BuildContext context, WidgetRef ref, int cost) =>
+      bookBike(context, ref, contract: contract, station: station, bike: bike, cost: cost);
 
   static Bike? _bestFree(List<Bike> bikes) => bikes
       .where((b) => b.isFree && b.standNumber != null)
@@ -211,6 +135,108 @@ class BookBikeAction extends ConsumerWidget {
   static void _snack(BuildContext context, String text) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
+}
+
+/// Books [bike], or the best free bike of [station] when null, for [cost]
+/// points: reads the plans and the points, checks [assessBooking], asks for
+/// confirmation (the points are lost if the bike is not taken, a booking
+/// cannot be cancelled), then sends through [BookingController]. A block is
+/// said in a snack bar and nothing is sent. The outcome is said by
+/// [listenBookingOutcome].
+Future<void> bookBike(
+  BuildContext context,
+  WidgetRef ref, {
+  required String contract,
+  required Station station,
+  Bike? bike,
+  required int cost,
+}) async {
+  final l = L10n.of(context);
+  final brand = ref.read(currentContractProvider)?.displayName;
+  final List<Subscription> subscriptions;
+  final List<Bike> bikes;
+  try {
+    subscriptions = await ref.readFuture(rideSubscriptionsProvider.future) ?? const [];
+    bikes = bike == null
+        ? await ref.readFuture(
+            stationBikesProvider((contract: contract, station: station.number)).future,
+          )
+        : const [];
+  } catch (e, st) {
+    if (context.mounted) {
+      showFailureSnack(context, AppFailure.from(e, st, 'booking'), brand: brand);
+    }
+    return;
+  }
+  int? balance;
+  try {
+    balance = (await ref.readFuture(rideRewardsBalanceProvider.future))?.balance;
+  } catch (e, st) {
+    // An unknown balance does not block: the server checks it.
+    log.failure('booking', AppFailure.from(e, st, 'booking.balance'), 'balance unknown');
+  }
+  if (!context.mounted) return;
+  final target = bike ?? BookBikeAction._bestFree(bikes);
+  final assessment = assessBooking(
+    contractOffersBooking: true,
+    cost: cost,
+    signedIn: true,
+    balance: balance,
+    subscriptions: subscriptions,
+    activeBooking: ref.read(rideBookingProvider(true)).value,
+    bike: target,
+    stationNumber: station.number,
+    bookingPending:
+        ref.read(ridePendingWritesProvider.notifier).blocking(PendingWriteKind.booking) != null,
+    now: clock.now(),
+  );
+  final subscription = defaultSubscription(subscriptions, clock.now());
+  if (!assessment.canBook || target == null || subscription == null) {
+    BookBikeAction._snack(context, BookBikeAction._blockText(l, assessment));
+    return;
+  }
+  final minutes =
+      ref.read(currentContractProvider)?.bookingDuration.inMinutes ??
+      Booking.defaultDuration.inMinutes;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l.bookingConfirmTitle(target.number)),
+      content: Text(l.bookingConfirmBody(target.standNumber ?? 0, minutes, cost)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.bookingConfirm)),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  final controller = ref.read(bookingControllerProvider.notifier)..prepare();
+  await controller.send(subscription: subscription, station: station, bike: target);
+}
+
+/// Booking outcomes already said: the station sheet listens from its
+/// booking button and from its bike list, and each outcome is said once.
+final _said = Expando<bool>('booking outcome said');
+
+/// Says the outcome of a booking (booked, refused, not recorded) in a snack
+/// bar, once per outcome however many widgets listen. Call from a build.
+void listenBookingOutcome(BuildContext context, WidgetRef ref) {
+  final l = L10n.of(context);
+  ref.listen(bookingControllerProvider, (previous, next) {
+    if (identical(previous, next) || _said[next] == true) return;
+    switch (next) {
+      case BookingDone(:final booking, :final bikeNumber):
+        final end = booking.endTime;
+        if (end != null) BookBikeAction._snack(context, l.bookingDone(bikeNumber, Fmt.time(end)));
+      case BookingFailed(:final failure):
+        showFailureSnack(context, failure, brand: ref.read(currentContractProvider)?.displayName);
+      case BookingRefuted(:final write):
+        BookBikeAction._snack(context, l.bookingRefuted(write.bikeNumber));
+      default:
+        return;
+    }
+    _said[next] = true;
+  });
 }
 
 /// "Vélo réservé pour vous 12:41" (mockup "Libérer un vélo"): the running
