@@ -1,0 +1,3 @@
+# The design mockup is a 7.8 MB bundled HTML page: a reference document, not
+# code. Without this line GitHub counts it as the repository's main language.
+Refonte*.html linguist-documentation
