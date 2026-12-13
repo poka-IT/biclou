@@ -108,7 +108,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
               key: const Key('diag.logSession'),
               label: l.diagLogSession,
               value: log.session,
-              badge: const Icon(LucideIcons.copy, size: 18, color: Palette.text2),
+              badge: Icon(LucideIcons.copy, size: 18, color: Palette.text2),
               onTap: () => _copy(log.session),
             ),
           ],

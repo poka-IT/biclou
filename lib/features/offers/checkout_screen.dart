@@ -90,7 +90,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 padding: const EdgeInsets.fromLTRB(Space.page, 0, Space.page, Space.s),
                 child: Row(
                   children: [
-                    const Icon(LucideIcons.lock, size: 16, color: Palette.success),
+                    Icon(LucideIcons.lock, size: 16, color: Palette.success),
                     const SizedBox(width: Space.s),
                     Expanded(child: Text(l.payCardSecure, style: TextStyles.secondary)),
                   ],

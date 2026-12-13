@@ -224,7 +224,7 @@ class _Summary extends ConsumerWidget {
             icon: LucideIcons.gift,
             title: l.accountInviteBannerTitle,
             subtitle: l.accountInviteBannerBody(friendCost),
-            trailing: const Icon(LucideIcons.chevronRight, color: Palette.brickLight),
+            trailing: Icon(LucideIcons.chevronRight, color: Palette.brickLight),
             onTap: () => context.push('/account/rewards'),
           ),
         ],
@@ -252,7 +252,7 @@ class _PointsCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(LucideIcons.star, size: 20, color: Palette.electric),
+          Icon(LucideIcons.star, size: 20, color: Palette.electric),
           const SizedBox(height: Space.m),
           if (points == null)
             balance.isLoading
@@ -311,7 +311,7 @@ class _PlanCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(LucideIcons.ticket, size: 20, color: Palette.brickLight),
+          Icon(LucideIcons.ticket, size: 20, color: Palette.brickLight),
           const SizedBox(height: Space.m),
           if (plan.isLoading && !plan.hasValue)
             const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))

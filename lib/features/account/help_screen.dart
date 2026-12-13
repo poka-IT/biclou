@@ -197,7 +197,7 @@ class _TopicButton extends StatelessWidget {
     color: Palette.card,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Radii.card),
-      side: const BorderSide(color: Palette.field),
+      side: BorderSide(color: Palette.field),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(

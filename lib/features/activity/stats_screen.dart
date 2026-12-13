@@ -358,7 +358,7 @@ class _BarChart extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1, color: Palette.field),
+          Divider(height: 1, color: Palette.field),
           const SizedBox(height: Space.xs),
           Row(
             children: [

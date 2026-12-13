@@ -16,12 +16,12 @@ class StateChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fg, bg) = switch (tone) {
-      ChipTone.success => (Palette.success, const Color(0xFF15281E)),
-      ChipTone.warning => (Palette.electric, const Color(0xFF2A2413)),
-      ChipTone.danger => (Palette.danger, const Color(0xFF2E1718)),
+      ChipTone.success => (Palette.success, Palette.chipSuccess),
+      ChipTone.warning => (Palette.electric, Palette.chipWarning),
+      ChipTone.danger => (Palette.danger, Palette.chipDanger),
       ChipTone.neutral => (Palette.text2, Palette.relief),
-      ChipTone.brick => (Palette.brickLight, const Color(0xFF2E1912)),
-      ChipTone.info => (Palette.docks, const Color(0xFF14223A)),
+      ChipTone.brick => (Palette.brickLight, Palette.chipBrick),
+      ChipTone.info => (Palette.docks, Palette.chipInfo),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -207,11 +207,7 @@ class MapFab extends StatelessWidget {
                 ),
                 child: Text(
                   badge!,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Palette.ink,
-                  ),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.ink),
                 ),
               ),
             ),

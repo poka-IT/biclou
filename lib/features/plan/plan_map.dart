@@ -11,7 +11,7 @@ import '../../ui/theme/tokens.dart';
 import '../account/links.dart';
 import '../map/base_map.dart';
 
-final _creditStyle = TextStyles.secondary.copyWith(fontSize: 9, color: Palette.muted);
+TextStyle get _creditStyle => TextStyles.secondary.copyWith(fontSize: 9, color: Palette.muted);
 
 /// OpenStreetMap's page for reporting a mistake in the map.
 final _fixTheMap = Uri.parse('https://www.openstreetmap.org/fixthemap');
@@ -249,8 +249,8 @@ class _Pin extends StatelessWidget {
             color: fill,
             borderRadius: BorderRadius.circular(Radii.action),
             border: Border.all(color: border, width: 2),
-            boxShadow: const [
-              BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2)),
+            boxShadow: [
+              BoxShadow(color: Palette.shadow, blurRadius: 6, offset: const Offset(0, 2)),
             ],
           ),
           child: FittedBox(
@@ -307,9 +307,9 @@ class _Destination extends StatelessWidget {
         shape: BoxShape.circle,
         color: Palette.background,
         border: Border.all(color: Palette.drop, width: 2.5),
-        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2))],
+        boxShadow: [BoxShadow(color: Palette.shadow, blurRadius: 6, offset: const Offset(0, 2))],
       ),
-      child: const Center(child: Icon(LucideIcons.flag, size: 16, color: Palette.drop)),
+      child: Center(child: Icon(LucideIcons.flag, size: 16, color: Palette.drop)),
     );
   }
 }

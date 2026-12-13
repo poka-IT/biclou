@@ -3602,6 +3602,36 @@ abstract class L10n {
   /// **'La carte des places libres reste à l\'écran jusqu\'à la borne'**
   String get settingsRideScreenOnHint;
 
+  /// No description provided for @settingsTheme.
+  ///
+  /// In fr, this message translates to:
+  /// **'Thème'**
+  String get settingsTheme;
+
+  /// No description provided for @settingsThemeSystem.
+  ///
+  /// In fr, this message translates to:
+  /// **'Système'**
+  String get settingsThemeSystem;
+
+  /// No description provided for @settingsThemeSystemHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clair ou sombre comme le téléphone'**
+  String get settingsThemeSystemHint;
+
+  /// No description provided for @settingsThemeLight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clair'**
+  String get settingsThemeLight;
+
+  /// No description provided for @settingsThemeDark.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sombre'**
+  String get settingsThemeDark;
+
   /// No description provided for @settingsDevices.
   ///
   /// In fr, this message translates to:

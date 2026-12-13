@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/error/failure.dart';
 import '../../core/log/log.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../state/appearance.dart';
 import '../../state/city.dart';
 import '../../state/environment.dart';
 import '../../state/screen_wake.dart';
@@ -18,7 +19,7 @@ import 'links.dart';
 import 'widgets.dart';
 
 /// Preferences (mockup 12, "Application" and the account actions): city,
-/// connected devices, diagnostics, sign out.
+/// screen during a ride, theme, connected devices, diagnostics, sign out.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -50,6 +51,56 @@ class SettingsScreen extends ConsumerWidget {
     if (context.mounted) context.go('/account');
   }
 
+  /// Système, Clair, Sombre: the choice applies at once and closes the
+  /// sheet.
+  Future<void> _chooseTheme(BuildContext context, WidgetRef ref, ThemeChoice current) {
+    final l = L10n.of(context);
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(Space.page, 0, Space.page, Space.l),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.settingsTheme, style: TextStyles.section),
+              const SizedBox(height: Space.m),
+              InfoList(
+                children: [
+                  for (final c in ThemeChoice.values)
+                    MergeSemantics(
+                      child: Semantics(
+                        selected: c == current,
+                        inMutuallyExclusiveGroup: true,
+                        child: InfoRow(
+                          key: Key('settings.theme.${c.name}'),
+                          icon: switch (c) {
+                            ThemeChoice.system => LucideIcons.smartphone,
+                            ThemeChoice.light => LucideIcons.sun,
+                            ThemeChoice.dark => LucideIcons.moon,
+                          },
+                          title: _themeLabel(l, c),
+                          subtitle: c == ThemeChoice.system ? l.settingsThemeSystemHint : null,
+                          trailing: c == current
+                              ? Icon(LucideIcons.circleCheck, size: 20, color: Palette.brick)
+                              : const SizedBox(width: 20),
+                          onTap: () {
+                            ref.read(themeSettingProvider.notifier).set(c);
+                            Navigator.pop(context);
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
@@ -58,6 +109,7 @@ class SettingsScreen extends ConsumerWidget {
     final session = ref.watch(sessionControllerProvider);
     final env = ref.watch(appEnvironmentProvider);
     final screenOn = ref.watch(rideScreenOnChoiceProvider);
+    final theme = ref.watch(themeSettingProvider);
     return AccountPage(
       title: l.settingsTitle,
       children: [
@@ -84,6 +136,13 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             MenuRow(
+              key: const Key('settings.theme'),
+              icon: LucideIcons.moon,
+              title: l.settingsTheme,
+              value: _themeLabel(l, theme),
+              onTap: () => _chooseTheme(context, ref, theme),
+            ),
+            MenuRow(
               icon: LucideIcons.activity,
               title: l.helpDiagnostics,
               subtitle: l.helpDiagnosticsHint,
@@ -99,7 +158,7 @@ class SettingsScreen extends ConsumerWidget {
                 icon: LucideIcons.monitorSmartphone,
                 title: l.settingsDevices,
                 subtitle: l.settingsDevicesHint,
-                trailing: const Icon(LucideIcons.externalLink, size: 18, color: Palette.text2),
+                trailing: Icon(LucideIcons.externalLink, size: 18, color: Palette.text2),
                 onTap: () => openExternal(context, deviceActivityUrl),
               ),
               MenuRow(
@@ -122,3 +181,9 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 }
+
+String _themeLabel(L10n l, ThemeChoice c) => switch (c) {
+  ThemeChoice.system => l.settingsThemeSystem,
+  ThemeChoice.light => l.settingsThemeLight,
+  ThemeChoice.dark => l.settingsThemeDark,
+};

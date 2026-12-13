@@ -381,7 +381,7 @@ class _PurchasePanelState extends ConsumerState<PurchasePanel> {
                   enabled: state is! PurchaseQuoting,
                   onChanged: _setTickets,
                 ),
-                const Divider(height: Space.xxl, color: Palette.field),
+                Divider(height: Space.xxl, color: Palette.field),
               ],
               switch (state) {
                 PurchaseQuoted(:final quote, :final total) => _QuoteView(
@@ -419,7 +419,7 @@ class _PurchasePanelState extends ConsumerState<PurchasePanel> {
         if (cardValid)
           Row(
             children: [
-              const Icon(LucideIcons.creditCard, size: 18, color: Palette.text2),
+              Icon(LucideIcons.creditCard, size: 18, color: Palette.text2),
               const SizedBox(width: Space.s),
               Expanded(
                 child: Text(
@@ -440,7 +440,7 @@ class _PurchasePanelState extends ConsumerState<PurchasePanel> {
                     dimension: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(LucideIcons.chevronRight, size: 18, color: Palette.muted),
+                : Icon(LucideIcons.chevronRight, size: 18, color: Palette.muted),
             onTap: cardBusy ? null : () => startCardRegistration(context, ref, widget.city),
           ),
         const SizedBox(height: Space.m),

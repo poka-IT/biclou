@@ -42,7 +42,7 @@ final class AppEnvironment {
 
   /// Key of the CARTO basemaps, given at build time
   /// (`--dart-define-from-file=keys.json`, docs/api.md §11.2). Null without
-  /// one: the maps then use Esri's dark grey canvas. Never logged.
+  /// one: the maps then use Esri's light or dark grey canvas. Never logged.
   final String? cartoKey;
 }
 

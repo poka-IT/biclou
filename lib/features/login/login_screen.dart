@@ -323,7 +323,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(LucideIcons.shieldCheck, size: 16, color: Palette.muted),
+            Icon(LucideIcons.shieldCheck, size: 16, color: Palette.muted),
             const SizedBox(width: Space.s),
             Expanded(child: Text(l.loginPrivacy(brand), style: TextStyles.secondary)),
           ],

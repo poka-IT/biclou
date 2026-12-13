@@ -580,7 +580,7 @@ class _Note extends StatelessWidget {
   const _Note({
     required this.icon,
     required this.text,
-    this.color = Palette.text2,
+    this.color,
     this.strong = false,
     this.tinted = false,
     this.action,
@@ -588,13 +588,16 @@ class _Note extends StatelessWidget {
 
   final IconData icon;
   final String text;
-  final Color color;
+
+  /// [Palette.text2] by default.
+  final Color? color;
   final bool strong;
   final bool tinted;
   final Widget? action;
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color ?? Palette.text2;
     final base = strong ? TextStyles.bodyStrong : TextStyles.secondary;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.xs),
@@ -650,7 +653,7 @@ class _ChosenBike extends StatelessWidget {
                 borderRadius: BorderRadius.circular(Radii.tile),
               ),
               child: stand == null
-                  ? const Icon(LucideIcons.bike, color: Palette.take, size: 32)
+                  ? Icon(LucideIcons.bike, color: Palette.take, size: 32)
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

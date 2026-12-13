@@ -114,18 +114,18 @@ class PlanCard extends StatelessWidget {
             const SizedBox(height: Space.s),
             Row(
               children: [
-                const Icon(LucideIcons.circleAlert, size: 18, color: Palette.danger),
+                Icon(LucideIcons.circleAlert, size: 18, color: Palette.danger),
                 const SizedBox(width: Space.s),
                 Expanded(child: Text(statusText(l, s), style: TextStyles.body)),
               ],
             ),
           ],
           if (perk != null) ...[
-            const Divider(height: Space.xxl, color: Palette.field),
+            Divider(height: Space.xxl, color: Palette.field),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(LucideIcons.check, size: 18, color: Palette.success),
+                Icon(LucideIcons.check, size: 18, color: Palette.success),
                 const SizedBox(width: Space.m),
                 Expanded(child: Text(perk, style: TextStyles.body)),
               ],
@@ -218,7 +218,7 @@ class OfferCard extends StatelessWidget {
       color: Palette.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.card),
-        side: entry.owned ? const BorderSide(color: Palette.brick) : BorderSide.none,
+        side: entry.owned ? BorderSide(color: Palette.brick) : BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -243,7 +243,7 @@ class OfferCard extends StatelessWidget {
                           l.offersDetails,
                           style: TextStyles.bodyStrong.copyWith(color: Palette.brickLight),
                         ),
-                        const Icon(LucideIcons.chevronRight, size: 18, color: Palette.brickLight),
+                        Icon(LucideIcons.chevronRight, size: 18, color: Palette.brickLight),
                       ],
                     ),
                 ],

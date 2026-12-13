@@ -2282,6 +2282,21 @@ class L10nFr extends L10n {
       'La carte des places libres reste à l\'écran jusqu\'à la borne';
 
   @override
+  String get settingsTheme => 'Thème';
+
+  @override
+  String get settingsThemeSystem => 'Système';
+
+  @override
+  String get settingsThemeSystemHint => 'Clair ou sombre comme le téléphone';
+
+  @override
+  String get settingsThemeLight => 'Clair';
+
+  @override
+  String get settingsThemeDark => 'Sombre';
+
+  @override
   String get settingsDevices => 'Appareils connectés au compte';
 
   @override

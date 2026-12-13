@@ -174,7 +174,7 @@ class StationBubble extends StatelessWidget {
                     color: Palette.electric,
                     borderRadius: BorderRadius.circular(99),
                   ),
-                  child: const Text(
+                  child: Text(
                     '+pts',
                     style: TextStyle(
                       fontSize: 10,
@@ -190,8 +190,8 @@ class StationBubble extends StatelessWidget {
                 left: 4,
                 child: Container(
                   padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(color: Palette.relief, shape: BoxShape.circle),
-                  child: const Icon(LucideIcons.wifiOff, size: 10, color: Palette.danger),
+                  decoration: BoxDecoration(color: Palette.relief, shape: BoxShape.circle),
+                  child: Icon(LucideIcons.wifiOff, size: 10, color: Palette.danger),
                 ),
               ),
           ],

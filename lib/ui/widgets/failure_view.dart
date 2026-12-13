@@ -41,7 +41,7 @@ class FailureView extends StatelessWidget {
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(color: Palette.field, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: Palette.field, shape: BoxShape.circle),
               child: Icon(failureIcon(failure), color: Palette.text2, size: 28),
             ),
             const SizedBox(height: Space.l),
