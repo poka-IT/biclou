@@ -1,0 +1,43 @@
+---
+// A Lucide icon (lucide-static, ISC), the icon set of the app, inlined at
+// build time: no request, no script.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+interface Props {
+  name: string;
+  size?: number;
+  class?: string;
+  strokeWidth?: number;
+}
+
+const { name, size = 24, class: className = '', strokeWidth = 2 } = Astro.props;
+const file = join(process.cwd(), 'node_modules', 'lucide-static', 'icons', `${name}.svg`);
+let raw: string;
+try {
+  raw = readFileSync(file, 'utf8');
+} catch {
+  throw new Error(`Unknown Lucide icon "${name}" (${file})`);
+}
+const inner = raw
+  .replace(/<!--[\s\S]*?-->/g, '')
+  .replace(/^[\s\S]*?<svg[^>]*>/, '')
+  .replace(/<\/svg>\s*$/, '')
+  .trim();
+---
+
+<svg
+  class:list={['icon', className]}
+  xmlns="http://www.w3.org/2000/svg"
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width={strokeWidth}
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+  set:html={inner}
+/>

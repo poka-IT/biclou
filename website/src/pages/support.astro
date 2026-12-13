@@ -1,0 +1,135 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Placeholder from '../components/Placeholder.astro';
+import { publisher, site } from '../config';
+import { cities } from '../data/cities';
+
+const sorted = [...cities].sort((a, b) => a.city.localeCompare(b.city, 'fr'));
+
+const common = [
+  {
+    q: 'Compte ouvert sur un autre appareil',
+    a: "Déconnectez-vous de l'application officielle sur l'autre appareil, ou déconnectez tous les appareils depuis l'espace de compte en ligne de l'opérateur. Réessayez ensuite dans Biclou.",
+  },
+  {
+    q: 'Code secret oublié',
+    a: "Sur l'écran de connexion, touchez « Code secret oublié ? ». L'opérateur vous envoie un lien par e-mail.",
+  },
+  {
+    q: "Le vélo n'est pas sorti de la borne",
+    a: 'La borne le reverrouille seule et aucun trajet ne démarre. Biclou vérifie auprès du service et vous affiche le résultat.',
+  },
+  {
+    q: "Le trajet ne s'arrête pas",
+    a: "Raccrochez le vélo jusqu'au voyant vert fixe et au double bip. Sans eux, le trajet reste ouvert : raccrochez de nouveau ou essayez une autre borne.",
+  },
+];
+---
+
+<Base
+  title="Support"
+  description="Obtenir de l'aide sur Biclou : un bug de l'application se signale sur GitHub, un souci de compte, de facturation ou de vélo se règle avec le service client de l'opérateur."
+>
+  <header class="page-head">
+    <div class="container">
+      <p class="eyebrow">Support</p>
+      <h1 class="h2">Obtenir de l'aide</h1>
+      <p class="lead">
+        Biclou est un projet libre. Selon votre question, l'aide vient du projet ou de l'opérateur de
+        votre ville.
+      </p>
+    </div>
+  </header>
+
+  <div class="container prose">
+    <ul class="card-grid">
+      <li class="tone-take">
+        <span class="feature__icon"><Icon name="bug" size={22} /></span>
+        <h2 class="h3">Un problème avec l'application</h2>
+        <p>
+          Un bug, un écran qui ne s'affiche pas, une idée : ouvrez une issue sur GitHub. Dites ce que vous
+          faisiez, le modèle du téléphone et la version de Biclou (Compte, puis Préférences).
+        </p>
+        <p>
+          Un message d'erreur affiche une référence de 6 caractères, par exemple <code>7HE3ZX</code> ?
+          Donnez-la : elle retrouve l'incident dans le journal.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href={site.newIssue}>Ouvrir une issue</a>
+          <a class="btn btn--ghost" href={site.issues}>Voir les issues</a>
+        </div>
+      </li>
+      <li class="tone-drop">
+        <span class="feature__icon"><Icon name="life-buoy" size={22} /></span>
+        <h2 class="h3">Un problème de compte ou de vélo</h2>
+        <p>
+          Facturation, remboursement, vélo bloqué, compte bloqué, abonnement : contactez le service client
+          de l'opérateur de votre ville. Lui seul peut agir sur votre compte, vos trajets et vos
+          paiements.
+        </p>
+        <p>
+          Dans Biclou, l'onglet Compte, puis Aide et contact, donne son numéro, son adresse e-mail et un
+          formulaire. Les sites des services sont listés <a href="#villes">plus bas</a>.
+        </p>
+      </li>
+    </ul>
+
+    <h2 id="frequents">Problèmes fréquents</h2>
+    <dl>
+      {
+        common.map((c) => (
+          <>
+            <dt>
+              <strong>{c.q}</strong>
+            </dt>
+            <dd>{c.a}</dd>
+          </>
+        ))
+      }
+    </dl>
+
+    <h2 id="journal">Joindre le journal de diagnostic</h2>
+    <p>
+      Le journal aide à comprendre un bug. Dans Biclou : Compte, Aide et contact, Diagnostic, puis
+      « Partager le journal ». Il ne contient ni code ni jeton, et les adresses e-mail y sont masquées
+      (détails dans la <a href="/confidentialite/#journal">politique de confidentialité</a>).
+    </p>
+    <p>
+      Les issues GitHub sont publiques. Relisez le journal avant de le joindre, ou envoyez-le à <Placeholder
+        text={publisher.contact}
+      />.
+    </p>
+
+    <h2 id="villes">Les services de chaque ville</h2>
+    <p>
+      Le site de chaque service donne son service client, ses tarifs et ses conditions. Le nom du service
+      mène à son site.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Ville</th>
+            <th scope="col">Site du service</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            sorted.map((c) => (
+              <tr>
+                <td>
+                  {c.city}
+                  <span class="city__country">{c.country}</span>
+                </td>
+                <td>
+                  <a href={c.site}>{c.service}</a>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</Base>
