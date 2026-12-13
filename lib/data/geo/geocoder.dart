@@ -12,12 +12,14 @@ import '../api/failure_classifier.dart';
 import 'place.dart';
 
 /// Address and place search over Photon (komoot's public instance, built on
-/// OpenStreetMap): `GET /api?q=`, a GeoJSON FeatureCollection.
+/// OpenStreetMap): `GET /api?q=`, a GeoJSON FeatureCollection; `GET
+/// /reverse` names a point pressed on the map.
 ///
 /// Privacy: the instance receives the typed text, the public centre of the
-/// city, and the app's name and version as `User-Agent`, which its usage
-/// policy asks for. Nothing else: no position of the user, no account, no
-/// device identifier. The log keeps counts, never the text.
+/// city, the point the user pressed on the map, and the app's name and
+/// version as `User-Agent`, which its usage policy asks for. Nothing else:
+/// no position of the user, no account, no device identifier. The log keeps
+/// counts, never the text nor the point.
 ///
 /// Debouncing and dropping stale queries belong to the caller (state);
 /// [CancelToken] lets it abort a request in flight.
@@ -66,6 +68,26 @@ class Geocoder {
     );
     final places = parsePhoton(json);
     log.i('geo', 'search', {'chars': q.length, 'results': places.length});
+    return places;
+  }
+
+  /// What is at [point], nearest first, at most [limit] places: the name of
+  /// a point the user pressed on the map. [point] is a destination the user
+  /// chose, as a typed text is, never the user's position.
+  Future<List<Place>> reverse(LatLng point, {int limit = 3, CancelToken? cancel}) async {
+    final json = await _get(
+      '/reverse',
+      {
+        'lat': _round(point.latitude, 5),
+        'lon': _round(point.longitude, 5),
+        'lang': 'fr',
+        'limit': limit,
+      },
+      op: 'reverse-geocode',
+      cancel: cancel,
+    );
+    final places = parsePhoton(json);
+    log.i('geo', 'reverse', {'results': places.length});
     return places;
   }
 
@@ -248,7 +270,7 @@ Place? placeFromPhoton(Json feature) {
     PlaceKind.transit => streetLine.isEmpty ? postTown : join([streetLine, city], ', '),
     PlaceKind.area => label == city ? (field('county') ?? '') : postTown,
     PlaceKind.city => field('county') ?? field('state') ?? '',
-    PlaceKind.station => '',
+    PlaceKind.station || PlaceKind.point => '',
   };
 
   return Place(label: label, detail: detail, position: LatLng(lat, lon), kind: kind);

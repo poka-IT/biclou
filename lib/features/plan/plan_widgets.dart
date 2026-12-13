@@ -186,6 +186,7 @@ IconData placeIcon(PlaceKind kind) => switch (kind) {
   PlaceKind.area => LucideIcons.mapPinned,
   PlaceKind.city => LucideIcons.building2,
   PlaceKind.station => LucideIcons.squareParking,
+  PlaceKind.point => LucideIcons.crosshair,
 };
 
 /// One row of a result list: icon tile, title, subtitle, trailing.

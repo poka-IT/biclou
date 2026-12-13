@@ -1274,6 +1274,18 @@ abstract class L10n {
   /// **'Ma position · près de {station}'**
   String planMyPositionNear(String station);
 
+  /// No description provided for @planMapPoint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Point sur la carte'**
+  String get planMapPoint;
+
+  /// No description provided for @planMapPointNear.
+  ///
+  /// In fr, this message translates to:
+  /// **'Point sur la carte · près de {station}'**
+  String planMapPointNear(String station);
+
   /// No description provided for @planOriginHint.
   ///
   /// In fr, this message translates to:
@@ -1387,6 +1399,12 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'Cherchez une adresse, un lieu ou une station. Biclou choisit une station de départ avec des vélos et une station d\'arrivée avec des places.'**
   String get planEmptyBody;
+
+  /// No description provided for @planPressMapHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ou appuyez longuement sur la carte, à l\'endroit où vous allez.'**
+  String get planPressMapHint;
 
   /// No description provided for @planDetailDistance.
   ///

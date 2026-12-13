@@ -13,6 +13,30 @@ List<Place> nearestFirst(List<Place> places, LatLng? from) {
   return places.sortedBy<num>((p) => metresBetween(from, p.position));
 }
 
+/// How far from a point pressed on the map a place may lie and still name
+/// it. In town the nearest address is within about 30 m; in a park or over
+/// the river, about 100 m (Photon `/reverse` in Toulouse, docs/api.md
+/// §11.1). Farther, its name would mislead.
+const pointNameRadius = 150.0;
+
+/// [point], pressed on the map and provisionally named, renamed after the
+/// nearest of [found] (what the geocoder says is there) within
+/// [pointNameRadius]: that place's label and detail, the pressed position
+/// and kind kept. Null when nothing lies close enough.
+Place? namePoint(Place point, Iterable<Place> found) {
+  Place? best;
+  var bestMetres = pointNameRadius;
+  for (final p in found) {
+    final d = metresBetween(point.position, p.position);
+    if (d <= bestMetres) {
+      best = p;
+      bestMetres = d;
+    }
+  }
+  if (best == null) return null;
+  return Place(label: best.label, detail: best.detail, position: point.position, kind: point.kind);
+}
+
 /// Name of the station nearest to [here] within [maxMetres], whatever its
 /// state: a landmark for "Ma position · près de …", computed from the
 /// stations in memory, without any network.

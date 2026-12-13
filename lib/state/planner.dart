@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderListenableSelect;
 import 'package:latlong2/latlong.dart';
@@ -151,6 +153,39 @@ class Planner extends _$Planner {
     ref.read(recentPlacesProvider.notifier).remember(place).ignore();
   }
 
+  /// Sets [point], pressed on the map and provisionally named, as the
+  /// destination, leaving from the user's position. The geocoder then names
+  /// it after what is there ([namePoint]), unless another destination was
+  /// chosen meanwhile. Not remembered among the recents yet: a long press is
+  /// quick to make by mistake or to try a few points; [start] remembers the
+  /// point a trip goes to.
+  void choosePoint(Place point) {
+    state = state.copyWith(
+      origin: () => null,
+      destination: () => point,
+      editing: PlannerField.destination,
+      query: '',
+      departurePick: () => null,
+      arrivalPick: () => null,
+    );
+    log.i('plan', 'point pressed on the map');
+    unawaited(_name(point));
+  }
+
+  Future<void> _name(Place point) async {
+    final List<Place> found;
+    try {
+      found = await ref.read(geocoderProvider).reverse(point.position);
+    } on AppFailure {
+      // Logged by the geocoder; the provisional name stays.
+      return;
+    }
+    if (!ref.mounted || !identical(state.destination, point)) return;
+    final named = namePoint(point, found);
+    log.i('plan', 'point named', {'named': named != null});
+    if (named != null) state = state.copyWith(destination: () => named);
+  }
+
   /// Leave from the user's position again.
   void useMyPosition() => state = state.copyWith(
     origin: () => null,
@@ -214,6 +249,10 @@ class Planner extends _$Planner {
       'metres': metresBetween(ready.from, ready.to).round(),
       'picked': state.departurePick != null || state.arrivalPick != null,
     });
+    // A point pressed on the map joins the recents once a trip goes there.
+    if (ready.destination.kind == PlaceKind.point) {
+      ref.read(recentPlacesProvider.notifier).remember(ready.destination).ignore();
+    }
     return true;
   }
 }
