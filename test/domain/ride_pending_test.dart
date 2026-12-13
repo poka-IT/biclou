@@ -52,6 +52,24 @@ void main() {
       expect(back.id, w.id);
     });
 
+    test('the time of the dock answer survives a restart', () {
+      final at = sent.add(const Duration(seconds: 3));
+      final w = unlock().copyWith(released: true, releasedAt: at);
+      final back = PendingWrite.fromJson(
+        jsonDecode(jsonEncode(w.toJson())) as Map<String, Object?>,
+      )!;
+      expect(back.releasedAt, at);
+      expect(back.attempt.releasedAt, at);
+      expect(back.attempt.refuteAt, at.add(releasedRefuteAfter));
+    });
+
+    test('a record saved without the answer time waits 2 min after the send', () {
+      final old = PendingWrite.fromJson({...unlock().toJson(), 'released': true})!;
+      expect(old.released, isTrue);
+      expect(old.releasedAt, isNull);
+      expect(old.attempt.refuteAt, sent.add(unlockRefuteAfter));
+    });
+
     test('a corrupt entry reads as null', () {
       expect(PendingWrite.fromJson(const {'kind': 'unlock'}), isNull);
       expect(PendingWrite.fromJson(const {'kind': 'teleport', 'sentAt': 1}), isNull);

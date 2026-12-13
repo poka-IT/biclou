@@ -86,6 +86,52 @@ void main() {
     });
   });
 
+  test('OK but the bike stays docked: refuted 95 s after the answer, a new slide may go', () {
+    final api = FakeRideApi();
+    final prefs = MemoryKeyValueStore();
+    run(api, prefs: prefs, (async, c) {
+      ctrl(c).send(subscription: theSub, station: theStation, bike: theBike);
+      async.flushMicrotasks();
+      expect(flow(c), isA<UnlockReleased>());
+      expect(PendingWriteStore(prefs).load().single.releasedAt, t0);
+
+      async.elapse(const Duration(seconds: 94));
+      expect(flow(c), isA<UnlockReleased>());
+      async.elapse(const Duration(seconds: 2));
+      final r = flow(c) as UnlockRefuted;
+      expect(r.wasReleased, isTrue);
+      expect(PendingWriteStore(prefs).load(), isEmpty);
+
+      ctrl(c).prepare();
+      ctrl(c).send(subscription: theSub, station: theStation, bike: theBike);
+      async.flushMicrotasks();
+      expect(api.unlocks, hasLength(2));
+    });
+  });
+
+  test('after a restart, a released unlock keeps its answer time', () {
+    final prefs = MemoryKeyValueStore();
+    final answeredAt = t0.subtract(const Duration(seconds: 30));
+    PendingWriteStore(prefs).add(
+      PendingWrite(
+        kind: PendingWriteKind.unlock,
+        contract: 'toulouse',
+        accountId: 'acc-1',
+        sentAt: answeredAt.subtract(const Duration(seconds: 2)),
+        stationNumber: 59,
+        standNumber: 6,
+        bikeNumber: 20254,
+        released: true,
+        releasedAt: answeredAt,
+      ),
+    );
+    run(FakeRideApi(), prefs: prefs, (async, c) {
+      final released = flow(c) as UnlockReleased;
+      expect(released.answeredAt, answeredAt);
+      expect(released.dockDeadline, answeredAt.add(const Duration(seconds: 60)));
+    });
+  });
+
   test('uncertain: verifies by reading, never sends again, refutes after 2 min', () {
     final api = FakeRideApi()
       ..unlockAnswer = WriteFailed(

@@ -41,6 +41,7 @@ final class PendingWrite {
     this.subscriptionId,
     this.failureRef,
     this.released = false,
+    this.releasedAt,
   });
 
   static PendingWrite? fromJson(Json json) {
@@ -70,6 +71,10 @@ final class PendingWrite {
       subscriptionId: json.str('subscriptionId'),
       failureRef: json.str('failureRef'),
       released: json.boolean('released') ?? false,
+      releasedAt: switch (json.integer('releasedAt')) {
+        final int us => DateTime.fromMicrosecondsSinceEpoch(us, isUtc: true),
+        null => null,
+      },
     );
   }
 
@@ -94,6 +99,11 @@ final class PendingWrite {
   /// remains to be seen.
   final bool released;
 
+  /// When the dock answered `OK` (device clock, UTC); null for a record
+  /// saved before this time was kept, which then waits the longer delay
+  /// of an unknown answer (`UnlockAttempt.refuteAt`).
+  final DateTime? releasedAt;
+
   /// Unique per write: one send per microsecond at most.
   String get id => '${kind.name}-${sentAt.microsecondsSinceEpoch}';
 
@@ -102,6 +112,7 @@ final class PendingWrite {
     stationNumber: stationNumber,
     standNumber: standNumber,
     bikeNumber: bikeNumber,
+    releasedAt: released ? releasedAt : null,
   );
 
   /// The body of the unlock this record describes.
@@ -111,7 +122,7 @@ final class PendingWrite {
   bool belongsTo(String contract, String accountId) =>
       this.contract == contract && this.accountId == accountId;
 
-  PendingWrite copyWith({bool? released, String? failureRef}) => PendingWrite(
+  PendingWrite copyWith({bool? released, DateTime? releasedAt, String? failureRef}) => PendingWrite(
     kind: kind,
     contract: contract,
     accountId: accountId,
@@ -123,6 +134,7 @@ final class PendingWrite {
     subscriptionId: subscriptionId,
     failureRef: failureRef ?? this.failureRef,
     released: released ?? this.released,
+    releasedAt: releasedAt ?? this.releasedAt,
   );
 
   Json toJson() => {
@@ -137,6 +149,7 @@ final class PendingWrite {
     'subscriptionId': ?subscriptionId,
     'failureRef': ?failureRef,
     if (released) 'released': true,
+    'releasedAt': ?releasedAt?.toUtc().microsecondsSinceEpoch,
   };
 }
 

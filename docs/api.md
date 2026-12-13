@@ -811,7 +811,8 @@ Les process de selfcare (`SELFCARE_*`, `CREATE_SALESFORCE_CASE`, `CREATE_BIKE_DE
 - `usableSubscriptions` lit `?periods=CURRENT&isLocked=false` sans `typeList` et garde `ST`, `LT` et `CT` côté client (`AccountApi.rideTypes`), selon l'hypothèse du point 3 ;
 - `Contract.releaseDistance` (200 par défaut) et `Contract.geolocationCheckDisabled` (`lib/data/contract/contract.dart`) commandent le contrôle local (`lib/domain/unlock.dart`) : refus au-delà de la distance moins la précision du relevé ; position inconnue, simple avertissement ;
 - registre des écritures incertaines par compte, écrit avant l'envoi (`lib/domain/ride_pending.dart`, préférence `writes.pending`) : aucun second envoi tant que l'écriture n'est pas tranchée, reprise de la vérification au lancement ;
-- calendrier de vérification du point 10 (`lib/domain/unlock.dart`, `lib/state/ride_unlock.dart`), tolérance de 2 min sur le début du trajet (valeur de I).
+- calendrier de vérification du point 10 (`lib/domain/unlock.dart`, `lib/state/ride_unlock.dart`), tolérance de 2 min sur le début du trajet (valeur de I) ;
+- verdict « non libéré » (depuis le 2026-12-13) : après un `OK`, sans trajet 95 s après la réponse (60 s pour appuyer, 20 s pour retirer, environ 10 s avant que le trajet apparaisse, 5 s de marge ; `releasedRefuteAfter`), une lecture étant faite à cet instant ; sans réponse connue, 2 min après l'envoi, la borne ayant pu s'ouvrir jusqu'au délai de 30 s de la requête. L'heure de la réponse est gardée dans `writes.pending` (`releasedAt`) et survit à un redémarrage. Le verdict lève le blocage d'une nouvelle libération : le serveur en accepte une à partir de 61 s environ (point 9), Biclou à partir de 95 s après la réponse au lieu de 2 min.
 
 ### 6.2 Réserver un vélo
 

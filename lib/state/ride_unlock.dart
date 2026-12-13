@@ -86,7 +86,8 @@ final class UnlockConfirmed extends UnlockFlow {
   final bool rideOngoing;
 }
 
-/// No trip two minutes after the send: the bike stayed docked or relocked.
+/// No trip in time (`UnlockAttempt.refuteAt`): the bike stayed docked or
+/// the dock relocked it.
 final class UnlockRefuted extends UnlockFlow {
   const UnlockRefuted(this.write);
 
@@ -128,7 +129,7 @@ DateTime? unlockLockedUntil(Ref ref) {
 /// - Before sending, a [PendingWrite] is saved; if that fails, nothing is
 ///   sent. While the record exists, no other unlock of the account leaves.
 /// - `OK`: the dock released the bike; the trips are read to see the ride
-///   start (or, two minutes on, that the bike was not pulled).
+///   start (or, 95 s after the answer, that the bike was not pulled).
 /// - A certain failure clears the record.
 /// - An uncertain one keeps it, and the trips are read on the schedule of
 ///   [UnlockVerifier] until a verdict, never resending.
@@ -164,7 +165,11 @@ class UnlockController extends _$UnlockController {
     log.i('ride', 'unlock pending at start, verifying', _logData(pending));
     _schedule(verifier);
     return pending.released
-        ? UnlockReleased(pending, answeredAt: pending.sentAt, verifier: verifier)
+        ? UnlockReleased(
+            pending,
+            answeredAt: pending.releasedAt ?? pending.sentAt,
+            verifier: verifier,
+          )
         : UnlockVerifying(pending, verifier: verifier);
   }
 
@@ -236,12 +241,14 @@ class UnlockController extends _$UnlockController {
 
     switch (result) {
       case WriteOk():
-        final released = write.copyWith(released: true);
+        // The dock opens on this answer: the verdict counts from it.
+        final answeredAt = clock.now().toUtc();
+        final released = write.copyWith(released: true, releasedAt: answeredAt);
         log.i('ride', 'unlock answer: released by the dock', _logData(write));
         await _persist(() => pending.replace(released));
         if (!_isCurrent(write)) return;
         final verifier = UnlockVerifier(released.attempt);
-        state = UnlockReleased(released, answeredAt: clock.now().toUtc(), verifier: verifier);
+        state = UnlockReleased(released, answeredAt: answeredAt, verifier: verifier);
         _schedule(verifier);
       case WriteFailed(:final failure, certain: true):
         log.failure('ride', failure, 'unlock answer: refused, nothing released');
@@ -316,7 +323,10 @@ class UnlockController extends _$UnlockController {
           ..invalidate(rideBookingProvider);
         _settle(UnlockConfirmed(write, tripId: next.tripId, rideOngoing: next.rideOngoing));
       case UnlockVerdict.refuted:
-        log.i('ride', 'unlock outcome: refuted, no trip after 2 min', _logData(write));
+        log.i('ride', 'unlock outcome: refuted, no trip in time', {
+          ..._logData(write),
+          'elapsedS': at.difference(write.sentAt).inSeconds,
+        });
         await _persist(() => pending.remove(write.id));
         if (!_isCurrent(write)) return;
         _settle(UnlockRefuted(write));

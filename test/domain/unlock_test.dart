@@ -303,6 +303,51 @@ void main() {
     });
   });
 
+  group('after the dock answered OK', () {
+    final sent = DateTime.utc(2026, 12, 12, 9);
+    final answered = sent.add(const Duration(seconds: 3));
+    UnlockAttempt attemptAnsweredAt(DateTime? at) => UnlockAttempt(
+      sentAt: sent,
+      stationNumber: 1,
+      standNumber: 6,
+      bikeNumber: 20254,
+      releasedAt: at,
+    );
+    UnlockVerdict verdictAt(UnlockAttempt a, DateTime readAt) =>
+        judgeUnlock(attempt: a, readAt: readAt, ongoing: const [], finished: const []).verdict;
+
+    test('no trip 95 s after the answer refutes: 60 s to press, 20 s to pull, '
+        'the trip shows about 10 s later', () {
+      final a = attemptAnsweredAt(answered);
+      expect(releasedRefuteAfter, const Duration(seconds: 95));
+      expect(a.refuteAt, answered.add(const Duration(seconds: 95)));
+      expect(verdictAt(a, answered.add(const Duration(seconds: 94))), UnlockVerdict.pending);
+      expect(verdictAt(a, answered.add(const Duration(seconds: 95))), UnlockVerdict.refuted);
+    });
+
+    test('a slow answer moves the verdict past 2 min after the send', () {
+      final slow = attemptAnsweredAt(sent.add(const Duration(seconds: 28)));
+      expect(slow.refuteAt, sent.add(const Duration(seconds: 123)));
+      expect(verdictAt(slow, sent.add(const Duration(seconds: 120))), UnlockVerdict.pending);
+    });
+
+    test('without an answer, the verdict waits 2 min after the send', () {
+      expect(attemptAnsweredAt(null).refuteAt, sent.add(unlockRefuteAfter));
+    });
+
+    test('the schedule reads at the refutation instant', () {
+      var v = UnlockVerifier(attemptAnsweredAt(answered));
+      for (final s in [2, 5, 10, 15, 20, 30, 40, 50, 60, 70]) {
+        expect(v.nextReadAt, sent.add(Duration(seconds: s)));
+        v = v.read(at: v.nextReadAt, ongoing: const [], finished: const []);
+        expect(v.verdict, UnlockVerdict.pending);
+      }
+      expect(v.nextReadAt, answered.add(const Duration(seconds: 95)));
+      v = v.read(at: v.nextReadAt, ongoing: const [], finished: const []);
+      expect(v.verdict, UnlockVerdict.refuted);
+    });
+  });
+
   group('UnlockVerifier', () {
     final sent = DateTime.utc(2026, 12, 12, 9);
     final attempt = UnlockAttempt(

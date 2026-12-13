@@ -234,6 +234,7 @@ final class UnlockAttempt {
     required this.stationNumber,
     required this.standNumber,
     required this.bikeNumber,
+    this.releasedAt,
   });
 
   /// When the request left, device clock.
@@ -241,6 +242,15 @@ final class UnlockAttempt {
   final int stationNumber;
   final int? standNumber;
   final int bikeNumber;
+
+  /// When the dock answered `OK`, device clock; null while unknown (no
+  /// answer, an uncertain one, or a record saved before it was kept).
+  final DateTime? releasedAt;
+
+  /// The read instant from which no trip refutes the unlock:
+  /// [releasedRefuteAfter] after the dock opened when that time is known,
+  /// else [unlockRefuteAfter] after the send.
+  DateTime get refuteAt => releasedAt?.add(releasedRefuteAfter) ?? sentAt.add(unlockRefuteAfter);
 }
 
 enum UnlockVerdict {
@@ -250,7 +260,7 @@ enum UnlockVerdict {
   /// A trip with this bike started: the bike was released.
   confirmed,
 
-  /// No trip two minutes after the send: not released, nothing is billed.
+  /// No trip by [UnlockAttempt.refuteAt]: not released, nothing is billed.
   refuted,
 }
 
@@ -273,8 +283,17 @@ const unlockReadSchedule = [
 /// Past the schedule (reads failed, app resumed late), read at this pace.
 const unlockLateReadInterval = Duration(seconds: 30);
 
-/// No trip at a read started this long after the send refutes the unlock.
+/// No trip at a read started this long after the send refutes an unlock
+/// whose dock answer is unknown: the dock may have opened as late as the
+/// request's 30 s timeout (docs/api.md §6.1 step 10).
 const unlockRefuteAfter = Duration(minutes: 2);
+
+/// No trip at a read started this long after the dock answered `OK`
+/// refutes the unlock: 60 s to press the button, 20 s to pull the bike
+/// (CGAU 5.3), the trip shows about 10 s after the bike leaves (DC §5.6),
+/// and 5 s of margin (docs/api.md §6.1 steps 8 and 10). The server takes
+/// another unlock from about 61 s after the send (step 9).
+const releasedRefuteAfter = Duration(seconds: 95);
 
 /// A trip started this long before the send still counts: the device and
 /// server clocks differ (velov-plus iOS uses 2 min, web 5 min; the shorter
@@ -282,10 +301,11 @@ const unlockRefuteAfter = Duration(minutes: 2);
 const unlockStartTolerance = Duration(minutes: 2);
 
 /// When the read after [lastReadAt] is due. With no read yet, the first
-/// instant of the schedule; a time in the past means "now".
-DateTime nextUnlockRead({required DateTime sentAt, DateTime? lastReadAt}) {
-  for (final offset in unlockReadSchedule) {
-    final t = sentAt.add(offset);
+/// instant of the schedule; a time in the past means "now". [refuteAt], when
+/// given, is read too: a verdict is reached as soon as it can be.
+DateTime nextUnlockRead({required DateTime sentAt, DateTime? lastReadAt, DateTime? refuteAt}) {
+  final instants = [for (final offset in unlockReadSchedule) sentAt.add(offset), ?refuteAt]..sort();
+  for (final t in instants) {
     if (lastReadAt == null || t.isAfter(lastReadAt)) return t;
   }
   return lastReadAt!.add(unlockLateReadInterval);
@@ -308,8 +328,8 @@ final class UnlockJudgement {
 ///
 /// Confirmed by an ongoing trip with this bike, or a finished one started
 /// after the send minus [unlockStartTolerance]. Refuted only when both
-/// lists were read at least [unlockRefuteAfter] after the send and show no
-/// such trip (docs/api.md §6.1 step 10).
+/// lists were read at or after [UnlockAttempt.refuteAt] and show no such
+/// trip (docs/api.md §6.1 step 10).
 UnlockJudgement judgeUnlock({
   required UnlockAttempt attempt,
   required DateTime readAt,
@@ -330,7 +350,7 @@ UnlockJudgement judgeUnlock({
         return UnlockJudgement(UnlockVerdict.confirmed, tripId: t.id);
       }
     }
-    if (!readAt.isBefore(attempt.sentAt.add(unlockRefuteAfter))) {
+    if (!readAt.isBefore(attempt.refuteAt)) {
       return const UnlockJudgement(UnlockVerdict.refuted);
     }
   }
@@ -369,7 +389,8 @@ final class UnlockVerifier {
 
   bool get settled => verdict != UnlockVerdict.pending;
 
-  DateTime get nextReadAt => nextUnlockRead(sentAt: attempt.sentAt, lastReadAt: lastReadAt);
+  DateTime get nextReadAt =>
+      nextUnlockRead(sentAt: attempt.sentAt, lastReadAt: lastReadAt, refuteAt: attempt.refuteAt);
 
   UnlockVerifier read({
     required DateTime at,
