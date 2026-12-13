@@ -248,7 +248,7 @@ class _EndsCard extends StatelessWidget {
     final clear = IconButton(
       onPressed: onClear,
       tooltip: l.planClear,
-      icon: const Icon(LucideIcons.x, size: 20, color: Palette.text2),
+      icon: Icon(LucideIcons.x, size: 20, color: Palette.text2),
     );
     final originDot = Container(
       width: 16,
@@ -264,7 +264,7 @@ class _EndsCard extends StatelessWidget {
       color: Palette.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.card),
-        side: const BorderSide(color: Palette.field),
+        side: BorderSide(color: Palette.field),
       ),
       clipBehavior: Clip.antiAlias,
       child: Row(
@@ -286,14 +286,14 @@ class _EndsCard extends StatelessWidget {
                   onTap: editingOrigin ? null : () => onEdit(PlannerField.origin),
                   trailing: editingOrigin ? clear : null,
                 ),
-                const Divider(
+                Divider(
                   height: 1,
                   thickness: 1,
                   color: Palette.field,
                   indent: Space.l + 24 + Space.m,
                 ),
                 row(
-                  icon: const Icon(LucideIcons.flag, size: 20, color: Palette.drop),
+                  icon: Icon(LucideIcons.flag, size: 20, color: Palette.drop),
                   label: l.planDestinationLabel,
                   value: editingOrigin
                       ? Text(
@@ -322,7 +322,7 @@ class _EndsCard extends StatelessWidget {
             IconButton(
               onPressed: onSwap,
               tooltip: l.planSwap,
-              icon: const Icon(LucideIcons.arrowUpDown, size: 22, color: Palette.text),
+              icon: Icon(LucideIcons.arrowUpDown, size: 22, color: Palette.text),
             ),
         ],
       ),
@@ -365,7 +365,7 @@ class _Results extends ConsumerWidget {
         ResultGroup(
           children: [
             ResultRow(
-              leading: const IconTile(icon: LucideIcons.locateFixed, color: Palette.docks),
+              leading: IconTile(icon: LucideIcons.locateFixed, color: Palette.docks),
               title: l.planUseMyPosition,
               onTap: onMyPosition,
             ),
@@ -395,7 +395,7 @@ class _Results extends ConsumerWidget {
                     trailing: IconButton(
                       onPressed: () => ref.read(recentPlacesProvider.notifier).forget(p),
                       tooltip: l.planForget,
-                      icon: const Icon(LucideIcons.x, size: 18, color: Palette.muted),
+                      icon: Icon(LucideIcons.x, size: 18, color: Palette.muted),
                     ),
                   ),
               ],
@@ -435,7 +435,7 @@ class _Results extends ConsumerWidget {
               children: [
                 for (final st in stations)
                   ResultRow(
-                    leading: const IconTile(icon: LucideIcons.squareParking, color: Palette.docks),
+                    leading: IconTile(icon: LucideIcons.squareParking, color: Palette.docks),
                     title: st.name,
                     subtitle: _withDistance(
                       l,

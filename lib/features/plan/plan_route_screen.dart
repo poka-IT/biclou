@@ -183,11 +183,11 @@ class _Ready extends ConsumerWidget {
             right: 0,
             bottom: 0,
             child: DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: Palette.sheet,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(overlap)),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(overlap)),
                 boxShadow: [
-                  BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, -4)),
+                  BoxShadow(color: Palette.shadow, blurRadius: 24, offset: const Offset(0, -4)),
                 ],
               ),
               child: ListView(
@@ -248,12 +248,12 @@ class _Ready extends ConsumerWidget {
             right: 0,
             bottom: 0,
             child: DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x00121418), Palette.sheet],
-                  stops: [0, 0.35],
+                  colors: [Palette.sheet.withValues(alpha: 0), Palette.sheet],
+                  stops: const [0, 0.35],
                 ),
               ),
               child: SafeArea(
@@ -317,7 +317,7 @@ class _Summary extends StatelessWidget {
         const SizedBox(height: Space.xs),
         Row(
           children: [
-            const Icon(LucideIcons.flag, size: 16, color: Palette.drop),
+            Icon(LucideIcons.flag, size: 16, color: Palette.drop),
             const SizedBox(width: Space.s),
             Expanded(
               child: Text(
@@ -333,7 +333,7 @@ class _Summary extends StatelessWidget {
           const SizedBox(height: Space.xs),
           Row(
             children: [
-              const Icon(LucideIcons.footprints, size: 16, color: Palette.success),
+              Icon(LucideIcons.footprints, size: 16, color: Palette.success),
               const SizedBox(width: Space.s),
               Expanded(
                 child: Text(
@@ -477,7 +477,7 @@ class _StationOption extends StatelessWidget {
                 if (stop.tight) ...[
                   Tooltip(
                     message: tightNote,
-                    child: const Icon(LucideIcons.triangleAlert, size: 16, color: Palette.warning),
+                    child: Icon(LucideIcons.triangleAlert, size: 16, color: Palette.warning),
                   ),
                   const SizedBox(width: Space.xs),
                 ],

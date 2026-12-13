@@ -58,7 +58,7 @@ class GroupToggle extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(LucideIcons.users, size: 18, color: Palette.friend),
+            Icon(LucideIcons.users, size: 18, color: Palette.friend),
             const SizedBox(width: Space.s),
             Expanded(
               child: ExcludeSemantics(
@@ -71,12 +71,12 @@ class GroupToggle extends StatelessWidget {
             IconButton(
               onPressed: change == null ? null : () => change(riders - 1),
               tooltip: l.groupLess,
-              icon: const Icon(LucideIcons.minus, size: 18, color: Palette.text),
+              icon: Icon(LucideIcons.minus, size: 18, color: Palette.text),
             ),
             IconButton(
               onPressed: change == null || riders >= maxRiders ? null : () => change(riders + 1),
               tooltip: l.groupMore,
-              icon: const Icon(LucideIcons.plus, size: 18, color: Palette.text),
+              icon: Icon(LucideIcons.plus, size: 18, color: Palette.text),
             ),
           ],
         ),
@@ -107,13 +107,13 @@ class FriendTicketCard extends ConsumerWidget {
           onRetry: () => ref.invalidate(friendTicketViewProvider(contract)),
         );
       }
-      return const _FriendFrame(child: LinearProgressIndicator(color: Palette.friend));
+      return _FriendFrame(child: LinearProgressIndicator(color: Palette.friend));
     }
     if (t.ready) {
       return _FriendFrame(
         child: Row(
           children: [
-            const Icon(LucideIcons.ticketCheck, color: Palette.friend),
+            Icon(LucideIcons.ticketCheck, color: Palette.friend),
             const SizedBox(width: Space.m),
             Expanded(child: Text(l.groupTicketReady, style: TextStyles.bodyStrong)),
           ],
@@ -184,7 +184,7 @@ class FriendTicketCard extends ConsumerWidget {
           foregroundColor: Palette.friendInk,
         ),
         icon: busy
-            ? const SizedBox.square(
+            ? SizedBox.square(
                 dimension: 18,
                 child: CircularProgressIndicator(strokeWidth: 2, color: Palette.friendInk),
               )
@@ -196,7 +196,7 @@ class FriendTicketCard extends ConsumerWidget {
       onPressed: busy ? null : onTap,
       style: OutlinedButton.styleFrom(
         foregroundColor: Palette.friend,
-        side: const BorderSide(color: Palette.friend),
+        side: BorderSide(color: Palette.friend),
       ),
       icon: icon,
       label: label,
@@ -210,9 +210,9 @@ class FriendTicketCard extends ConsumerWidget {
     FriendPoints points,
     PurchaseState? purchase,
   ) {
-    Widget note(String text, {Color color = Palette.text2}) => Padding(
+    Widget note(String text, {Color? color}) => Padding(
       padding: const EdgeInsets.only(top: Space.s),
-      child: Text(text, style: TextStyles.secondary.copyWith(color: color)),
+      child: Text(text, style: TextStyles.secondary.copyWith(color: color ?? Palette.text2)),
     );
     return [
       if (points case FriendPointsFailed(:final failure))

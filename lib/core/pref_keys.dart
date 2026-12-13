@@ -8,6 +8,9 @@ abstract final class PrefKeys {
   static const mapFilter = 'map.filter';
   static const lastPosition = 'map.lastPosition';
   static const onboarded = 'app.onboarded';
+
+  /// `system`, `light` or `dark` (Préférences, Thème).
+  static const theme = 'app.theme';
   static const lastEmail = 'auth.lastEmail';
   static const pendingWrites = 'writes.pending';
   static const recentPlaces = 'plan.recent';
@@ -26,6 +29,7 @@ abstract final class PrefKeys {
     mapFilter,
     lastPosition,
     onboarded,
+    theme,
     lastEmail,
     pendingWrites,
     recentPlaces,

@@ -82,7 +82,7 @@ class RideDockingPanel extends ConsumerWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(LucideIcons.circleCheck, size: 20, color: Palette.success),
+                Icon(LucideIcons.circleCheck, size: 20, color: Palette.success),
                 const SizedBox(width: Space.s),
                 Expanded(child: Text(l.rideDockHint, style: TextStyles.body)),
               ],

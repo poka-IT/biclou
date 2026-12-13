@@ -277,7 +277,7 @@ class _NewsCard extends StatelessWidget {
                 image,
                 fit: BoxFit.cover,
                 excludeFromSemantics: true,
-                errorBuilder: (_, _, _) => const ColoredBox(color: Palette.field),
+                errorBuilder: (_, _, _) => ColoredBox(color: Palette.field),
               ),
             ),
           Padding(
@@ -308,7 +308,7 @@ class _NewsCard extends StatelessWidget {
                         style: TextStyles.bodyStrong.copyWith(color: Palette.brickLight),
                       ),
                       const SizedBox(width: Space.xs),
-                      const Icon(LucideIcons.externalLink, size: 16, color: Palette.brickLight),
+                      Icon(LucideIcons.externalLink, size: 16, color: Palette.brickLight),
                     ],
                   ),
                 ],

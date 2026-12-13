@@ -102,7 +102,7 @@ class InfoList extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, thickness: 1, color: Palette.field),
+            if (i > 0) Divider(height: 1, thickness: 1, color: Palette.field),
             children[i],
           ],
         ],
@@ -139,9 +139,7 @@ class InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final trailingWidget =
         trailing ??
-        (onTap != null
-            ? const Icon(LucideIcons.chevronRight, size: 18, color: Palette.muted)
-            : null);
+        (onTap != null ? Icon(LucideIcons.chevronRight, size: 18, color: Palette.muted) : null);
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
@@ -188,7 +186,7 @@ class TintedBanner extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
-    this.color = Palette.brick,
+    this.color,
     this.onTap,
   });
 
@@ -196,11 +194,14 @@ class TintedBanner extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Widget? trailing;
-  final Color color;
+
+  /// [Palette.brick] by default.
+  final Color? color;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color ?? Palette.brick;
     return Material(
       color: Color.alphaBlend(color.withValues(alpha: 0.12), Palette.card),
       shape: RoundedRectangleBorder(
@@ -256,7 +257,7 @@ class EmptyState extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(color: Palette.field, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: Palette.field, shape: BoxShape.circle),
             child: Icon(icon, size: 28, color: Palette.text2),
           ),
           const SizedBox(height: Space.l),
@@ -279,17 +280,13 @@ class EmptyState extends StatelessWidget {
 /// A big figure with a caption under it (mockup: "11 mécaniques",
 /// statistics).
 class Figure extends StatelessWidget {
-  const Figure({
-    super.key,
-    required this.value,
-    required this.caption,
-    this.color = Palette.text,
-    this.icon,
-  });
+  const Figure({super.key, required this.value, required this.caption, this.color, this.icon});
 
   final String value;
   final String caption;
-  final Color color;
+
+  /// [Palette.text] by default.
+  final Color? color;
   final IconData? icon;
 
   @override

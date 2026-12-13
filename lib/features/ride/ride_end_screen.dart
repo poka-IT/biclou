@@ -112,7 +112,7 @@ class _Summary extends ConsumerWidget {
                 color: Palette.success.withValues(alpha: 0.16),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(LucideIcons.circleCheck, color: Palette.success, size: 28),
+              child: Icon(LucideIcons.circleCheck, color: Palette.success, size: 28),
             ),
             const SizedBox(width: Space.l),
             if (ended != null)
@@ -192,7 +192,7 @@ class _RatingCardState extends ConsumerState<_RatingCard> {
       return AppCard(
         child: Row(
           children: [
-            const Icon(LucideIcons.circleCheck, color: Palette.success),
+            Icon(LucideIcons.circleCheck, color: Palette.success),
             const SizedBox(width: Space.m),
             Expanded(
               child: Semantics(

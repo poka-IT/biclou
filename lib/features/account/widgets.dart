@@ -130,7 +130,7 @@ class MenuRow extends StatelessWidget {
               if (trailing != null) ...[const SizedBox(width: Space.s), trailing!],
               if (trailing == null && onTap != null) ...[
                 const SizedBox(width: Space.s),
-                const Icon(LucideIcons.chevronRight, size: 20, color: Palette.text2),
+                Icon(LucideIcons.chevronRight, size: 20, color: Palette.text2),
               ],
             ],
           ),
@@ -142,37 +142,40 @@ class MenuRow extends StatelessWidget {
 
 /// The rounded square holding a row's icon or a small figure (`+10`).
 class IconTile extends StatelessWidget {
-  const IconTile({
-    super.key,
-    this.icon,
-    this.text,
-    this.color = Palette.text,
-    this.background = Palette.field,
-  });
+  const IconTile({super.key, this.icon, this.text, this.color, this.background});
 
   final IconData? icon;
   final String? text;
-  final Color color;
-  final Color background;
+
+  /// [Palette.text] by default.
+  final Color? color;
+
+  /// [Palette.field] by default.
+  final Color? background;
 
   @override
   Widget build(BuildContext context) => Container(
     width: 40,
     height: 40,
     alignment: Alignment.center,
-    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(Radii.tile)),
+    decoration: BoxDecoration(
+      color: background ?? Palette.field,
+      borderRadius: BorderRadius.circular(Radii.tile),
+    ),
     child: icon != null
-        ? Icon(icon, size: 20, color: color)
-        : Text(text ?? '', style: TextStyles.bodyStrong.copyWith(color: color)),
+        ? Icon(icon, size: 20, color: color ?? Palette.text)
+        : Text(text ?? '', style: TextStyles.bodyStrong.copyWith(color: color ?? Palette.text)),
   );
 }
 
 /// A small pill with a figure (`10 pts`, `4,00 €`).
 class ValuePill extends StatelessWidget {
-  const ValuePill(this.text, {super.key, this.color = Palette.text2});
+  const ValuePill(this.text, {super.key, this.color});
 
   final String text;
-  final Color color;
+
+  /// [Palette.text2] by default.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -235,7 +238,7 @@ class FieldRow extends StatelessWidget {
             if (badge != null) ...[const SizedBox(width: Space.s), badge!],
             if (onTap != null) ...[
               const SizedBox(width: Space.s),
-              const Icon(LucideIcons.chevronRight, size: 20, color: Palette.text2),
+              Icon(LucideIcons.chevronRight, size: 20, color: Palette.text2),
             ],
           ],
         ),

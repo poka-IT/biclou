@@ -98,7 +98,7 @@ class BookBikeAction extends ConsumerWidget {
           minimumSize: const Size.fromHeight(56),
         ),
         icon: busy
-            ? const SizedBox.square(
+            ? SizedBox.square(
                 dimension: 20,
                 child: CircularProgressIndicator(strokeWidth: 2.5, color: Palette.ink),
               )

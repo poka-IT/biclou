@@ -251,7 +251,7 @@ class _BalanceCard extends StatelessWidget {
             Row(
               children: [
                 if (reached != null) ...[
-                  const Icon(LucideIcons.check, size: 16, color: Palette.success),
+                  Icon(LucideIcons.check, size: 16, color: Palette.success),
                   const SizedBox(width: Space.xs),
                   Flexible(
                     child: Text(

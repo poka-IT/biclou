@@ -158,23 +158,25 @@ class RidersStepper extends StatelessWidget {
 
 /// The rounded square holding a result's icon (mockup "Résultats").
 class IconTile extends StatelessWidget {
-  const IconTile({
-    super.key,
-    required this.icon,
-    this.color = Palette.text2,
-    this.background = Palette.field,
-  });
+  const IconTile({super.key, required this.icon, this.color, this.background});
 
   final IconData icon;
-  final Color color;
-  final Color background;
+
+  /// [Palette.text2] by default.
+  final Color? color;
+
+  /// [Palette.field] by default.
+  final Color? background;
 
   @override
   Widget build(BuildContext context) => Container(
     width: 44,
     height: 44,
-    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(Radii.tile)),
-    child: Icon(icon, size: 20, color: color),
+    decoration: BoxDecoration(
+      color: background ?? Palette.field,
+      borderRadius: BorderRadius.circular(Radii.tile),
+    ),
+    child: Icon(icon, size: 20, color: color ?? Palette.text2),
   );
 }
 
@@ -321,13 +323,13 @@ class ResultGroup extends StatelessWidget {
         color: Palette.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.card),
-          side: const BorderSide(color: Palette.field),
+          side: BorderSide(color: Palette.field),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const Divider(height: 1, thickness: 1, color: Palette.field),
+              if (i > 0) Divider(height: 1, thickness: 1, color: Palette.field),
               children[i],
             ],
           ],

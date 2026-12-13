@@ -157,8 +157,8 @@ class _CityScreenState extends ConsumerState<CityScreen> {
                         style: TextStyles.secondary,
                       ),
                       trailing: c.name == current
-                          ? const Icon(LucideIcons.circleCheck, color: Palette.brick)
-                          : const Icon(LucideIcons.chevronRight, color: Palette.text2),
+                          ? Icon(LucideIcons.circleCheck, color: Palette.brick)
+                          : Icon(LucideIcons.chevronRight, color: Palette.text2),
                       onTap: () => _choose(c),
                     ),
                 ],

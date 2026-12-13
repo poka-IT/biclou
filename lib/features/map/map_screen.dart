@@ -458,7 +458,7 @@ class _TopBar extends ConsumerWidget {
                           ),
                           child: Row(
                             children: [
-                              const Icon(LucideIcons.search, color: Palette.brick, size: 24),
+                              Icon(LucideIcons.search, color: Palette.brick, size: 24),
                               const SizedBox(width: Space.m),
                               Expanded(
                                 child: Column(
@@ -603,10 +603,10 @@ class _StationSheet extends ConsumerWidget {
     }
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Palette.sheet,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, -4))],
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        boxShadow: [BoxShadow(color: Palette.shadow, blurRadius: 24, offset: const Offset(0, -4))],
       ),
       child: ListView(
         controller: scroll,

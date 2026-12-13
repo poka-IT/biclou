@@ -4,11 +4,29 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.dart';
 
-/// The single, dark theme of Biclou. Widgets read tokens directly for data
-/// colours; Material components get their defaults from here.
+/// The status and navigation bars of the [Palette] in use: transparent
+/// status bar, icons that contrast with the background.
+SystemUiOverlayStyle systemBarsStyle() {
+  final dark = Palette.isDark;
+  final icons = dark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: icons,
+    // iOS: the brightness of what is behind the status bar.
+    statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+    systemNavigationBarColor: Palette.background,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness: icons,
+  );
+}
+
+/// The theme of the [Palette] in use (dark or light, see PaletteScope).
+/// Widgets read tokens directly for data colours; Material components get
+/// their defaults from here.
 ThemeData buildTheme() {
-  const scheme = ColorScheme(
-    brightness: Brightness.dark,
+  final brightness = Palette.scheme.brightness;
+  final scheme = ColorScheme(
+    brightness: brightness,
     primary: Palette.brick,
     onPrimary: Palette.ink,
     secondary: Palette.docks,
@@ -29,13 +47,13 @@ ThemeData buildTheme() {
     outlineVariant: Palette.relief,
     inverseSurface: Palette.text,
     onInverseSurface: Palette.background,
-    scrim: Color(0xCC000000),
+    scrim: Palette.scrim,
   );
 
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    brightness: Brightness.dark,
+    brightness: brightness,
     fontFamily: Fonts.body,
     scaffoldBackgroundColor: Palette.background,
     canvasColor: Palette.background,
@@ -62,7 +80,7 @@ ThemeData buildTheme() {
       labelSmall: TextStyles.label,
       labelLarge: TextStyles.button,
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: Palette.background,
       foregroundColor: Palette.text,
       surfaceTintColor: Colors.transparent,
@@ -75,13 +93,7 @@ ThemeData buildTheme() {
         fontWeight: FontWeight.w700,
         color: Palette.text,
       ),
-      systemOverlayStyle: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Palette.background,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
+      systemOverlayStyle: systemBarsStyle(),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -98,7 +110,7 @@ ThemeData buildTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: Palette.text,
-        side: const BorderSide(color: Palette.outline),
+        side: BorderSide(color: Palette.outline),
         minimumSize: const Size(Space.touch, 52),
         padding: const EdgeInsets.symmetric(horizontal: Space.xl),
         shape: const StadiumBorder(),
@@ -119,59 +131,65 @@ ThemeData buildTheme() {
         minimumSize: const Size(Space.touch, Space.touch),
       ),
     ),
-    cardTheme: const CardThemeData(
+    cardTheme: CardThemeData(
       color: Palette.card,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Radii.card))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(Radii.card)),
+      ),
     ),
-    dividerTheme: const DividerThemeData(color: Palette.relief, thickness: 1, space: 1),
-    listTileTheme: const ListTileThemeData(
+    dividerTheme: DividerThemeData(color: Palette.relief, thickness: 1, space: 1),
+    listTileTheme: ListTileThemeData(
       iconColor: Palette.text2,
       textColor: Palette.text,
       minVerticalPadding: Space.m,
-      contentPadding: EdgeInsets.symmetric(horizontal: Space.page),
+      contentPadding: const EdgeInsets.symmetric(horizontal: Space.page),
       titleTextStyle: TextStyles.bodyStrong,
       subtitleTextStyle: TextStyles.secondary,
     ),
-    inputDecorationTheme: const InputDecorationTheme(
+    inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Palette.field,
       hintStyle: TextStyle(color: Palette.muted),
-      contentPadding: EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.l),
-      border: OutlineInputBorder(
+      contentPadding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.l),
+      border: const OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(Radii.tile)),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(Radii.tile)),
+        borderRadius: const BorderRadius.all(Radius.circular(Radii.tile)),
         borderSide: BorderSide(color: Palette.brick, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(Radii.tile)),
+        borderRadius: const BorderRadius.all(Radius.circular(Radii.tile)),
         borderSide: BorderSide(color: Palette.danger),
       ),
     ),
-    snackBarTheme: const SnackBarThemeData(
+    snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: Palette.relief,
       contentTextStyle: TextStyle(color: Palette.text, fontSize: 15),
       actionTextColor: Palette.brickLight,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Radii.tile))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(Radii.tile)),
+      ),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: Palette.sheet,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: Palette.relief,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.card + 8)),
       ),
     ),
-    dialogTheme: const DialogThemeData(
+    dialogTheme: DialogThemeData(
       backgroundColor: Palette.card,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Radii.card))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(Radii.card)),
+      ),
       titleTextStyle: TextStyles.section,
       contentTextStyle: TextStyles.body,
     ),
@@ -184,7 +202,7 @@ ThemeData buildTheme() {
       ),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
+    progressIndicatorTheme: ProgressIndicatorThemeData(
       color: Palette.brick,
       linearTrackColor: Palette.relief,
       circularTrackColor: Colors.transparent,
@@ -214,7 +232,7 @@ ThemeData buildTheme() {
         backgroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected) ? Palette.relief : Palette.field,
         ),
-        foregroundColor: const WidgetStatePropertyAll(Palette.text),
+        foregroundColor: WidgetStatePropertyAll(Palette.text),
         side: const WidgetStatePropertyAll(BorderSide.none),
       ),
     ),

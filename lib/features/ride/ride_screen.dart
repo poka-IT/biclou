@@ -231,7 +231,7 @@ class _Group extends ConsumerWidget {
           const SizedBox(height: Space.m),
           Row(
             children: [
-              const Icon(LucideIcons.users, size: 18, color: Palette.friend),
+              Icon(LucideIcons.users, size: 18, color: Palette.friend),
               const SizedBox(width: Space.s),
               Expanded(
                 child: Text(
@@ -349,7 +349,7 @@ class _ArrivalCard extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(LucideIcons.triangleAlert, color: Palette.warning, size: 20),
+                      Icon(LucideIcons.triangleAlert, color: Palette.warning, size: 20),
                       const SizedBox(width: Space.s),
                       Expanded(
                         child: Text(switch (check.status) {

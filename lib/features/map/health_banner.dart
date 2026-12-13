@@ -71,7 +71,7 @@ class HealthBanner extends ConsumerWidget {
                             style: TextStyles.secondary.copyWith(color: Palette.text),
                           ),
                         ),
-                        const Icon(LucideIcons.chevronRight, size: 18, color: Palette.text2),
+                        Icon(LucideIcons.chevronRight, size: 18, color: Palette.text2),
                       ],
                     ),
                   ),

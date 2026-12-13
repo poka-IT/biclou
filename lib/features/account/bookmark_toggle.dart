@@ -55,7 +55,7 @@ class BookmarkToggle extends ConsumerWidget {
           color: on
               ? Color.alphaBlend(Palette.brick.withValues(alpha: 0.22), Palette.card)
               : Palette.field,
-          shape: CircleBorder(side: on ? const BorderSide(color: Palette.brick) : BorderSide.none),
+          shape: CircleBorder(side: on ? BorderSide(color: Palette.brick) : BorderSide.none),
           child: InkWell(
             key: Key('bookmark.$station'),
             customBorder: const CircleBorder(),

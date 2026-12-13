@@ -102,7 +102,7 @@ class _SwipeToConfirmState extends State<SwipeToConfirm> with SingleTickerProvid
                         const SizedBox(width: _knob * 0.6),
                         Text(widget.label, style: TextStyles.button.copyWith(color: Palette.text2)),
                         const SizedBox(width: Space.m),
-                        const Icon(LucideIcons.chevronsRight, size: 20, color: Palette.muted),
+                        Icon(LucideIcons.chevronsRight, size: 20, color: Palette.muted),
                       ],
                     ),
                   ),
@@ -139,8 +139,8 @@ class _SwipeToConfirmState extends State<SwipeToConfirm> with SingleTickerProvid
                             : null,
                       ),
                       child: widget.busy
-                          ? const Padding(
-                              padding: EdgeInsets.all(18),
+                          ? Padding(
+                              padding: const EdgeInsets.all(18),
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
                                 color: Palette.ink,

@@ -82,7 +82,8 @@ Règles :
 
 ## Interface
 
-- Thème sombre, jetons dans `lib/ui/theme/tokens.dart` (`Palette`, `Space`, `Radii`, `TextStyles`). Pas de couleur, de marge ni de style en dur dans un écran.
+- Thèmes clair et sombre (Préférences, Thème ; système par défaut), jetons dans `lib/ui/theme/tokens.dart` (`Palette`, `Space`, `Radii`, `TextStyles`). Pas de couleur, de marge ni de style en dur dans un écran.
+- Les couleurs de `Palette` et les `TextStyles` colorés sont des getters du schéma en cours (`PaletteScheme.dark` ou `.light`) : ni `const` devant une expression qui les lit, ni valeur par défaut de paramètre (paramètre nullable, repli dans `build`). `PaletteScope` (`lib/ui/theme/palette_scope.dart`) reconstruit tout l'arbre au changement de thème.
 - Icônes `lucide_icons_flutter`. Polices Inter (texte) et Bricolage Grotesque (titres, chiffres).
 - Import `package:material_ui/material_ui.dart` ; `package:flutter/material.dart` est déprécié. `cupertino_ui` pour les classes Cupertino.
 - Tout texte visible vient de `lib/l10n/app_fr.arb`.
