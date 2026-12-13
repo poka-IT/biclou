@@ -4,6 +4,61 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 
+/// Screens shorter than this, in points at the user's text size, take the
+/// compact layout: 16:9 phones (360 × 640, reported 2026-12-13), 18:9 ones
+/// of 720 to 740, the iPhone SE (667), and taller phones with a large text
+/// setting. The map keeps more room there: one-line search bar, tighter
+/// bars, a lower tab bar; every control keeps [Space.touch].
+const compactScreenHeight = 760.0;
+
+bool isCompactScreen(BuildContext context) {
+  final height = MediaQuery.sizeOf(context).height;
+  final textScale = MediaQuery.textScalerOf(context).scale(100) / 100;
+  return height / textScale < compactScreenHeight;
+}
+
+/// The first of [texts] that fits on one line in the width given, measured
+/// at the user's text size. When none fits: nothing if [orNothing], else
+/// the last one cut. A label takes its short form rather than lose its end
+/// ("Libérer" for "Libérer un vélo" on a 360 pt phone); a hint that would
+/// wrap goes.
+class FirstFitText extends StatelessWidget {
+  const FirstFitText(this.texts, {super.key, this.style, this.orNothing = false})
+    : assert(texts.length > 0);
+
+  final List<String> texts;
+  final TextStyle? style;
+  final bool orNothing;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final base = DefaultTextStyle.of(context).style.merge(style);
+      final scaler = MediaQuery.textScalerOf(context);
+      final direction = Directionality.of(context);
+      for (final t in texts) {
+        final painter = TextPainter(
+          text: TextSpan(text: t, style: base),
+          textDirection: direction,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout(maxWidth: box.maxWidth);
+        final fits = !painter.didExceedMaxLines;
+        painter.dispose();
+        if (fits) return Text(t, style: style, maxLines: 1, semanticsLabel: texts.first);
+      }
+      if (orNothing) return const SizedBox.shrink();
+      return Text(
+        texts.last,
+        style: style,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        semanticsLabel: texts.first,
+      );
+    },
+  );
+}
+
 /// Title row of a full screen: a round close or back button, then the
 /// screen title in Bricolage (mockup "Libérer un vélo", "Compte").
 class ScreenHeader extends StatelessWidget {

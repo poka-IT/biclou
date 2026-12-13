@@ -333,7 +333,46 @@ class L10nFr extends L10n {
 
   @override
   String healthDegraded(int offline, int closed) {
-    return 'Réseau perturbé : $offline stations ne communiquent plus, $closed sont fermées.';
+    String _temp0 = intl.Intl.pluralLogic(
+      offline,
+      locale: localeName,
+      other: '$offline stations ne communiquent plus',
+      one: '1 station ne communique plus',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      closed,
+      locale: localeName,
+      other: '$closed sont fermées',
+      one: '1 est fermée',
+    );
+    return 'Réseau perturbé : $_temp0, $_temp1.';
+  }
+
+  @override
+  String healthDegradedOffline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Réseau perturbé : $count stations ne communiquent plus.',
+      one: 'Réseau perturbé : 1 station ne communique plus.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthDegradedClosed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Réseau perturbé : $count stations sont fermées.',
+      one: 'Réseau perturbé : 1 station est fermée.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthNoService(String brand) {
+    return 'Aucune station en service sur le réseau $brand.';
   }
 
   @override
@@ -517,6 +556,9 @@ class L10nFr extends L10n {
   String get releaseBike => 'Libérer un vélo';
 
   @override
+  String get releaseBikeShort => 'Libérer';
+
+  @override
   String get goThere => 'Y aller';
 
   @override
@@ -628,6 +670,9 @@ class L10nFr extends L10n {
 
   @override
   String get locating => 'Recherche de votre position…';
+
+  @override
+  String get noNearbyStation => 'Aucune station utilisable près de vous';
 
   @override
   String get tapStationHint =>

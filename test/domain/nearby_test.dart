@@ -55,6 +55,13 @@ void main() {
     test('null when nothing is usable', () {
       expect(nearestUsable([station(1)], capitole, MapFilter.bikes), isNull);
     });
+
+    test('null past a walk: from Toulouse, Dublin has no nearest station', () {
+      final beyond = station(1, at: east(capitole, nearbyLimitMetres + 200), mechanical: 2);
+      final within = station(2, at: east(capitole, nearbyLimitMetres - 200), mechanical: 2);
+      expect(nearestUsable([beyond], capitole, MapFilter.bikes), isNull);
+      expect(nearestUsable([beyond, within], capitole, MapFilter.bikes)?.station.number, 2);
+    });
   });
 
   test('byDistance sorts by distance', () {

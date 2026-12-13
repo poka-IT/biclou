@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'layout.dart';
 
 enum ChipTone { success, warning, danger, neutral, brick, info }
 
@@ -62,37 +63,52 @@ class FilterPill extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// Drawn height; the touch area reaches [Space.touch].
+  static const _drawn = 40.0;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       selected: selected,
       button: true,
-      child: Material(
-        color: selected ? Palette.text : Palette.card.withValues(alpha: 0.92),
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 18, color: selected ? Palette.background : iconColor),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontFamily: Fonts.body,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: selected ? Palette.background : Palette.text,
-                    ),
+      // The strips above and below the drawn pill answer too.
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: (Space.touch - _drawn) / 2),
+          child: _pill(),
+        ),
+      ),
+    );
+  }
+
+  Widget _pill() {
+    return Material(
+      color: selected ? Palette.text : Palette.card.withValues(alpha: 0.92),
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _drawn),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: selected ? Palette.background : iconColor),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: Fonts.body,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? Palette.background : Palette.text,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -148,7 +164,8 @@ class SectionLabel extends StatelessWidget {
   );
 }
 
-/// Round icon button floating over the map.
+/// Round icon button floating over the map: 52 pt, 48 on a short screen
+/// ([isCompactScreen]), above [Space.touch] either way.
 class MapFab extends StatelessWidget {
   const MapFab({
     super.key,
@@ -167,6 +184,7 @@ class MapFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final side = isCompactScreen(context) ? 48.0 : 52.0;
     return Tooltip(
       message: tooltip,
       child: Stack(
@@ -181,8 +199,8 @@ class MapFab extends StatelessWidget {
               customBorder: const CircleBorder(),
               onTap: onTap,
               child: SizedBox(
-                width: 52,
-                height: 52,
+                width: side,
+                height: side,
                 child: Center(
                   child: busy
                       ? const SizedBox(

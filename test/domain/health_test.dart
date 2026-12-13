@@ -115,6 +115,42 @@ void main() {
     expect(h.closed, 3);
   });
 
+  test('no station in service: the network is out of service, whatever its size', () {
+    // Lillestrøm in winter (2026-12-13): six stations in maintenance, one
+    // that does not report.
+    final small = [
+      for (var i = 1; i <= 6; i++) station(i, maintenance: true),
+      station(7, connected: false),
+    ];
+    final h = assess(mergeStations(network: Catalog(small, fresh)));
+    expect(h.level, HealthLevel.noService);
+    expect(h.closed, 6);
+    expect(h.offline, 1);
+    // Mulhouse, Nantes, Cergy: every station closed.
+    final closed = [for (var i = 1; i <= 41; i++) station(i, open: false)];
+    expect(assess(mergeStations(network: Catalog(closed, fresh))).level, HealthLevel.noService);
+  });
+
+  test('one station in service and the network is not out of service', () {
+    final stations = [for (var i = 1; i <= 40; i++) station(i, open: false), station(41)];
+    expect(assess(mergeStations(network: Catalog(stations, fresh))).level, HealthLevel.degraded);
+  });
+
+  test('every station silent but none closed: the stations do not report, still degraded', () {
+    final stations = [for (var i = 1; i <= 30; i++) station(i, connected: false)];
+    expect(assess(mergeStations(network: Catalog(stations, fresh))).level, HealthLevel.degraded);
+  });
+
+  test('the data says more than the stations: a failing source wins over a closed network', () {
+    final closed = [for (var i = 1; i <= 30; i++) station(i, open: false)];
+    expect(
+      assess(
+        mergeStations(network: Catalog(closed, old), liveError: AppFailure(FailureKind.offline)),
+      ).level,
+      HealthLevel.offline,
+    );
+  });
+
   test('a small network is never called degraded', () {
     final stations = [station(1), station(2, connected: false), station(3, open: false)];
     expect(assess(mergeStations(network: Catalog(stations, fresh))).level, HealthLevel.ok);

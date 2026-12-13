@@ -34,6 +34,7 @@ class StationSummary extends ConsumerWidget {
     required this.caption,
     this.showActions = true,
     this.trailing,
+    this.equipment = true,
   });
 
   final String contract;
@@ -44,6 +45,12 @@ class StationSummary extends ConsumerWidget {
   final bool showActions;
   final Widget? trailing;
 
+  /// Shows the equipment notes (bonus, overflow, card terminal) with the
+  /// state warnings. The map's sheet on a short screen leaves them to
+  /// [StationEquipment], under the bikes row: at rest it keeps what decides
+  /// the main action.
+  final bool equipment;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
@@ -53,6 +60,8 @@ class StationSummary extends ConsumerWidget {
     final place = s.address.isEmpty
         ? l.stationNumber(s.number)
         : l.stationNumberAddress(s.number, s.address);
+    // Short screens: tighter gaps between the blocks (isCompactScreen).
+    final gap = isCompactScreen(context) ? Space.s : Space.m;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -120,7 +129,7 @@ class StationSummary extends ConsumerWidget {
             ?trailing,
           ],
         ),
-        const SizedBox(height: Space.m),
+        SizedBox(height: gap),
         AvailabilityLine(
           mechanical: s.mechanical,
           electrical: s.electrical,
@@ -129,9 +138,9 @@ class StationSummary extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         CapacityBar(mechanical: s.mechanical, electrical: s.electrical, docks: s.stands, height: 5),
-        ..._notices(l, s),
+        ..._notes([..._stateNotes(l, s), if (equipment) ..._equipmentNotes(l, s)]),
         if (showActions) ...[
-          const SizedBox(height: Space.m),
+          SizedBox(height: gap),
           // One row: the main action, then the secondary ones, smaller and
           // without fill.
           Row(
@@ -142,7 +151,8 @@ class StationSummary extends ConsumerWidget {
                       ? () => context.push('/unlock/${s.number}')
                       : null,
                   icon: const Icon(LucideIcons.lockKeyholeOpen, size: 20),
-                  label: Text(l.releaseBike, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  // Short rather than cut beside "Y aller" and "Réserver".
+                  label: FirstFitText([l.releaseBike, l.releaseBikeShort]),
                 ),
               ),
               const SizedBox(width: Space.xs),
@@ -160,40 +170,61 @@ class StationSummary extends ConsumerWidget {
       ],
     );
   }
+}
 
-  List<Widget> _notices(L10n l, Station s) {
-    final notices = <(String, ChipTone, IconData)>[
-      switch (s.state) {
-        StationState.closed => (l.stationClosed, ChipTone.danger, LucideIcons.circleX),
-        StationState.maintenance => (
-          l.stationMaintenance,
-          ChipTone.warning,
-          LucideIcons.triangleAlert,
+typedef _Note = (String, ChipTone, IconData);
+
+/// What stops or limits renting and returning at [s] now.
+List<_Note> _stateNotes(L10n l, Station s) => [
+  ?switch (s.state) {
+    StationState.closed => (l.stationClosed, ChipTone.danger, LucideIcons.circleX),
+    StationState.maintenance => (l.stationMaintenance, ChipTone.warning, LucideIcons.triangleAlert),
+    StationState.offline => (
+      s.lastReport == null ? l.stationOffline : l.stationOfflineSince(Fmt.ago(s.lastReport!)),
+      ChipTone.danger,
+      LucideIcons.wifiOff,
+    ),
+    StationState.ok => null,
+  },
+  if (s.state == StationState.ok && !s.renting)
+    (l.stationNoRent, ChipTone.warning, LucideIcons.triangleAlert),
+  if (s.state == StationState.ok && !s.returning)
+    (l.stationNoReturn, ChipTone.warning, LucideIcons.triangleAlert),
+];
+
+/// What the station offers beyond its docks.
+List<_Note> _equipmentNotes(L10n l, Station s) => [
+  if (s.bonus) (l.stationBonus, ChipTone.warning, LucideIcons.sparkles),
+  if (s.hasOverflow) (l.stationOverflow, ChipTone.info, LucideIcons.squareParking),
+  if (s.paymentTerminal) (l.stationTerminal, ChipTone.neutral, LucideIcons.creditCard),
+];
+
+List<Widget> _notes(List<_Note> notes) => notes.isEmpty
+    ? const []
+    : [
+        const SizedBox(height: Space.s),
+        Wrap(
+          spacing: Space.s,
+          runSpacing: Space.s,
+          children: [for (final n in notes) StateChip(n.$1, tone: n.$2, icon: n.$3)],
         ),
-        StationState.offline => (
-          s.lastReport == null ? l.stationOffline : l.stationOfflineSince(Fmt.ago(s.lastReport!)),
-          ChipTone.danger,
-          LucideIcons.wifiOff,
-        ),
-        StationState.ok => ('', ChipTone.neutral, LucideIcons.info),
-      },
-      if (s.state == StationState.ok && !s.renting)
-        (l.stationNoRent, ChipTone.warning, LucideIcons.triangleAlert),
-      if (s.state == StationState.ok && !s.returning)
-        (l.stationNoReturn, ChipTone.warning, LucideIcons.triangleAlert),
-      if (s.bonus) (l.stationBonus, ChipTone.warning, LucideIcons.sparkles),
-      if (s.hasOverflow) (l.stationOverflow, ChipTone.info, LucideIcons.squareParking),
-      if (s.paymentTerminal) (l.stationTerminal, ChipTone.neutral, LucideIcons.creditCard),
-    ].where((n) => n.$1.isNotEmpty).toList();
-    if (notices.isEmpty) return const [];
-    return [
-      const SizedBox(height: Space.s),
-      Wrap(
-        spacing: Space.s,
-        runSpacing: Space.s,
-        children: [for (final n in notices) StateChip(n.$1, tone: n.$2, icon: n.$3)],
-      ),
-    ];
+      ];
+
+/// The equipment notes of [station] alone, for the map's unfolded sheet on
+/// a short screen (see [StationSummary.equipment]). Nothing without any.
+class StationEquipment extends StatelessWidget {
+  const StationEquipment({super.key, required this.station});
+
+  final Station station;
+
+  @override
+  Widget build(BuildContext context) {
+    final notes = _equipmentNotes(L10n.of(context), station);
+    if (notes.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: _notes(notes)),
+    );
   }
 }
 

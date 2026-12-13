@@ -99,6 +99,7 @@ final class FakeStationsApi implements StationsApi {
     this.stations = const [],
     LiveFeed? feed,
     this.terminals = const {},
+    this.contractsDelay,
   }) : feed = feed ?? LiveFeed(byNumber: const {}, updatedAt: DateTime.utc(2026));
 
   final List<Object?> contracts;
@@ -106,11 +107,18 @@ final class FakeStationsApi implements StationsApi {
   final LiveFeed feed;
   final Set<int> terminals;
 
+  /// The contract list answers after this, as on a cold start without
+  /// cache: screens are built before the city is known.
+  final Duration? contractsDelay;
+
   @override
   Future<Set<int>> cardTerminals(String contract) async => terminals;
 
   @override
-  Future<List<Object?>> contractsRaw() async => contracts;
+  Future<List<Object?>> contractsRaw() async {
+    if (contractsDelay case final delay?) await Future<void>.delayed(delay);
+    return contracts;
+  }
 
   @override
   Future<List<Object?>> stationsRaw(String contract) async => stations;

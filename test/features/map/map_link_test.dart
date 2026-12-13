@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/builders.dart';
 import '../../support/fake_http.dart';
@@ -39,6 +40,11 @@ void main() {
   };
 
   Future<GoRouter> pumpApp(WidgetTester tester) async {
+    // A 390 × 844 pt phone: the caption shows on tall screens only.
+    tester.view
+      ..physicalSize = const Size(1170, 2532)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: testOverrides(

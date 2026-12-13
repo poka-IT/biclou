@@ -40,8 +40,13 @@ class HealthBanner extends ConsumerWidget {
         Palette.electric,
         LucideIcons.triangleAlert,
       ),
+      HealthLevel.noService => (l.healthNoService(brand), Palette.danger, LucideIcons.circleX),
       HealthLevel.degraded => (
-        l.healthDegraded(health.offline, health.closed),
+        switch ((health.offline, health.closed)) {
+          (0, final closed) => l.healthDegradedClosed(closed),
+          (final offline, 0) => l.healthDegradedOffline(offline),
+          (final offline, final closed) => l.healthDegraded(offline, closed),
+        },
         Palette.electric,
         LucideIcons.triangleAlert,
       ),

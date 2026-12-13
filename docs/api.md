@@ -643,6 +643,22 @@ python3 -I tool/api_reference/render_server.py --check
 | GET | `https://api.jcdecaux.com/vls/v3/stations?contract={c}&apiKey=` | clé | `json` | open data JCDecaux | non | DC §10.2 ; WT §3.2 |
 | GET | `https://api.jcdecaux.com/vls/v3/stations/{n}?contract={c}&apiKey=` | clé | `json` | une station open data | non | DC §10.2 |
 
+**Réseaux fermés en entier.** Mesure du 2026-12-13 (`fvm dart run tool/probe/cities.dart`, jeton client seul) : chaque contrat passe par le code de l'app (catalogue v4, `station_status` GBFS, `mergeStations`, `assessHealth`).
+
+- **15 réseaux en service**, avec la quasi-totalité de leurs stations : Toulouse, Lyon, Bruxelles, Séville, Valence, Luxembourg, Dublin, Ljubljana, Maribor, Nancy, Besançon, Namur, Lund, Toyama, Amiens.
+  - Amiens : 25 stations fermées sur 69, dont 24 absentes du flux GBFS.
+- **5 réseaux sans aucune station en service**, d'après les données mêmes de l'opérateur :
+  - Nantes : 125 stations inactives, flux GBFS à jour où aucune n'est installée ;
+  - Mulhouse : 41 inactives, flux GBFS figé depuis environ 234 jours ;
+  - Cergy : 45 inactives, flux figé depuis environ 272 jours ;
+  - Vilnius : 38 fermées ou en maintenance, flux figé depuis environ 20 jours ;
+  - Lillestrøm : 6 stations en maintenance sur 7.
+- **Le contrat ne signale rien de ces fermetures.** `/contracts` ne dit rien pour ces villes : `inMaintenance` vaut `false`, et aucun champ ne diffère de celui des villes ouvertes.
+
+Dans Biclou :
+- un réseau sans aucune station en service, où une station au moins est fermée, prend le bandeau « Aucune station en service sur le réseau … » (`HealthLevel.noService`, `lib/domain/health.dart`) ;
+- la « station la plus proche » n'est cherchée qu'à 10 km au plus (`nearbyLimitMetres`, `lib/domain/nearby.dart`).
+
 ### 5.4 GBFS
 
 | Méth. | Chemin | Auth | Type de média | Rôle | Biclou | Source |

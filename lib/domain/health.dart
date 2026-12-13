@@ -3,7 +3,20 @@ import '../data/stations/station.dart';
 import 'stations_view.dart';
 
 /// Level of trust in what the map shows.
-enum HealthLevel { ok, cached, stale, offline, serviceDown, maintenance, degraded }
+enum HealthLevel {
+  ok,
+  cached,
+  stale,
+  offline,
+  serviceDown,
+  maintenance,
+
+  /// No station is in service and some are closed: the operator's data
+  /// says the whole network is shut (Mulhouse, Nantes, Cergy, Vilnius and
+  /// Lillestrøm on 2026-12-13, docs/api.md §5.3).
+  noService,
+  degraded,
+}
 
 /// The state of the city's network and of our link to it, so the map can
 /// say whether a problem is the phone's, the operator's servers', or the
@@ -57,6 +70,7 @@ ServiceHealth assessHealth(StationsView view, {required bool contractInMaintenan
       failure.isNetwork ? HealthLevel.offline : HealthLevel.serviceDown,
     StationsView(fromCache: true) => HealthLevel.cached,
     StationsView(isStale: true) => HealthLevel.stale,
+    _ when total > 0 && closed > 0 && offline + closed == total => HealthLevel.noService,
     _ when total > _degradedMinStations && (offline + closed) / total > _degradedShare =>
       HealthLevel.degraded,
     _ => HealthLevel.ok,

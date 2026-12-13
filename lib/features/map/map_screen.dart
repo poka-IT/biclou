@@ -61,6 +61,10 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   bool _userMovedCamera = false;
   bool _centeredOnUser = false;
 
+  /// The city's details (its centre) were known when the camera was placed.
+  /// On a cold start without the list of cities, they come later.
+  bool _cityKnown = false;
+
   /// The station of the link, until the stations are known.
   int? _focus;
 
@@ -103,10 +107,9 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   @override
   void initState() {
     super.initState();
-    _initial = initialCenter(
-      saved: ref.read(savedPositionProvider),
-      cityCenter: ref.read(currentContractProvider)?.center,
-    );
+    final city = ref.read(currentContractProvider);
+    _cityKnown = city != null;
+    _initial = initialCenter(saved: ref.read(savedPositionProvider), cityCenter: city?.center);
     _focus = widget.focus;
   }
 
@@ -179,6 +182,18 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
         _sheet.animateTo(after, duration: const Duration(milliseconds: 200), curve: Curves.easeOut),
       );
     }
+  }
+
+  /// The view changed height (a foldable opened, split screen, display
+  /// size): the sheet's size is a share of the view, so a resting sheet
+  /// would no longer fit its content. It goes back to rest, measured on the
+  /// new height; folded down or open, it stays.
+  void _onViewResized() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_sheet.isAttached || _unfolding) return;
+      final size = _sheet.size;
+      if (size > _sheetMin + 0.01 && size < _sheetMax - 0.01) _sheet.jumpTo(_rest);
+    });
   }
 
   /// Unfolds the sheet onto the bikes, or folds it back to rest.
@@ -363,12 +378,33 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
       }
     });
 
+    // Started before the list of cities was known: the camera opened on the
+    // saved position, wherever it was (Toulouse for a user who chose
+    // Mulhouse). Once the city is known, the same rule as at the start
+    // places it: on the user when in the city, else on the city.
+    ref.listen(currentContractProvider.select((c) => c != null), (_, known) {
+      if (!known || _cityKnown) return;
+      _cityKnown = true;
+      if (_userMovedCamera) return;
+      final fix = ref.read(userLocationProvider).value?.position;
+      final target = initialCenter(
+        saved: fix ?? ref.read(savedPositionProvider),
+        cityCenter: ref.read(currentContractProvider)?.center,
+      );
+      final onUser = fix != null && target == fix;
+      if (onUser) _centeredOnUser = true;
+      log.i('map', 'city known after start', {'onUser': onUser});
+      _map.move(target, onUser ? math.max(_map.camera.zoom, 15) : _map.camera.zoom);
+    });
+
     ref.listen(userLocationProvider.select((l) => l.value?.position), (prev, next) {
       if (next == null) return;
       if (ref.read(ridingProvider) && _follow) {
         _flyToUser(next);
         return;
       }
+      // Whether the fix lies in the city waits for the city (see above).
+      if (!_cityKnown) return;
       // First fix: centre on the user once, unless they moved the map.
       if (_centeredOnUser || _userMovedCamera) return;
       _centeredOnUser = true;
@@ -385,7 +421,11 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
       child: Scaffold(
         body: LayoutBuilder(
           builder: (context, box) {
-            _viewHeight = box.maxHeight;
+            if (box.maxHeight != _viewHeight) {
+              final resized = _viewHeight > 0;
+              _viewHeight = box.maxHeight;
+              if (resized) _onViewResized();
+            }
             final rest = _rest;
             return Stack(
               children: [
@@ -530,6 +570,9 @@ class _TopBar extends ConsumerWidget {
     final l = L10n.of(context);
     final filter = ref.watch(mapFilterChoiceProvider);
     final closings = ref.watch(activeClosingsCountProvider(contract));
+    // A short screen gives the map what the bars can spare: one line of
+    // search, tighter gaps (isCompactScreen).
+    final compact = isCompactScreen(context);
     void set(MapFilter f) => ref.read(mapFilterChoiceProvider.notifier).set(f);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -544,7 +587,7 @@ class _TopBar extends ConsumerWidget {
         ),
       ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(0, topPadding + Space.s, 0, Space.l),
+        padding: EdgeInsets.fromLTRB(0, topPadding + Space.s, 0, compact ? Space.s : Space.l),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -560,9 +603,9 @@ class _TopBar extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(Radii.card),
                         onTap: () => context.push('/plan'),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
+                          padding: EdgeInsets.symmetric(
                             horizontal: Space.l,
-                            vertical: Space.m,
+                            vertical: compact ? Space.s + 2 : Space.m,
                           ),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(Radii.card),
@@ -579,8 +622,16 @@ class _TopBar extends ConsumerWidget {
                                     Text(
                                       l.mapSearchTitle,
                                       style: TextStyles.rowTitle.copyWith(fontSize: 18),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    Text(l.mapSearchSubtitle, style: TextStyles.secondary),
+                                    // Gone when it would wrap: 360 pt phones.
+                                    if (!compact)
+                                      FirstFitText(
+                                        [l.mapSearchSubtitle],
+                                        style: TextStyles.secondary,
+                                        orNothing: true,
+                                      ),
                                   ],
                                 ),
                               ),
@@ -600,7 +651,8 @@ class _TopBar extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: Space.m),
+            // The pills' touch area adds 2 pt above their drawn edge.
+            SizedBox(height: compact ? Space.xs : Space.m - 2),
             if (!riding)
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -712,14 +764,17 @@ class _StationSheet extends ConsumerWidget {
     } else if (station == null) {
       head = _NoStation(location: location);
     } else {
+      final compact = isCompactScreen(context);
       head = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           StationSummary(
             contract: contract,
             station: station,
-            // A tapped station needs no caption: its pin stands out.
-            caption: selected != null ? null : l.nearestStation,
+            // A tapped station needs no caption: its pin stands out. On a
+            // short screen the walk line says it is the near one.
+            caption: selected != null || compact ? null : l.nearestStation,
+            equipment: !compact,
           ),
           const SizedBox(height: Space.s),
           AnimatedBuilder(
@@ -733,11 +788,21 @@ class _StationSheet extends ConsumerWidget {
           ),
         ],
       );
-      more = StationBikes(
+      final bikes = StationBikes(
         contract: contract,
         station: station,
         onBike: (b) => context.push('/unlock/${station.number}?bike=${b.number}'),
       );
+      // Short screens: the equipment notes open with the bikes.
+      more = compact
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                StationEquipment(station: station),
+                bikes,
+              ],
+            )
+          : bikes;
     }
 
     return DecoratedBox(
@@ -820,7 +885,9 @@ class _BikesRow extends ConsumerWidget {
           key: const Key('map.bikes'),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.touch + Space.xs),
+            constraints: BoxConstraints(
+              minHeight: isCompactScreen(context) ? Space.touch : Space.touch + Space.xs,
+            ),
             child: Row(
               children: [
                 Icon(LucideIcons.bike, size: 18, color: Palette.text2),
@@ -861,12 +928,19 @@ class _NoStation extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final failure = location.hasError ? AppFailure.from(location.error!) : null;
+    // Located, yet no station serves the filter within a walk: the
+    // network is shut, or the user is away from the city.
+    final title = failure != null
+        ? l.noLocationTitle
+        : location.hasValue
+        ? l.noNearbyStation
+        : l.locating;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.l),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(failure == null ? l.locating : l.noLocationTitle, style: TextStyles.section),
+          Text(title, style: TextStyles.section),
           const SizedBox(height: Space.s),
           Text(
             failure == null ? l.tapStationHint : l.noLocationBody,

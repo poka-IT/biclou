@@ -15,12 +15,19 @@ final class NearbyStation {
   Duration get walk => walkingTime(metres);
 }
 
-/// The nearest station that serves [filter] now, from [from].
+/// Beyond this, a station is no longer "near": about two hours on foot.
+/// Someone looking at another city from home gets no nearest station there
+/// (seen 2026-12-13: Dublin's, from Toulouse, at 1223 km and 353 h).
+const nearbyLimitMetres = 10000.0;
+
+/// The nearest station that serves [filter] now, from [from], within
+/// [nearbyLimitMetres].
 NearbyStation? nearestUsable(Iterable<Station> stations, LatLng from, MapFilter filter) {
   NearbyStation? best;
   for (final s in stations) {
     if (!filter.shows(s) || !filter.usable(s)) continue;
     final d = metresBetween(from, s.position);
+    if (d > nearbyLimitMetres) continue;
     if (best == null || d < best.metres) best = NearbyStation(s, d);
   }
   return best;

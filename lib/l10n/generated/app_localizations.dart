@@ -653,8 +653,26 @@ abstract class L10n {
   /// No description provided for @healthDegraded.
   ///
   /// In fr, this message translates to:
-  /// **'Réseau perturbé : {offline} stations ne communiquent plus, {closed} sont fermées.'**
+  /// **'Réseau perturbé : {offline, plural, =1{1 station ne communique plus} other{{offline} stations ne communiquent plus}}, {closed, plural, =1{1 est fermée} other{{closed} sont fermées}}.'**
   String healthDegraded(int offline, int closed);
+
+  /// No description provided for @healthDegradedOffline.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Réseau perturbé : 1 station ne communique plus.} other{Réseau perturbé : {count} stations ne communiquent plus.}}'**
+  String healthDegradedOffline(int count);
+
+  /// No description provided for @healthDegradedClosed.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Réseau perturbé : 1 station est fermée.} other{Réseau perturbé : {count} stations sont fermées.}}'**
+  String healthDegradedClosed(int count);
+
+  /// No description provided for @healthNoService.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune station en service sur le réseau {brand}.'**
+  String healthNoService(String brand);
 
   /// No description provided for @healthCached.
   ///
@@ -914,6 +932,12 @@ abstract class L10n {
   /// **'Libérer un vélo'**
   String get releaseBike;
 
+  /// No description provided for @releaseBikeShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libérer'**
+  String get releaseBikeShort;
+
   /// No description provided for @goThere.
   ///
   /// In fr, this message translates to:
@@ -1087,6 +1111,12 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'Recherche de votre position…'**
   String get locating;
+
+  /// No description provided for @noNearbyStation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune station utilisable près de vous'**
+  String get noNearbyStation;
 
   /// No description provided for @tapStationHint.
   ///
