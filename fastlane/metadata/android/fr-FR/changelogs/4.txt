@@ -1,0 +1,5 @@
+• Carte plus contrastée dans les deux thèmes : rues, bâtiments, eau et parcs se distinguent, les stations ressortent.
+• La station touchée reste près du centre, sa fiche est plus compacte et sa dernière ligne ouvre la liste des vélos.
+• Le crédit de la carte descend sur le bord de la fiche.
+• Après une coupure du réseau, la carte se recharge seule.
+• Une erreur interne du service est annoncée comme telle ; un favori incertain est vérifié avant d'annoncer un échec.
