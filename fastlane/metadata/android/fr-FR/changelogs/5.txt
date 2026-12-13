@@ -1,0 +1,5 @@
+• Les favoris s'ajoutent et se retirent de nouveau à Toulouse : le service les refusait par une erreur 500.
+• Une coupure pendant la connexion au compte n'est plus annoncée comme une panne du Wi-Fi.
+• Préférences : type de vélo présélectionné à la libération (indifférent, mécanique, électrique).
+• Si un vélo libéré reste à la borne, un autre peut être libéré au bout de 95 s au lieu de 2 min.
+• Les requêtes suivent celles de l'application officielle (déverrouillage, disponibilités).
