@@ -212,6 +212,18 @@ abstract class L10n {
   /// **'Le téléphone n\'arrive pas à joindre internet. Vérifiez le Wi-Fi ou les données mobiles.'**
   String get failOfflineBody;
 
+  /// No description provided for @failConnectionLostTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion interrompue'**
+  String get failConnectionLostTitle;
+
+  /// No description provided for @failConnectionLostBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'La connexion avec {brand} s\'est coupée pendant l\'échange. Réessayez.'**
+  String failConnectionLostBody(String brand);
+
   /// No description provided for @failTimeoutTitle.
   ///
   /// In fr, this message translates to:

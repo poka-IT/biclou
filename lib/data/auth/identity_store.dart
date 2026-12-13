@@ -85,9 +85,8 @@ class IdentityStore implements IdentitySource {
   bool get isRestored => _restored;
 
   /// The signed-in sessions by contract.
-  Map<String, AuthTokens> get sessions => Map.unmodifiable({
-    for (final MapEntry(:key, :value) in _cities.entries) key: ?value.tokens,
-  });
+  Map<String, AuthTokens> get sessions =>
+      Map.unmodifiable({for (final MapEntry(:key, :value) in _cities.entries) key: ?value.tokens});
 
   /// The session of [contract], or null.
   AuthTokens? current(String contract) => _cities[contract]?.tokens;
@@ -255,7 +254,12 @@ class IdentityStore implements IdentitySource {
         fresh = await again(tokens);
       } on LoginRefused catch (r) {
         if (city.holds(tokens)) {
-          await _expire(city, tokens.contract, 'silent login refused (${r.reason.name})', _endFor(r.reason));
+          await _expire(
+            city,
+            tokens.contract,
+            'silent login refused (${r.reason.name})',
+            _endFor(r.reason),
+          );
         }
         throw AppFailure(
           FailureKind.sessionExpired,
@@ -269,13 +273,22 @@ class IdentityStore implements IdentitySource {
     }
     if (fresh == null) {
       if (city.holds(tokens)) {
-        await _expire(city, tokens.contract, 'refresh refused (${refusal.code})', SessionEnd.refused);
+        await _expire(
+          city,
+          tokens.contract,
+          'refresh refused (${refusal.code})',
+          SessionEnd.refused,
+        );
       }
       throw refusal;
     }
     if (fresh.contract != tokens.contract) {
       // Never install another city's session here.
-      throw AppFailure(FailureKind.unexpected, code: 'session.reloginContract', operation: 'identity');
+      throw AppFailure(
+        FailureKind.unexpected,
+        code: 'session.reloginContract',
+        operation: 'identity',
+      );
     }
     log.i('auth', 'session renewed by a silent login', fresh.describe());
     // Same credentials, same account: keep what the session had resolved.
@@ -300,8 +313,7 @@ class IdentityStore implements IdentitySource {
 
   _City _city(String contract) => _cities.putIfAbsent(contract, _City.new);
 
-  Future<void> _save(String contract, AuthTokens? tokens) =>
-      _vault.put(contract, tokens?.toJson());
+  Future<void> _save(String contract, AuthTokens? tokens) => _vault.put(contract, tokens?.toJson());
 
   void _announce() => _changes.add(sessions);
 }

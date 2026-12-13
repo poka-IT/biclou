@@ -460,6 +460,48 @@ void main() {
         await expectLater(kc.login(), throwsA(_failure(FailureKind.offline, 'kc.connectionError')));
       });
 
+      test(
+        'a connection closed before the answer is a lost connection, not a missing network',
+        () async {
+          // Pixel 10a, 1.0.3, on a working Wi-Fi: the device form failed 31 ms
+          // after the previous answer, the second attempt passed (user report,
+          // 2026-12-13).
+          final kc = _Keycloak({
+            _loginRoute: (_) => FakeResponse.html(readFixture('keycloak/device.html')),
+            'POST $_actionPath': (r) => throw _dioError(
+              r,
+              DioExceptionType.connectionError,
+              HttpException(
+                'Connection closed before full header was received',
+                uri: r.options.uri,
+              ),
+            ),
+          });
+          await expectLater(
+            kc.login(),
+            throwsA(_failure(FailureKind.connectionLost, 'kc.connectionError')),
+          );
+        },
+      );
+
+      test('every request goes out on a connection of its own', () async {
+        // A kept-alive connection reused for a POST loses it (docs/api.md
+        // §4.3); with no request kept alive, no idle connection is ever
+        // left for the next one to take.
+        late _Keycloak kc;
+        kc = _Keycloak({
+          _loginRoute: (_) => FakeResponse.html(readFixture('keycloak/device.html')),
+          'POST $_actionPath': (_) => kc.back(),
+        });
+        await kc.login();
+        await kc.client.refresh(await kc.login());
+        expect(kc.adapter.requests.length, greaterThan(4));
+        expect(
+          kc.adapter.requests.map((r) => r.options.persistentConnection),
+          everyElement(isFalse),
+        );
+      });
+
       test('a slow answer is a timeout', () async {
         final kc = _Keycloak({
           _loginRoute: (r) => throw _dioError(r, DioExceptionType.receiveTimeout),

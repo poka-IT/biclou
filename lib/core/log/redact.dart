@@ -29,6 +29,9 @@ const _secretKeys = {
   'state',
   'nonce',
   'session_state',
+  // Keycloak login steps: the step code, and base64 JSON carrying the state.
+  'session_code',
+  'client_data',
   'client_secret',
   'iban',
   'cardnumber',

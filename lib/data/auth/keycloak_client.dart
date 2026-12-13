@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
@@ -12,6 +11,7 @@ import '../../core/json.dart';
 import '../../core/log/log.dart';
 import '../../core/log/redact.dart';
 import '../api/api_config.dart';
+import '../api/failure_classifier.dart';
 import '../contract/contract.dart';
 import 'auth_tokens.dart';
 
@@ -76,6 +76,13 @@ final class AuthorizationRequest {
 class KeycloakClient {
   KeycloakClient({required String userAgent, Dio? dio}) : _dio = dio ?? Dio() {
     _dio.options
+      // Every request on a connection of its own. A kept-alive connection
+      // reused for a POST loses it (docs/api.md §4.3), and dart:io hands the
+      // next request any idle connection, whatever its own setting
+      // (§4.5): with none kept alive, none is ever idle. Seen on the device
+      // form, closed 31 ms after the previous answer on a working Wi-Fi
+      // (§10.1 point 23). The cost is a TLS handshake per step of a login.
+      ..persistentConnection = false
       ..connectTimeout = ApiConfig.connectTimeout
       ..receiveTimeout = ApiConfig.readTimeout
       ..sendTimeout = ApiConfig.readTimeout
@@ -527,23 +534,20 @@ class KeycloakClient {
     'h1': page.querySelector('h1')?.text.trim(),
   };
 
+  /// Same classification as the API's (`classifyTransport`): a missing
+  /// network, a lost connection and a refused one each keep their words.
+  /// A connection error with no readable cause stays a network failure, so
+  /// that a refresh that fails on it keeps the session.
   AppFailure _transport(DioException e, StackTrace st, String op) {
-    final err = e.error;
-    final kind = switch (e.type) {
-      DioExceptionType.connectionTimeout ||
-      DioExceptionType.receiveTimeout ||
-      DioExceptionType.sendTimeout => FailureKind.timeout,
-      DioExceptionType.badCertificate => FailureKind.insecureNetwork,
-      _ when err is HandshakeException || err is TlsException => FailureKind.insecureNetwork,
-      _ when err is SocketException => FailureKind.offline,
-      DioExceptionType.connectionError => FailureKind.offline,
-      _ => FailureKind.unexpected,
+    final kind = switch (classifyTransport(e).kind) {
+      FailureKind.unexpected when e.type == DioExceptionType.connectionError => FailureKind.offline,
+      final k => k,
     };
     final f = AppFailure(
       kind,
       code: 'kc.${e.type.name}',
       operation: op,
-      cause: err ?? e,
+      cause: e.error ?? e,
       stack: st,
     );
     log.failure('auth', f);

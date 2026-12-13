@@ -25,9 +25,10 @@ void main() {
       expect(AppFailure(FailureKind.offline, ref: 'ABC234').ref, 'ABC234');
     });
 
-    test('isNetwork covers the four network kinds only', () {
+    test('isNetwork covers the network kinds only', () {
       expect(FailureKind.values.where((k) => AppFailure(k).isNetwork).toSet(), {
         FailureKind.offline,
+        FailureKind.connectionLost,
         FailureKind.timeout,
         FailureKind.insecureNetwork,
         FailureKind.captivePortal,
@@ -37,6 +38,7 @@ void main() {
     test('isRetryable covers the transient kinds only', () {
       expect(FailureKind.values.where((k) => AppFailure(k).isRetryable).toSet(), {
         FailureKind.offline,
+        FailureKind.connectionLost,
         FailureKind.timeout,
         FailureKind.captivePortal,
         FailureKind.serviceDown,

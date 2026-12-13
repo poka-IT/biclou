@@ -148,7 +148,7 @@ TransportFailure classifyTransport(DioException e) {
           text.contains('broken pipe') ||
           text.contains('aborted')) {
         return const TransportFailure(
-          FailureKind.offline,
+          FailureKind.connectionLost,
           'socket.reset',
           maybeSent: true,
           retryable: true,

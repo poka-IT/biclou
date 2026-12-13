@@ -6,8 +6,13 @@ import 'error_codes.dart';
 /// the UI is an [AppFailure] of one of these kinds; the UI picks the wording
 /// (see `failure_text.dart`), the log keeps the technical detail.
 enum FailureKind {
-  /// No network, DNS failure, connection refused: the request never left.
+  /// No network, DNS failure: the request never left.
   offline,
+
+  /// The connection reached the server, then broke before the answer
+  /// (reset, closed before the header). The phone's network or the server
+  /// may have cut it; the app cannot tell which, so the words blame neither.
+  connectionLost,
 
   /// The operator answered too slowly for a read.
   timeout,
@@ -95,6 +100,7 @@ final class AppFailure implements Exception {
 
   bool get isNetwork => switch (kind) {
     FailureKind.offline ||
+    FailureKind.connectionLost ||
     FailureKind.timeout ||
     FailureKind.insecureNetwork ||
     FailureKind.captivePortal => true,
@@ -104,6 +110,7 @@ final class AppFailure implements Exception {
   /// Whether retrying the same request later may succeed.
   bool get isRetryable => switch (kind) {
     FailureKind.offline ||
+    FailureKind.connectionLost ||
     FailureKind.timeout ||
     FailureKind.captivePortal ||
     FailureKind.serviceDown ||

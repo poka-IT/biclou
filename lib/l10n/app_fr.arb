@@ -24,6 +24,9 @@
 
   "failOfflineTitle": "Pas de connexion",
   "failOfflineBody": "Le téléphone n'arrive pas à joindre internet. Vérifiez le Wi-Fi ou les données mobiles.",
+  "failConnectionLostTitle": "Connexion interrompue",
+  "failConnectionLostBody": "La connexion avec {brand} s'est coupée pendant l'échange. Réessayez.",
+  "@failConnectionLostBody": {"placeholders": {"brand": {"type": "String"}}},
   "failTimeoutTitle": "Le service répond trop lentement",
   "failTimeoutBody": "{brand} met trop de temps à répondre. Réessayez dans un instant.",
   "@failTimeoutBody": {"placeholders": {"brand": {"type": "String"}}},

@@ -7,6 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final l = lookupL10n(const Locale('fr'));
 
+  test('a connection cut during the exchange does not blame the Wi-Fi', () {
+    // The login form failed on a closed connection while the Wi-Fi worked,
+    // and the app said to check it (user report, 2026-12-13).
+    final t = describeFailure(l, AppFailure(FailureKind.connectionLost), brand: 'vélôToulouse');
+    expect(t.title, l.failConnectionLostTitle);
+    expect(t.body, l.failConnectionLostBody('vélôToulouse'));
+    expect('${t.title} ${t.body}', isNot(contains('Wi-Fi')));
+  });
+
   group('a 5xx', () {
     test('a gateway or an unavailable service does not answer', () {
       for (final status in [502, 503, 504]) {

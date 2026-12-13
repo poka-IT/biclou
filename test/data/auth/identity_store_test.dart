@@ -132,7 +132,11 @@ void main() {
 
     test('a session past both local lifetimes is kept: only Keycloak ends it', () async {
       storeSessions([
-        session('a1', accessLeft: const Duration(hours: -2), refreshLeft: const Duration(hours: -1)),
+        session(
+          'a1',
+          accessLeft: const Duration(hours: -2),
+          refreshLeft: const Duration(hours: -1),
+        ),
       ]);
       expect(await at(store.restore), hasLength(1));
       expect(store.current(tls), isNotNull);
@@ -315,26 +319,34 @@ void main() {
       expect(changes, isEmpty);
     });
 
-    test('two cities renew at the same time, one refresh each, neither waits for the other', () async {
-      await store.signIn(session('a1', accessLeft: Duration.zero));
-      await store.signIn(session('l1', contract: lyon, accessLeft: Duration.zero, refresh: 'r-l'));
-      final gates = {tls: Completer<void>(), lyon: Completer<void>()};
-      keycloak.onRefresh = (current) async {
-        await gates[current.contract]!.future;
-        return current.contract == tls
-            ? session('a2', refresh: 'refresh-2')
-            : session('l2', contract: lyon, refresh: 'r-l2');
-      };
-      final toulouse = at(() => [store.accessToken(tls), store.accessToken(tls)]);
-      final lyonCalls = at(() => [store.accessToken(lyon), store.accessToken(lyon)]);
-      gates[lyon]!.complete();
-      expect(await Future.wait(lyonCalls), ['l2', 'l2'], reason: 'Lyon does not wait for Toulouse');
-      gates[tls]!.complete();
-      expect(await Future.wait(toulouse), ['a2', 'a2']);
-      expect(keycloak.refreshed, unorderedEquals([tls, lyon]));
-      expect(stored(tls)!['refreshToken'], 'refresh-2');
-      expect(stored(lyon)!['refreshToken'], 'r-l2');
-    });
+    test(
+      'two cities renew at the same time, one refresh each, neither waits for the other',
+      () async {
+        await store.signIn(session('a1', accessLeft: Duration.zero));
+        await store.signIn(
+          session('l1', contract: lyon, accessLeft: Duration.zero, refresh: 'r-l'),
+        );
+        final gates = {tls: Completer<void>(), lyon: Completer<void>()};
+        keycloak.onRefresh = (current) async {
+          await gates[current.contract]!.future;
+          return current.contract == tls
+              ? session('a2', refresh: 'refresh-2')
+              : session('l2', contract: lyon, refresh: 'r-l2');
+        };
+        final toulouse = at(() => [store.accessToken(tls), store.accessToken(tls)]);
+        final lyonCalls = at(() => [store.accessToken(lyon), store.accessToken(lyon)]);
+        gates[lyon]!.complete();
+        expect(await Future.wait(lyonCalls), [
+          'l2',
+          'l2',
+        ], reason: 'Lyon does not wait for Toulouse');
+        gates[tls]!.complete();
+        expect(await Future.wait(toulouse), ['a2', 'a2']);
+        expect(keycloak.refreshed, unorderedEquals([tls, lyon]));
+        expect(stored(tls)!['refreshToken'], 'refresh-2');
+        expect(stored(lyon)!['refreshToken'], 'r-l2');
+      },
+    );
 
     test('forceRefresh renews a valid token', () async {
       await store.signIn(session('a1'));

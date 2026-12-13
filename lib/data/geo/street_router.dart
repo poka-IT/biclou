@@ -92,7 +92,13 @@ class StreetRouter {
       final t = classifyTransport(e);
       // The cause is the socket error: the exception's text holds the URL,
       // hence the points.
-      final f = AppFailure(t.kind, code: t.code, operation: op, cause: e.error ?? e.type, stack: st);
+      final f = AppFailure(
+        t.kind,
+        code: t.code,
+        operation: op,
+        cause: e.error ?? e.type,
+        stack: st,
+      );
       if (f.kind != FailureKind.cancelled) {
         log.failure('route', f, '${mode.name} failed after ${sw.elapsedMilliseconds}ms');
       }

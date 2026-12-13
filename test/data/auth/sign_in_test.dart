@@ -327,14 +327,20 @@ void main() {
     test('a code refused by Keycloak is forgotten, the refusal goes up', () async {
       final h = await signedIn();
       h.keycloak.loginError = const LoginRefused(LoginRefusal.badCredentials);
-      await expectLater(h.service.silentSignIn(h.identity.current('toulouse')!), throwsA(isA<LoginRefused>()));
+      await expectLater(
+        h.service.silentSignIn(h.identity.current('toulouse')!),
+        throwsA(isA<LoginRefused>()),
+      );
       expect(h.vault.values, isEmpty);
     });
 
     test('another refusal keeps the credentials for a later try', () async {
       final h = await signedIn();
       h.keycloak.loginError = const LoginRefused(LoginRefusal.otherDevice);
-      await expectLater(h.service.silentSignIn(h.identity.current('toulouse')!), throwsA(isA<LoginRefused>()));
+      await expectLater(
+        h.service.silentSignIn(h.identity.current('toulouse')!),
+        throwsA(isA<LoginRefused>()),
+      );
       expect(h.vault.values, isNotEmpty);
     });
 

@@ -76,6 +76,14 @@ class L10nFr extends L10n {
       'Le téléphone n\'arrive pas à joindre internet. Vérifiez le Wi-Fi ou les données mobiles.';
 
   @override
+  String get failConnectionLostTitle => 'Connexion interrompue';
+
+  @override
+  String failConnectionLostBody(String brand) {
+    return 'La connexion avec $brand s\'est coupée pendant l\'échange. Réessayez.';
+  }
+
+  @override
   String get failTimeoutTitle => 'Le service répond trop lentement';
 
   @override

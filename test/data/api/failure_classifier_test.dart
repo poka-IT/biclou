@@ -286,12 +286,36 @@ void main() {
       );
     });
 
-    test('a reset connection may have carried the request', () {
+    test(
+      'a reset connection was lost after reaching the server, and may have carried the request',
+      () {
+        expectTransport(
+          classifyTransport(
+            dio(DioExceptionType.unknown, const SocketException('Connection reset by peer')),
+          ),
+          kind: FailureKind.connectionLost,
+          code: 'socket.reset',
+          maybeSent: true,
+          retryable: true,
+        );
+      },
+    );
+
+    test('a connection closed before the answer header was lost, the network was there', () {
+      // Login form of a Pixel 10a on a working Wi-Fi (user report, 2026-12-13).
       expectTransport(
         classifyTransport(
-          dio(DioExceptionType.unknown, const SocketException('Connection reset by peer')),
+          dio(
+            DioExceptionType.connectionError,
+            HttpException(
+              'Connection closed before full header was received',
+              uri: Uri.parse(
+                'https://iam.cyclocity.fr/realms/vls-default/login-actions/authenticate',
+              ),
+            ),
+          ),
         ),
-        kind: FailureKind.offline,
+        kind: FailureKind.connectionLost,
         code: 'socket.reset',
         maybeSent: true,
         retryable: true,

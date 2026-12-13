@@ -26,6 +26,8 @@ void main() {
         'state',
         'nonce',
         'session_state',
+        'session_code',
+        'client_data',
         'client_secret',
         'IBAN',
         'cardNumber',
@@ -90,6 +92,22 @@ void main() {
       );
       expect(redactString('"/cb?state=s1&iss=y"'), '"/cb?state=<redacted>&iss=y"');
       expect(redactString('see ?key=<redacted>'), 'see ?key=<redacted>', reason: 'idempotent');
+    });
+
+    test('masks the login step parameters a Keycloak transport error quotes', () {
+      // client_data is base64 JSON that carries the state of the flow.
+      expect(
+        redactString(
+          'HttpException: Connection closed before full header was received, uri = '
+          'https://iam.cyclocity.fr/realms/vls-default/login-actions/authenticate'
+          '?session_code=abc-DEF_1&execution=2d1a&client_id=vls-web-toulouse&tab_id=T1'
+          '&client_data=eyJydSI6Imh0dHBzOi8v',
+        ),
+        'HttpException: Connection closed before full header was received, uri = '
+        'https://iam.cyclocity.fr/realms/vls-default/login-actions/authenticate'
+        '?session_code=<redacted>&execution=2d1a&client_id=vls-web-toulouse&tab_id=T1'
+        '&client_data=<redacted>',
+      );
     });
 
     test('runs in linear time on a long unbroken word', () {

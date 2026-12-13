@@ -95,6 +95,7 @@ Chaque échec porte un genre (`FailureKind`, `lib/core/error/failure.dart`) qui 
 | Genre | Côté | Exemples |
 | --- | --- | --- |
 | `offline`, `timeout`, `insecureNetwork`, `captivePortal` | réseau de l'usager | pas de DNS, délai dépassé, certificat refusé, portail Wi-Fi |
+| `connectionLost` | réseau de l'usager ou serveur, indiscernables | connexion fermée ou réinitialisée après son ouverture (`socket.reset`) |
 | `serviceDown`, `maintenance`, `rateLimited` | serveurs de l'opérateur | 5xx, contrat en maintenance, 429 |
 | `sessionExpired`, `forbidden` | session et droits | refresh refusé, 401, page 403 de Tomcat |
 | `business` | refus métier, avec `errorCode` | `trips.exception.invalid.customer.maxBikesRented` |

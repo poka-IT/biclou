@@ -9,6 +9,7 @@ import '../theme/tokens.dart';
 
 IconData failureIcon(AppFailure f) => switch (f.kind) {
   FailureKind.offline || FailureKind.captivePortal => LucideIcons.wifiOff,
+  FailureKind.connectionLost => LucideIcons.unplug,
   FailureKind.timeout => LucideIcons.hourglass,
   FailureKind.insecureNetwork => LucideIcons.shieldAlert,
   FailureKind.serviceDown || FailureKind.maintenance => LucideIcons.serverCrash,

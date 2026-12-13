@@ -16,6 +16,10 @@ FailureText describeFailure(L10n l, AppFailure f, {String brand = 'Le service'})
   if (business != null) return business;
   return switch (f.kind) {
     FailureKind.offline => FailureText(l.failOfflineTitle, l.failOfflineBody),
+    FailureKind.connectionLost => FailureText(
+      l.failConnectionLostTitle,
+      l.failConnectionLostBody(brand),
+    ),
     FailureKind.timeout => FailureText(l.failTimeoutTitle, l.failTimeoutBody(brand)),
     FailureKind.insecureNetwork => FailureText(l.failInsecureTitle, l.failInsecureBody),
     FailureKind.captivePortal => FailureText(l.failPortalTitle, l.failPortalBody),
