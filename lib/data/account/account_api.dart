@@ -7,7 +7,6 @@ import '../../core/error/failure.dart';
 import '../../core/json.dart';
 import '../../core/log/log.dart';
 import '../api/api_client.dart';
-import '../api/media_types.dart';
 import 'models/account.dart';
 import 'models/booking.dart';
 import 'models/common.dart';
@@ -27,7 +26,7 @@ import 'models/trip.dart';
 /// Plain Dart over [ApiClient]: reads throw an [AppFailure], writes return
 /// a [WriteResult] that says whether a failure is certain. Empty results
 /// the API reports as `404` (stats, rewards of a new account) come back as
-/// empty values.
+/// empty values. The shape of each request is its route in [Routes].
 ///
 /// Not `final`: tests and the app substitute fakes with `implements`.
 /// Contract-level content (offers, rewards rules, terms) lives in
@@ -43,20 +42,15 @@ class AccountApi {
   /// Account UUID, from [resolveAccountId].
   final String accountId;
 
-  String get _base =>
-      '/contracts/${Uri.encodeComponent(contract)}/accounts/${Uri.encodeComponent(accountId)}';
-
-  static String _seg(Object v) => Uri.encodeComponent('$v');
+  RouteCall _at(ApiRoute route, [Map<String, Object> params = const {}]) =>
+      route.at({'contract': contract, 'accountId': accountId, ...params});
 
   /// The account UUID of [email], `GET /accounts/{email}/id`, which answers
   /// a JSON string (docs/api.md §2.3). Needs the identity token. A value
   /// without `@` is refused with `400 accounts.exception.invalid.path.param`.
   static Future<String> resolveAccountId(ApiClient client, String contract, String email) =>
       client.read(
-        '/contracts/${_seg(contract)}/accounts/${_seg(email.trim())}/id',
-        accept: MediaType.json,
-        auth: Auth.account,
-        op: 'accountId',
+        Routes.accountId.at({'contract': contract, 'email': email.trim()}),
         parse: (json) {
           final id = json is String ? json.trim() : null;
           if (id == null || id.isEmpty || id == 'null') {
@@ -71,23 +65,15 @@ class AccountApi {
 
   /// The profile, `GET /accounts/{id}`.
   Future<Account> account() => _client.read(
-    _base,
-    accept: MediaType.account,
-    auth: Auth.account,
-    op: 'account',
+    _at(Routes.account),
     parse: (json) => Account.fromJson(requireObject(json, 'account')),
   );
 
   /// `PATCH /accounts/{id}` with the fields set in [patch]; answers the
   /// updated profile. The official app declares only the `Content-Type`.
   Future<WriteResult<Account>> updateAccount(AccountPatch patch) => _client.write(
-    'PATCH',
-    _base,
+    _at(Routes.accountUpdate),
     body: patch.toJson(),
-    contentType: MediaType.account,
-    accept: MediaType.any,
-    idempotent: true,
-    op: 'account.update',
     parse: (json) => Account.fromJson(requireObject(json, 'account')),
   );
 
@@ -101,9 +87,7 @@ class AccountApi {
   Future<bool> accountExists() async {
     try {
       await _client.read(
-        _base,
-        accept: MediaType.account,
-        auth: Auth.account,
+        _at(Routes.account),
         op: 'account.exists',
         renewIdentity: false,
         parse: (json) => requireObject(json, 'account'),
@@ -118,19 +102,13 @@ class AccountApi {
 
   /// `GET /accounts/{id}/alerts`.
   Future<List<AccountAlert>> alerts() => _client.read(
-    '$_base/alerts',
-    accept: MediaType.account,
-    auth: Auth.account,
-    op: 'alerts',
+    _at(Routes.alerts),
     parse: (json) => parseList(json, AccountAlert.fromJson, 'alert'),
   );
 
   /// `GET /accounts/{id}/cgau`: which terms the account accepted.
   Future<AccountCgauState> cgauState() => _client.read(
-    '$_base/cgau',
-    accept: MediaType.account,
-    auth: Auth.account,
-    op: 'account.cgau',
+    _at(Routes.accountCgau),
     parse: (json) => AccountCgauState.fromJson(requireObject(json, 'account cgau')),
   );
 
@@ -142,33 +120,13 @@ class AccountApi {
   Future<List<int>> stationBookmarks() async => (await account()).stationBookmarks;
 
   /// `POST /accounts/{id}/stationbookmarks/{n}` with `{}`, answers the
-  /// station number. The Toulouse website's request: path, body, and the
-  /// account type in `Accept` and `Content-Type` (CAP,
-  /// `chunk-L34FY4KI.js`). `Content-Type: application/json` answered 500 on
-  /// two Toulouse accounts, the account type 200 (docs/api.md §10.1 point
-  /// 22).
-  Future<WriteResult<void>> addStationBookmark(int stationNumber) => _client.write(
-    'POST',
-    '$_base/stationbookmarks/$stationNumber',
-    body: const <String, Object?>{},
-    contentType: MediaType.account,
-    accept: MediaType.account,
-    idempotent: true,
-    op: 'bookmark.add',
-    parse: (_) {},
-  );
+  /// station number (route [Routes.bookmarkAdd]).
+  Future<WriteResult<void>> addStationBookmark(int stationNumber) =>
+      _client.write(_at(Routes.bookmarkAdd, {'station': stationNumber}), parse: (_) {});
 
-  /// `DELETE /accounts/{id}/stationbookmarks/{n}`, answers `204`; the same
-  /// request with `Content-Type: application/json` answered 500.
-  Future<WriteResult<void>> removeStationBookmark(int stationNumber) => _client.write(
-    'DELETE',
-    '$_base/stationbookmarks/$stationNumber',
-    contentType: MediaType.account,
-    accept: MediaType.account,
-    idempotent: true,
-    op: 'bookmark.remove',
-    parse: (_) {},
-  );
+  /// `DELETE /accounts/{id}/stationbookmarks/{n}`, answers `204`.
+  Future<WriteResult<void>> removeStationBookmark(int stationNumber) =>
+      _client.write(_at(Routes.bookmarkRemove, {'station': stationNumber}), parse: (_) {});
 
   // ---------------------------------------------------------------------
   // Subscriptions (docs/api.md §5.6)
@@ -183,7 +141,7 @@ class AccountApi {
     Set<SubscriptionStatus> excludeStatuses = const {},
     bool newestFirst = false,
   }) => _client.read(
-    '$_base/subscriptions',
+    _at(Routes.subscriptions),
     query: {
       if (periods.isNotEmpty) 'periods': [for (final p in periods) p.api].join(','),
       if (types.isNotEmpty) 'typeList': [for (final t in types) t.api],
@@ -191,9 +149,6 @@ class AccountApi {
       'isLocked': ?isLocked,
       if (newestFirst) 'sort': 'DESC',
     },
-    accept: MediaType.subscription,
-    auth: Auth.account,
-    op: 'subscriptions',
     parse: (json) => parseList(json, Subscription.fromJson, 'subscription'),
   );
 
@@ -220,19 +175,13 @@ class AccountApi {
 
   /// `GET /accounts/{id}/subscriptions/{subId}`.
   Future<Subscription> subscription(String subscriptionId) => _client.read(
-    '$_base/subscriptions/${_seg(subscriptionId)}',
-    accept: MediaType.subscription,
-    auth: Auth.account,
-    op: 'subscription',
+    _at(Routes.subscription, {'subscriptionId': subscriptionId}),
     parse: (json) => Subscription.fromJson(requireObject(json, 'subscription')),
   );
 
   /// `GET /accounts/{id}/subscriptions/{subId}/statuses`.
   Future<List<SubscriptionStatusEntry>> subscriptionStatuses(String subscriptionId) => _client.read(
-    '$_base/subscriptions/${_seg(subscriptionId)}/statuses',
-    accept: MediaType.subscription,
-    auth: Auth.account,
-    op: 'subscription.statuses',
+    _at(Routes.subscriptionStatuses, {'subscriptionId': subscriptionId}),
     parse: (json) => parseList(json, SubscriptionStatusEntry.fromJson, 'subscription status'),
   );
 
@@ -241,11 +190,7 @@ class AccountApi {
   /// base64 envelope (docs/api.md §5.6). Changes nothing on the server.
   Future<WriteResult<EncodedDocument>> periodReceipt(String subscriptionId, String periodId) =>
       _client.write(
-        'POST',
-        '$_base/subscriptions/${_seg(subscriptionId)}/periods/${_seg(periodId)}/reports',
-        accept: MediaType.json,
-        idempotent: true,
-        op: 'receipt',
+        _at(Routes.periodReceipt, {'subscriptionId': subscriptionId, 'periodId': periodId}),
         parse: (json) => EncodedDocument.fromJson(requireObject(json, 'receipt')),
       );
 
@@ -254,10 +199,7 @@ class AccountApi {
 
   /// `GET /accounts/{id}/trips/ongoing`, `[]` when riding nothing.
   Future<List<OngoingTrip>> ongoingTrips() => _client.read(
-    '$_base/trips/ongoing',
-    accept: MediaType.trip,
-    auth: Auth.account,
-    op: 'trips.ongoing',
+    _at(Routes.ongoingTrips),
     parse: (json) => parseList(json, OngoingTrip.fromJson, 'ongoing trip'),
   );
 
@@ -267,15 +209,12 @@ class AccountApi {
   /// velov-plus sends, and the server may ignore them (see [tripHistory]).
   Future<List<Trip>> trips({Set<TripStatus> statuses = TripStatus.history, int? page, int? size}) =>
       _client.read(
-        '$_base/trips',
+        _at(Routes.trips),
         query: {
           if (statuses.isNotEmpty) 'status': [for (final s in statuses) s.api],
           'page': ?page,
           'size': ?size,
         },
-        accept: MediaType.trip,
-        auth: Auth.account,
-        op: 'trips',
         parse: (json) => parseList(json, Trip.fromJson, 'trip'),
       );
 
@@ -312,12 +251,8 @@ class AccountApi {
   /// [ongoingTrips] (the dock may release late). Never retried.
   Future<WriteResult<ReleaseState>> unlock(String subscriptionId, UnlockRequest request) async {
     final raw = await _client.write<ReleaseState>(
-      'POST',
-      '$_base/subscriptions/${_seg(subscriptionId)}/trips',
+      _at(Routes.unlock, {'subscriptionId': subscriptionId}),
       body: request.toJson(),
-      contentType: MediaType.trip,
-      accept: MediaType.trip,
-      op: 'unlock',
       parse: (json) => ReleaseState.fromApi(requireObject(json, 'unlock').str('transactionState')),
     );
     return classifyUnlock(raw);
@@ -344,12 +279,8 @@ class AccountApi {
   /// Rates the bike of a finished trip: `POST .../trips/{tripId}/rate`,
   /// echoed back (docs/api.md §6.4). Once per trip, within 3 hours.
   Future<WriteResult<TripRating>> rateTrip(String tripId, TripRating rating) => _client.write(
-    'POST',
-    '$_base/trips/${_seg(tripId)}/rate',
+    _at(Routes.rateTrip, {'tripId': tripId}),
     body: rating.toJson(),
-    contentType: MediaType.trip,
-    accept: MediaType.any,
-    op: 'trip.rate',
     parse: (json) => json is Map ? TripRating.fromJson(json.cast<String, Object?>()) : rating,
   );
 
@@ -368,16 +299,13 @@ class AccountApi {
   }) => _emptyOn404(
     ApiError.statsNotFound,
     () => _client.read(
-      '$_base/stats',
+      _at(Routes.stats),
       query: {
         'startDate': formatApiDateTime(start),
         'endDate': formatApiDateTime(end),
         'period': period.api,
         if (types.isNotEmpty) 'statsType': [for (final t in types) t.api],
       },
-      accept: MediaType.stats,
-      auth: Auth.account,
-      op: 'stats',
       parse: (json) => parseList(json, StatsSeries.fromJson, 'stats series'),
     ),
     const [],
@@ -388,10 +316,7 @@ class AccountApi {
 
   /// `GET /accounts/{id}/bookings`. A `null` body reads as no booking.
   Future<List<Booking>> bookings() => _client.read(
-    '$_base/bookings',
-    accept: MediaType.any,
-    auth: Auth.account,
-    op: 'bookings',
+    _at(Routes.bookings),
     parse: (json) => parseList(json, Booking.fromJson, 'booking'),
   );
 
@@ -401,12 +326,8 @@ class AccountApi {
   /// reported as uncertain.
   Future<WriteResult<Booking>> book(BookingRequest request) async {
     final raw = await _client.write<Booking>(
-      'POST',
-      '$_base/bookings',
+      _at(Routes.book),
       body: request.toJson(),
-      contentType: MediaType.json,
-      accept: MediaType.any,
-      op: 'booking',
       parse: (json) => Booking.fromJson(requireObject(json, 'booking')),
     );
     if (raw case WriteOk<Booking>(:final value) when value.bikeId != request.bikeId) {
@@ -430,10 +351,7 @@ class AccountApi {
   Future<RewardsBalance> rewards() => _emptyOn404(
     ApiError.rewardsAccountNotFound,
     () => _client.read(
-      '$_base/rewards',
-      accept: MediaType.rewards,
-      auth: Auth.account,
-      op: 'rewards',
+      _at(Routes.rewards),
       parse: (json) => RewardsBalance.fromJson(requireObject(json, 'rewards')),
     ),
     RewardsBalance.empty,
@@ -441,13 +359,8 @@ class AccountApi {
 
   /// `PATCH /accounts/{id}/rewards {"autoSpend": ...}`, answers the balance.
   Future<WriteResult<RewardsBalance>> setAutoSpend(bool autoSpend) => _client.write(
-    'PATCH',
-    '$_base/rewards',
+    _at(Routes.rewardsAutoSpend),
     body: {'autoSpend': autoSpend},
-    contentType: MediaType.rewards,
-    accept: MediaType.any,
-    idempotent: true,
-    op: 'rewards.autoSpend',
     parse: (json) => RewardsBalance.fromJson(requireObject(json, 'rewards')),
   );
 
@@ -456,11 +369,8 @@ class AccountApi {
   Future<ApiPage<RewardMovement>> rewardsHistory({int page = 0}) => _emptyOn404(
     ApiError.rewardsAccountNotFound,
     () => _client.read(
-      '$_base/rewards/history',
+      _at(Routes.rewardsHistory),
       query: {'page': page},
-      accept: MediaType.rewards,
-      auth: Auth.account,
-      op: 'rewards.history',
       parse: (json) => ApiPage.fromJson(json, RewardMovement.fromJson, 'rewards movement'),
     ),
     ApiPage<RewardMovement>(items: const [], number: page),
@@ -471,10 +381,7 @@ class AccountApi {
   /// debited here**; the ticket is then bought with
   /// [ProcessRequest.shortTermSubscription] and the values returned.
   Future<WriteResult<PromocodeReward>> consumePromocode() => _client.write(
-    'POST',
-    '$_base/rewards/consume/promocode',
-    accept: MediaType.rewards,
-    op: 'rewards.promocode',
+    _at(Routes.consumePromocode),
     parse: (json) => PromocodeReward.fromJson(requireObject(json, 'promocode')),
   );
 
@@ -483,53 +390,34 @@ class AccountApi {
 
   /// `GET /accounts/{id}/payment`: the registered payment method.
   Future<PaymentMethodInfo> paymentMethod() => _client.read(
-    '$_base/payment',
-    accept: MediaType.payment,
-    auth: Auth.account,
-    op: 'payment',
+    _at(Routes.payment),
     parse: (json) => PaymentMethodInfo.fromJson(requireObject(json, 'payment')),
   );
 
   /// `GET /accounts/{id}/balance`.
   Future<Balance> balance() => _client.read(
-    '$_base/balance',
-    accept: MediaType.balance,
-    auth: Auth.account,
-    op: 'balance',
+    _at(Routes.balance),
     parse: (json) => Balance.fromJson(requireObject(json, 'balance')),
   );
 
   /// `GET /accounts/{id}/transactions`, with `showRegulationId=true` as the
   /// app's payments screen sends it.
   Future<List<Transaction>> transactions({bool showRegulationId = true}) => _client.read(
-    '$_base/transactions',
+    _at(Routes.transactions),
     query: {if (showRegulationId) 'showRegulationId': true},
-    accept: MediaType.transaction,
-    auth: Auth.account,
-    op: 'transactions',
     parse: (json) => parseList(json, Transaction.fromJson, 'transaction'),
   );
 
   /// `GET /accounts/{id}/transactions/{txId}`, with its sale lines.
   Future<Transaction> transaction(String transactionId) => _client.read(
-    '$_base/transactions/${_seg(transactionId)}',
-    accept: MediaType.transaction,
-    auth: Auth.account,
-    op: 'transaction',
+    _at(Routes.transaction, {'transactionId': transactionId}),
     parse: (json) => Transaction.fromJson(requireObject(json, 'transaction')),
   );
 
-  /// The PDF bill of a charge, `GET .../transactions/{txId}/bill`. The
-  /// official clients send `Content-Type: vnd.transaction.v1` and no
-  /// versioned `Accept`; `Accept: application/pdf` answers `406`. Never
-  /// captured (docs/api.md §3.1, §5.8).
-  Future<Uint8List> transactionBill(String transactionId) => _client.readBytes(
-    '$_base/transactions/${_seg(transactionId)}/bill',
-    accept: MediaType.any,
-    contentType: MediaType.transaction,
-    auth: Auth.account,
-    op: 'transaction.bill',
-  );
+  /// The PDF bill of a charge, `GET .../transactions/{txId}/bill`
+  /// (route [Routes.transactionBill]).
+  Future<Uint8List> transactionBill(String transactionId) =>
+      _client.readBytes(_at(Routes.transactionBill, {'transactionId': transactionId}));
 
   /// `GET /accounts/{id}/sales` (docs/api.md §5.8, §6.6). The three requests of the
   /// app's help screens:
@@ -548,7 +436,7 @@ class AccountApi {
     Set<PaymentStatus> statuses = const {},
     Direction? direction,
   }) => _client.read(
-    '$_base/sales',
+    _at(Routes.sales),
     query: {
       if (infoType != null) 'infoType': infoType.api,
       if (natures.isNotEmpty) 'natures': [for (final n in natures) n.api],
@@ -556,9 +444,6 @@ class AccountApi {
       if (statuses.isNotEmpty) 'status': [for (final s in statuses) s.api],
       if (direction != null) 'direction': direction.api,
     },
-    accept: MediaType.sale,
-    auth: Auth.account,
-    op: 'sales',
     parse: (json) => parseList(json, Sale.fromJson, 'sale'),
   );
 
@@ -566,12 +451,8 @@ class AccountApi {
   /// `POST /accounts/{id}/pay/checkout` (docs/api.md §6.5). Confirm afterwards
   /// with [ProcessRequest.registerPaymentMethod] and the session id.
   Future<WriteResult<CheckoutSession>> openCheckout(CheckoutRequest request) => _client.write(
-    'POST',
-    '$_base/pay/checkout',
+    _at(Routes.checkout),
     body: request.toJson(),
-    contentType: MediaType.pay,
-    accept: MediaType.pay,
-    op: 'checkout',
     parse: (json) => CheckoutSession.fromJson(requireObject(json, 'checkout')),
   );
 
@@ -580,13 +461,10 @@ class AccountApi {
 
   /// Ids of the offers the account may buy, `GET /accounts/{id}/offers`.
   Future<List<int>> availableOfferIds({Set<Platform> platforms = const {}}) => _client.read(
-    '$_base/offers',
+    _at(Routes.accountOffers),
     query: {
       if (platforms.isNotEmpty) 'platform': [for (final p in platforms) p.api].join(','),
     },
-    accept: MediaType.account,
-    auth: Auth.account,
-    op: 'offers.available',
     parse: (json) {
       if (json is! List) throw const FormatException('offer ids: expected a JSON array');
       return [
@@ -599,10 +477,7 @@ class AccountApi {
   /// Eligibility of each offer of a group,
   /// `GET /accounts/{id}/offerGroups/{g}/offers`.
   Future<List<OfferEligibility>> offerGroupEligibility(int groupId) => _client.read(
-    '$_base/offerGroups/$groupId/offers',
-    accept: MediaType.account,
-    auth: Auth.account,
-    op: 'offers.eligibility',
+    _at(Routes.accountOfferGroupOffers, {'groupId': groupId}),
     parse: (json) => parseList(json, OfferEligibility.fromJson, 'offer eligibility'),
   );
 
@@ -614,13 +489,8 @@ class AccountApi {
     required int badgeId,
     required QuoteRequest request,
   }) => _client.write(
-    'POST',
-    '/contracts/${_seg(contract)}/offers/$offerId/supplements/badges/$badgeId/packages',
+    Routes.quote.at({'contract': contract, 'offerId': offerId, 'badgeId': badgeId}),
     body: request.toJson(),
-    contentType: MediaType.json,
-    accept: MediaType.any,
-    idempotent: true,
-    op: 'quote',
     parse: (json) => Quote.fromJson(requireObject(json, 'quote')),
   );
 
@@ -633,12 +503,9 @@ class AccountApi {
   /// [ProcessResult.toResume].
   Future<WriteResult<ProcessResult>> runProcess(ProcessRequest request) {
     return _client.write(
-      'POST',
-      '$_base/processes',
+      _at(Routes.processes),
       query: {if (request.returns.isNotEmpty) 'returns': request.returns},
       body: request.toJson(),
-      contentType: MediaType.processes,
-      accept: MediaType.processes,
       op: 'process.${request.type.api}',
       parse: (json) => ProcessResult.fromJson(requireObject(json, 'process')),
     );
@@ -675,14 +542,7 @@ class AccountApi {
         ),
       );
     }
-    return _client.write(
-      'POST',
-      '$_base/mail',
-      body: form,
-      accept: MediaType.multipart,
-      op: 'support.mail',
-      parse: (_) {},
-    );
+    return _client.write(_at(Routes.supportMail), body: form, parse: (_) {});
   }
 
   // ---------------------------------------------------------------------

@@ -9,6 +9,7 @@ import '../../core/error/failure.dart';
 import '../../core/log/log.dart';
 import 'api_config.dart';
 import 'failure_classifier.dart';
+import 'routes.dart';
 
 /// Persistence hooks, so the store stays free of plugins (and testable).
 typedef LoadText = Future<String?> Function();
@@ -62,25 +63,33 @@ class ClientTokenStore {
     }
     if (_refresh != null) {
       try {
-        return await _request('/auth/access_tokens', {'refreshToken': _refresh}, 'renew');
+        return await _request(Routes.accessTokens.at(), {'refreshToken': _refresh}, 'renew');
       } on AppFailure catch (f) {
         if (f.isNetwork) rethrow;
         log.i('auth', 'client token renewal refused, requesting a new one');
       }
     }
-    return _request('/auth/environments/PRD/client_tokens', {
+    return _request(Routes.clientTokens.at({'environment': 'PRD'}), {
       'code': ApiConfig.clientCode,
       'key': ApiConfig.clientKey,
     }, 'create');
   }
 
-  Future<String> _request(String path, Map<String, Object?> body, String what) async {
+  /// Sends [body] on [call], in its route's shape (no `Accept`, a JSON
+  /// `Content-Type`, as the Android app).
+  Future<String> _request(RouteCall call, Map<String, Object?> body, String what) async {
+    final route = call.route;
     final Response<String> res;
     try {
-      res = await _dio.post<String>(
-        path,
+      res = await _dio.request<String>(
+        call.path,
         data: jsonEncode(body),
-        options: Options(contentType: 'application/json', responseType: ResponseType.plain),
+        options: Options(
+          method: route.method,
+          headers: {'Accept': ?route.accept},
+          contentType: route.contentType,
+          responseType: ResponseType.plain,
+        ),
       );
     } on DioException catch (e, st) {
       final t = classifyTransport(e);

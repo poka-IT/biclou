@@ -16,6 +16,8 @@ Le dépôt fixe Flutter avec `.fvmrc` : toujours `fvm flutter ...` et `fvm dart 
 | Analyse | `fvm flutter analyze` (doit rester à zéro) |
 | Tests | `fvm flutter test` |
 | Sondes de l'API | `fvm dart run tool/probe/<script>.dart` : affichent des statuts et des noms de champs, jamais un jeton |
+| Scan en direct des routes | `fvm flutter run -d emulator-5554 --dart-define-from-file=keys.json --dart-define=BICLOU_LIVE_SCAN=true`, puis `adb exec-out run-as legal.p2p.biclou cat files/live_scan.json > tool/api_reference/live_scan.json` (`docs/api.md` §4.6) |
+| Requêtes des clients officiels | `python3 -I tool/api_reference/extract_web.py --fetch https://velotoulouse.tisseo.fr/` et `extract_android.py --fetch <commit>` vers `tool/api_reference/` |
 | Fond de carte CARTO | `fvm flutter run --dart-define-from-file=keys.json` (même option pour `build`) ; `keys.json` à la racine, ignoré par git : `{"CARTO_KEY": "…"}`. Sans lui, les cartes prennent Esri (`docs/api.md` §11.2) |
 | Captures du site et des stores | `tool/screenshots/capture.sh` avec l'émulateur lancé : `integration_test/screenshots_test.dart` sur données fictives, puis `website/src/assets/screens/` et `fastlane/metadata/android/fr-FR/images/phoneScreenshots/` |
 | Icônes et écran de lancement | `python3 tool/brand/make_icons.py` puis `tool/brand/compress.sh` |
@@ -59,6 +61,7 @@ Règles :
 ## API Cyclocity
 
 - `docs/api.md` est la carte. Une affirmation sur l'API y cite sa source ; sans source, elle est écrite comme hypothèse. Une mesure nouvelle s'y ajoute avec sa date.
+- Toute requête est une route de `lib/data/api/routes.dart` : méthode, chemin, `Accept`, `Content-Type`, genre de corps, source (`docs/api.md` §4.6). `ApiClient` ne prend rien d'autre. Une route nouvelle ou modifiée cite la requête d'un client officiel qu'elle reproduit (`android <interface>`, `web <fonction>`) ou, à défaut, `live` ; puis le scan en direct est relancé et `tool/api_reference/live_scan.json` remplacé. `test/data/api/route_conformance_test.dart` échoue tant que ce n'est pas fait.
 - `ApiClient` (`lib/data/api/api_client.dart`) applique les règles de `docs/api.md` §4 :
   - lecture reprise jusqu'à 3 fois sur 502, 503, 504, connexion refusée ou coupée ; jamais après un délai dépassé ;
   - un 401, ou la page 403 de Tomcat sur une route de compte, renouvelle les jetons une fois ;

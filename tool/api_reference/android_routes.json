@@ -1,0 +1,964 @@
+{
+ "source": "yannlombard/cyclocity-api-doc@32819f123eff9be42dc28000b4dea14038edaba4 README.md §7.8",
+ "app": "com.jcdecaux.vls.lyon 3.6.1 (versionCode 3060199), Retrofit interfaces read with jadx",
+ "headerRule": "only the declared headers; no Accept when none is declared; a body without a declared Content-Type is sent as application/json; charset=UTF-8; a POST without body has no Content-Type (README §4.5)",
+ "routes": [
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/h.a"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/subscriptions/{subscriptionId}/periods/{periodId}/reports",
+   "accept": "application/json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/n.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/a.a"
+  },
+  {
+   "method": "PATCH",
+   "path": "/contracts/{contract}/accounts/{accountId}",
+   "accept": null,
+   "contentType": "application/vnd.account.v4+json",
+   "body": "object",
+   "bodyModel": "PatchAccount",
+   "query": [],
+   "interface": "ug/a.c"
+  },
+  {
+   "method": "PATCH",
+   "path": "/contracts/{contract}/accounts/{accountId}",
+   "accept": null,
+   "contentType": "application/vnd.account.v4+json",
+   "body": "object",
+   "bodyModel": "CompleteAccount",
+   "query": [],
+   "interface": "ug/a.h"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/alerts",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/a.f"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/balance",
+   "accept": "application/vnd.balance.v1+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/f.d"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/bookings",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/d.c"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/bookings",
+   "accept": null,
+   "contentType": "application/json; charset=UTF-8",
+   "body": "object",
+   "bodyModel": "CreateBooking",
+   "query": [],
+   "interface": "ug/d.d"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/cgau",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/a.g"
+  },
+  {
+   "method": "DELETE",
+   "path": "/contracts/{contract}/accounts/{accountId}/devices",
+   "accept": null,
+   "contentType": "application/vnd.message.v2+json",
+   "body": "object",
+   "bodyModel": "Device",
+   "query": [],
+   "interface": "qi/c.b"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/devices",
+   "accept": null,
+   "contentType": "application/vnd.message.v2+json",
+   "body": "object",
+   "bodyModel": "Device",
+   "query": [],
+   "interface": "qi/c.a"
+  },
+  {
+   "method": "DELETE",
+   "path": "/contracts/{contract}/accounts/{accountId}/documents",
+   "accept": null,
+   "contentType": "application/vnd.document.v3+json",
+   "body": "object",
+   "bodyModel": "DeleteDocuments",
+   "query": [],
+   "interface": "qi/d.b"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/documents",
+   "accept": null,
+   "contentType": "multipart/form-data",
+   "body": "multipart",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/d.c"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/mail",
+   "accept": "multipart/form-data",
+   "contentType": "multipart/form-data",
+   "body": "multipart",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/e.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/offerGroups/{group}/offers",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/a.b"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/offers",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/k.c"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/parkings/{parkId}/open",
+   "accept": "application/vnd.parkings.v2+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/h.c"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/pay/checkout",
+   "accept": null,
+   "contentType": "application/vnd.pay.v1+json",
+   "body": "object",
+   "bodyModel": "GetCheckoutInfosBody",
+   "query": [],
+   "interface": "qi/i.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/payment",
+   "accept": "application/vnd.payment.v3+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/a.e"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/periods",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "periodIds"
+   ],
+   "interface": "ug/r.i"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/processes",
+   "accept": null,
+   "contentType": "application/vnd.processes.v2+json",
+   "body": "object",
+   "bodyModel": "Process",
+   "query": [
+    "returns"
+   ],
+   "interface": "ug/m.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/rewards",
+   "accept": "application/vnd.rewards.v5+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/j.a"
+  },
+  {
+   "method": "PATCH",
+   "path": "/contracts/{contract}/accounts/{accountId}/rewards",
+   "accept": null,
+   "contentType": "application/vnd.rewards.v5+json",
+   "body": "object",
+   "bodyModel": "UpdateReward",
+   "query": [],
+   "interface": "qi/j.e"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/rewards/consume/promocode",
+   "accept": "application/vnd.rewards.v5+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/j.b"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/rewards/history",
+   "accept": "application/vnd.rewards.v5+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "page",
+    "limit"
+   ],
+   "interface": "qi/j.c"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/sales",
+   "accept": "application/vnd.sale.v1+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "infoType",
+    "natures",
+    "saleDateAfter",
+    "status",
+    "direction"
+   ],
+   "interface": "qi/f.b"
+  },
+  {
+   "method": "DELETE",
+   "path": "/contracts/{contract}/accounts/{accountId}/stationbookmarks/{stationId}/",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/m.a"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/stationbookmarks/{stationId}/",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/m.b"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/stats",
+   "accept": "application/vnd.stats.v1+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "startDate",
+    "endDate",
+    "period",
+    "statsType"
+   ],
+   "interface": "ug/q.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/subscriptions",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "periods",
+    "typeList",
+    "isLocked"
+   ],
+   "interface": "ug/r.c"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/subscriptions",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "periods"
+   ],
+   "interface": "ug/r.d"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/subscriptions",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "periods",
+    "typeList",
+    "noStatus",
+    "isLocked"
+   ],
+   "interface": "ug/r.e"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/subscriptions/{id}",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "periods"
+   ],
+   "interface": "ug/r.b"
+  },
+  {
+   "method": "PATCH",
+   "path": "/contracts/{contract}/accounts/{accountId}/subscriptions/{id}",
+   "accept": null,
+   "contentType": "application/vnd.subscription.v6+json",
+   "body": "object",
+   "bodyModel": "SubscriptionAutoRenewal",
+   "query": [],
+   "interface": "ug/r.h"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/subscriptions/{id}/statuses",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/r.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/subscriptions/{subscriptionId}/renewaloffers",
+   "accept": "application/vnd.renewalOffer.v2+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "platform"
+   ],
+   "interface": "ug/k.p"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/subscriptions/{subscriptionId}/trips",
+   "accept": null,
+   "contentType": "application/vnd.trip.v6+json",
+   "body": "object",
+   "bodyModel": "ReleaseBikeRequest",
+   "query": [],
+   "interface": "ug/s.d"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/subscriptions/{subscriptionId}/via",
+   "accept": null,
+   "contentType": "application/vnd.subscription.v6+json",
+   "body": "object",
+   "bodyModel": "CreateVia",
+   "query": [],
+   "interface": "ug/r.g"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/transactions",
+   "accept": "application/vnd.transaction.v1+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "showRegulationId"
+   ],
+   "interface": "qi/f.c"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/transactions/{transactionId}",
+   "accept": "application/vnd.transaction.v1+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/f.e"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/transactions/{transactionId}/bill",
+   "accept": null,
+   "contentType": "application/vnd.transaction.v1+json",
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/f.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/trips",
+   "accept": "application/vnd.trip.v6+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "status"
+   ],
+   "interface": "ug/s.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/trips/ongoing",
+   "accept": "application/vnd.trip.v6+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/s.e"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/trips/{tripId}/rate",
+   "accept": null,
+   "contentType": "application/vnd.trip.v6+json",
+   "body": "object",
+   "bodyModel": "Rate",
+   "query": [],
+   "interface": "ug/c.c"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{accountId}/trips/{tripId}/route",
+   "accept": null,
+   "contentType": "application/vnd.trip.v6+json",
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/s.b"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/accounts/{accountId}/trips/{tripId}/route",
+   "accept": null,
+   "contentType": "application/vnd.trip.v6+json",
+   "body": "object",
+   "bodyModel": "List<Point>",
+   "query": [],
+   "interface": "ug/s.c"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/accounts/{email}/id",
+   "accept": "application/json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/a.d"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/assets/{documentId}",
+   "accept": "application/vnd.document.v3+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/d.a"
+  },
+  {
+   "method": "POST",
+   "path": "/auth/access_tokens",
+   "accept": null,
+   "contentType": "application/json; charset=UTF-8",
+   "body": "object",
+   "bodyModel": "CreateAccessToken",
+   "query": [],
+   "interface": "ug/b.a"
+  },
+  {
+   "method": "POST",
+   "path": "/auth/environments/{environment}/client_tokens",
+   "accept": null,
+   "contentType": "application/json; charset=UTF-8",
+   "body": "object",
+   "bodyModel": "CreateClientRefreshToken",
+   "query": [],
+   "interface": "ug/b.b"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/badges/{badgeId}",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/k.t"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/badges/{badgeId}/logo",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/k.g"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/bikemodels",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "isValid"
+   ],
+   "interface": "ug/k.f"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/bikes",
+   "accept": "application/vnd.bikes.v3+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "number"
+   ],
+   "interface": "ug/c.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/bikes",
+   "accept": "application/vnd.bikes.v3+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "stationNumber"
+   ],
+   "interface": "ug/c.b"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/campaigns/{id}",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/e.b"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/cgau",
+   "accept": "application/vnd.cgau.v2+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/k.n"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/cgau/{type}/valid",
+   "accept": "application/vnd.cgau.v2+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/k.i"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/cgau/{type}/valid/file",
+   "accept": "application/vnd.cgau.v2+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/k.k"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/cgau/{type}/versions/{version}/file",
+   "accept": "application/vnd.cgau.v2+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/k.d"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/contents",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "contentType"
+   ],
+   "interface": "qi/a.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/defect-type-groups",
+   "accept": "application/vnd.defect-type-group.v1+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "locale",
+    "withDefectTypes"
+   ],
+   "interface": "qi/b.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/events",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "page",
+    "size"
+   ],
+   "interface": "ug/o.b"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/events/{eventId}",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/o.a"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/faqs/search",
+   "accept": null,
+   "contentType": "application/json; charset=UTF-8",
+   "body": "object",
+   "bodyModel": "FaqsCriterias",
+   "query": [],
+   "interface": "ug/i.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/gbfs/v3/station_information.json",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/j.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/gbfs/v3/station_status.json",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/j.b"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/items/{itemId}/logo",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/k.m"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/news/feed/{platform}",
+   "accept": "application/rss+xml",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/g.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/offerGroups",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "platform"
+   ],
+   "interface": "ug/k.l"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/offerGroups/{group}/offers",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/k.o"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/offers",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/k.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/offers/{offerId}",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/k.b"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/offers/{offerId}/badges/{badgeId}/packages",
+   "accept": null,
+   "contentType": "application/json; charset=UTF-8",
+   "body": "object",
+   "bodyModel": "PackageOptions",
+   "query": [],
+   "interface": "ug/k.s"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/offers/{offerId}/packages",
+   "accept": null,
+   "contentType": "application/json; charset=UTF-8",
+   "body": "object",
+   "bodyModel": "PackageOptions",
+   "query": [],
+   "interface": "ug/k.e"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/offers/{offerId}/supplements",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "isValid"
+   ],
+   "interface": "ug/k.j"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/offers/{offerId}/supplements/badges/{badgeId}/packages",
+   "accept": null,
+   "contentType": "application/json; charset=UTF-8",
+   "body": "object",
+   "bodyModel": "OfferSupplements",
+   "query": [],
+   "interface": "ug/k.v"
+  },
+  {
+   "method": "POST",
+   "path": "/contracts/{contract}/offers/{offerId}/supplements/packages",
+   "accept": null,
+   "contentType": "application/json; charset=UTF-8",
+   "body": "object",
+   "bodyModel": "OfferSupplements",
+   "query": [],
+   "interface": "ug/k.u"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/offers/{offerId}/supplements/{supplementId}/items",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "isValid"
+   ],
+   "interface": "ug/k.h"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/options",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "offerId",
+    "optionType",
+    "isValid"
+   ],
+   "interface": "ug/k.q"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/parkings",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/h.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/parkings",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "number"
+   ],
+   "interface": "qi/h.b"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/proofs/{proofId}/content",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/k.r"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/rewards/configurations",
+   "accept": "application/vnd.rewards.v5+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/j.d"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/shops",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "qi/k.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/sponsoring",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [
+    "platform",
+    "type",
+    "active"
+   ],
+   "interface": "qi/l.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/stations",
+   "accept": "application/vnd.station.v4+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/p.a"
+  },
+  {
+   "method": "GET",
+   "path": "/contracts/{contract}/stations/{number}",
+   "accept": "application/vnd.station.v4+json",
+   "contentType": null,
+   "body": "none",
+   "bodyModel": null,
+   "query": [],
+   "interface": "ug/p.b"
+  }
+ ]
+}

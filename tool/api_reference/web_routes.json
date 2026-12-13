@@ -1,0 +1,1728 @@
+{
+ "source": "official website bundle https://velotoulouse.tisseo.fr/chunk-L34FY4KI.js",
+ "extracted": "2026-12-13",
+ "headerRule": "options from getOptionsHeadersByUrlKey(key) set Accept and Content-Type to the key's group type; without options the wrapper sends Content-Type: application/json and Angular sends its default Accept",
+ "urlKeys": {
+  "accountAlerts": {
+   "url": "/contracts/:contract/accounts/:accountId/alerts",
+   "group": "account",
+   "table": "Ys",
+   "contentType": "application/vnd.account.v4+json"
+  },
+  "accountId": {
+   "url": "/contracts/:contract/accounts/:email/id",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "accountMigrationCheckAccount": {
+   "url": "/contracts/:contract/migrations/:kiwiId/login",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "accountTokens": {
+   "url": "/environments/:env/account_tokens",
+   "group": "auth",
+   "table": "rA",
+   "contentType": "application/json"
+  },
+  "allAccounts": {
+   "url": "/contracts/:contract/accounts",
+   "group": "accountv3",
+   "table": "Ys",
+   "contentType": "application/vnd.account.v3+json"
+  },
+  "allContractFeatures": {
+   "url": "/contracts/:contract/features",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "allContracts": {
+   "url": "/contracts",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "allOffers": {
+   "url": "/contracts/:contract/offers",
+   "group": "offer",
+   "table": "Ys",
+   "contentType": "application/vnd.offer.v2+json"
+  },
+  "allOffersFilterOnAccount": {
+   "url": "/contracts/:contract/accounts/:accountId/offers",
+   "group": "account",
+   "table": "Ys",
+   "contentType": "application/vnd.account.v4+json"
+  },
+  "allOffersIdFilterOnAccountAndSubscription": {
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions/:subscriptionId/renewaloffers",
+   "group": "renewalOffer",
+   "table": "Ys",
+   "contentType": "application/vnd.renewalOffer.v2+json"
+  },
+  "allParkings": {
+   "url": "/contracts/:contract/parks",
+   "group": "parkings",
+   "table": "iA",
+   "contentType": "application/json"
+  },
+  "allStations": {
+   "url": "",
+   "group": "stations",
+   "table": "iA",
+   "contentType": "application/json"
+  },
+  "allStatuses": {
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions/:subscriptionId/statuses",
+   "group": "subscription",
+   "table": "Ys",
+   "contentType": "application/vnd.subscription.v6+json"
+  },
+  "allSubscriptions": {
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions",
+   "group": "subscriptions",
+   "table": "Ys",
+   "contentType": "application/vnd.subscription.v6+json"
+  },
+  "allTrips": {
+   "url": "/contracts/:contract/accounts/:accountId/trips",
+   "group": "trips",
+   "table": "Ys",
+   "contentType": "application/vnd.trip.v5+json"
+  },
+  "bikeModelPicture": {
+   "url": "/contracts/:contract/bikemodels/:id/picture",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "bikeModelsByAccount": {
+   "url": "/contracts/:contract/accounts/:accountId/bikemodel",
+   "group": "bikeModels",
+   "table": "Ys",
+   "contentType": "application/vnd.bikemodel.v1+json"
+  },
+  "bikeRating": {
+   "url": "/contracts/:contract/bikes/ratings",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "bookMarkedStation": {
+   "url": "/contracts/:contract/accounts/:accountId/stationbookmarks/:stationId",
+   "group": "account",
+   "table": "Ys",
+   "contentType": "application/vnd.account.v4+json"
+  },
+  "cases": {
+   "url": "/contracts/:contract/accounts/:accountId/cases",
+   "group": "account",
+   "table": "Ys",
+   "contentType": "application/vnd.account.v4+json"
+  },
+  "checkout": {
+   "url": "/contracts/:contract/accounts/:accountId/pay/checkout",
+   "group": "pay",
+   "table": "Ys",
+   "contentType": "application/vnd.pay.v1+json"
+  },
+  "clientsTokens": {
+   "url": "/environments/:env/client_tokens",
+   "group": "auth",
+   "table": "rA",
+   "contentType": "application/json"
+  },
+  "configRewards": {
+   "url": "/contracts/:contract/rewards/configurations",
+   "group": "rewards",
+   "table": "Ys",
+   "contentType": "application/vnd.rewards.v5+json"
+  },
+  "confirmProcess": {
+   "url": "/contracts/:contract/accounts/:accountId/processes/:processId",
+   "group": "processes",
+   "table": "Ys",
+   "contentType": "application/vnd.processes.v2+json"
+  },
+  "contractOfferReports": {
+   "url": "/contracts/:contract/offers/:offer/reports",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "documentsContractAccountContext": {
+   "url": "/contracts/:contract/accounts/:accountId/documents/:id",
+   "group": "documents",
+   "table": "Ys",
+   "contentType": "application/vnd.document.v3+json"
+  },
+  "documentsContractContext": {
+   "url": "/contracts/:contract/assets/:id",
+   "group": "documents",
+   "table": "Ys",
+   "contentType": "application/vnd.document.v3+json"
+  },
+  "faqByid": {
+   "url": "/contracts/:contract/faqs/:faqId",
+   "group": "faqs",
+   "table": "Ys",
+   "contentType": "application/vnd.faq.v2+json"
+  },
+  "faqSearch": {
+   "url": "/contracts/:contract/faqs/search",
+   "group": "faqs",
+   "table": "Ys",
+   "contentType": "application/vnd.faq.v2+json"
+  },
+  "faqTopics": {
+   "url": "/contracts/:contract/topics",
+   "group": "topics",
+   "table": "Ys",
+   "contentType": "application/vnd.topic.v2+json"
+  },
+  "getAllCGAUs": {
+   "url": "/contracts/:contract/cgau",
+   "group": "cgau",
+   "table": "Ys",
+   "contentType": "application/vnd.cgau.v2+json"
+  },
+  "getBalance": {
+   "url": "/contracts/:contract/accounts/:accountId/balance",
+   "group": "invoices",
+   "table": "Ys",
+   "contentType": "application/vnd.balance.v1+json"
+  },
+  "getBikeModel": {
+   "url": "/contracts/:contract/bikemodels/:bikeModelId",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getBikeModelByAccount": {
+   "url": "/contracts/:contract/accounts/:accountId/bikemodel",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getBikeModels": {
+   "url": "/contracts/:contract/bikemodels",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getBikes": {
+   "url": "/contracts/:contract/bikes",
+   "group": "bikes",
+   "table": "Ys",
+   "contentType": "application/vnd.bikes.v4+json"
+  },
+  "getCGAUFile": {
+   "url": "/contracts/:contract/cgau/:id/file",
+   "group": "cgau",
+   "table": "Ys",
+   "contentType": "application/vnd.cgau.v2+json"
+  },
+  "getCard": {
+   "url": "/contracts/:contract/cards/search",
+   "group": "cards",
+   "table": "Ys",
+   "contentType": "application/vnd.card.v3+json"
+  },
+  "getCgauByVersion": {
+   "url": "/contracts/:contract/cgau/:cgauType/versions/:cgauVersion",
+   "group": "cgau",
+   "table": "Ys",
+   "contentType": "application/vnd.cgau.v2+json"
+  },
+  "getContents": {
+   "url": "/contracts/:contract/contents",
+   "group": "contents",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getDocument": {
+   "url": "/contracts/:contract/documents/:documentId",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getGTUFileByTypeAndVersion": {
+   "url": "/contracts/:contract/cgau/:cgauType/versions/:cgauVersion/file",
+   "group": "cgau",
+   "table": "Ys",
+   "contentType": "application/vnd.cgau.v2+json"
+  },
+  "getItemsSupplements": {
+   "url": "/contracts/:contract/offers/:offerId/supplements/:supplementId/items",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getOfferGroupImage": {
+   "url": "/contracts/:contract/offerGroups/:groupId/picture",
+   "group": "offer",
+   "table": "Ys",
+   "contentType": "application/vnd.offer.v2+json"
+  },
+  "getOfferPackage": {
+   "url": "/contracts/:contract/offers/:offerId/supplements/badges/:badgeId/packages",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getOfferPrice": {
+   "url": "/contracts/:contract/offers/:offerId/price",
+   "group": "offer",
+   "table": "Ys",
+   "contentType": "application/vnd.offer.v2+json"
+  },
+  "getOneStationEvent": {
+   "url": "/contracts/:contract/events/:eventId",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getOptions": {
+   "url": "/contracts/:contract/options",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getParkings": {
+   "url": "/contracts/:contract/parkings",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getParkingsID": {
+   "url": "/contracts/:contract/parkings/:parkingID",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getPayments": {
+   "url": "/contracts/:contract/accounts/:accountId/sales",
+   "group": "sales",
+   "table": "Ys",
+   "contentType": "application/vnd.sale.v1+json"
+  },
+  "getProof": {
+   "url": "/contracts/:contract/proofs/:id/content",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getShops": {
+   "url": "/contracts/:contract/shops",
+   "group": "shops",
+   "table": "Ys",
+   "contentType": "application/vnd.shop.v1+json"
+  },
+  "getStationEvents": {
+   "url": "/contracts/:contract/events",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getStations": {
+   "url": "/contracts/:contract/stations",
+   "group": "stations",
+   "table": "Ys",
+   "contentType": "application/vnd.station.v4+json"
+  },
+  "getStatistics": {
+   "url": "/contracts/:contract/accounts/:accountId/stats",
+   "group": "stats",
+   "table": "Ys",
+   "contentType": "application/vnd.stats.v1+json"
+  },
+  "getSupplement": {
+   "url": "/contracts/:contract/offers/:offerId/supplements/:supplementId",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getSupplements": {
+   "url": "/contracts/:contract/offers/:offerId/supplements",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getTransactionSales": {
+   "url": "/contracts/:contract/accounts/:accountId/transactions/:transaction",
+   "group": "transactions",
+   "table": "Ys",
+   "contentType": "application/vnd.transaction.v1+json"
+  },
+  "getTransactions": {
+   "url": "/contracts/:contract/accounts/:accountId/transactions",
+   "group": "transactions",
+   "table": "Ys",
+   "contentType": "application/vnd.transaction.v1+json"
+  },
+  "getValidCGAU": {
+   "url": "/contracts/:contract/cgau/valid",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "getValidGTUByType": {
+   "url": "/contracts/:contract/cgau/:cgauType/valid",
+   "group": "cgau",
+   "table": "Ys",
+   "contentType": "application/vnd.cgau.v2+json"
+  },
+  "getValidGTUFileByType": {
+   "url": "/contracts/:contract/cgau/:cgauType/valid/file",
+   "group": "cgau",
+   "table": "Ys",
+   "contentType": "application/vnd.cgau.v2+json"
+  },
+  "getVuOfferPackage": {
+   "url": "/contracts/:contract/offers/:offerId/supplements/packages",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "infosFromVLS1WithKiwiOrEmailVLS2": {
+   "url": "/contracts/:contract/migrations",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "isAccountRentingBikeCurrently": {
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions/:subscriptionId/rentbike",
+   "group": "subscription",
+   "table": "Ys",
+   "contentType": "application/vnd.subscription.v6+json"
+  },
+  "newscasts": {
+   "url": "/contracts/:contract/news/feed/:imagesize",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "offersByGroupId": {
+   "url": "/contracts/:contract/offerGroups/:groupId/offers",
+   "group": "offer",
+   "table": "Ys",
+   "contentType": "application/vnd.offer.v2+json"
+  },
+  "offersGroups": {
+   "url": "/contracts/:contract/offerGroups",
+   "group": "offer",
+   "table": "Ys",
+   "contentType": "application/vnd.offer.v2+json"
+  },
+  "oneAccount": {
+   "url": "/contracts/:contract/accounts/:accountId/",
+   "group": "account",
+   "table": "Ys",
+   "contentType": "application/vnd.account.v4+json"
+  },
+  "oneContract": {
+   "url": "/contracts/:name",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "oneContractFeature": {
+   "url": "/contracts/:contract/features/:feature",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "oneOffer": {
+   "url": "/contracts/:contract/offers/:offerID",
+   "group": "offer",
+   "table": "Ys",
+   "contentType": "application/vnd.offer.v2+json"
+  },
+  "oneStation": {
+   "url": "/contracts/:contract/stations/:id",
+   "group": "stations",
+   "table": "Ys",
+   "contentType": "application/vnd.station.v4+json"
+  },
+  "oneStationInfo": {
+   "url": "/contracts/:contract/stations/:id/info",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "oneSubscription": {
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions/:subscriptionId",
+   "group": "subscriptions",
+   "table": "Ys",
+   "contentType": "application/vnd.subscription.v6+json"
+  },
+  "openDataStations": {
+   "url": "/open-data-platform-webapp/vls/v3/stations",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "optionPicture": {
+   "url": "/contracts/:contract/options/:id/logo",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "payment": {
+   "url": "/contracts/:contract/accounts/:accountId/payment",
+   "group": "payment",
+   "table": "Ys",
+   "contentType": "application/vnd.payment.v3+json"
+  },
+  "paymentMandateDocument": {
+   "url": "/contracts/:contract/accounts/:accountId/payment/mandate",
+   "group": "payment",
+   "table": "Ys",
+   "contentType": "application/vnd.payment.v3+json"
+  },
+  "process": {
+   "url": "/contracts/:contract/accounts/:accountId/processes",
+   "group": "processes",
+   "table": "Ys",
+   "contentType": "application/vnd.processes.v2+json"
+  },
+  "proofById": {
+   "url": "/contracts/:contract/locales/:locale/proofs/:proofId",
+   "group": "proofs",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "proofs": {
+   "url": "/contracts/:contract/locales/:locale/proofs",
+   "group": "proofs",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "refreshToken": {
+   "url": "/access_tokens",
+   "group": "auth",
+   "table": "rA",
+   "contentType": "application/json"
+  },
+  "register": {
+   "url": "/contracts/:contract/accounts/:accountId/pay/payment-infos/register",
+   "group": "pay",
+   "table": "Ys",
+   "contentType": "application/vnd.pay.v1+json"
+  },
+  "searchStationsEvents": {
+   "url": "/contracts/:contract/events/:search",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "sponsoring": {
+   "url": "/contracts/:contract/sponsoring",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "stationInformation": {
+   "url": "/contracts/:contract/gbfs/:version/station_information.json",
+   "group": "gbfs",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "stationStatus": {
+   "url": "/contracts/:contract/gbfs/:version/station_status.json",
+   "group": "gbfs",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "statusesByStatus": {
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions/:subscriptionId/statuses/:status",
+   "group": "subscription",
+   "table": "Ys",
+   "contentType": "application/vnd.subscription.v6+json"
+  },
+  "subscriptionReceipt": {
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions/:subscriptionId/periods/:periodId/reports",
+   "group": "reports",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "subscriptionSendMessage": {
+   "url": "/contracts/:contract/accounts/:accountId/mail",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "supplementPicture": {
+   "url": "/contracts/:contract/items/:id/logo",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "supportById": {
+   "url": "/contracts/:contract/badges/:id",
+   "group": "supports",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "supportLogo": {
+   "url": "/contracts/:contract/badges/:id/logo",
+   "group": "supports",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "transactionProof": {
+   "url": "/contracts/:contract/accounts/:accountId/transactions/:transaction/bill",
+   "group": "transactions",
+   "table": "Ys",
+   "contentType": "application/vnd.transaction.v1+json"
+  },
+  "updateAccountMigration": {
+   "url": "/contracts/:contract/migrations/:accountMigrationId",
+   "group": "unversioned",
+   "table": "Ys",
+   "contentType": "application/json"
+  },
+  "userOffersByGroup": {
+   "url": "/contracts/:contract/accounts/:accountId/offerGroups/:groupId/offers",
+   "group": "account",
+   "table": "Ys",
+   "contentType": "application/vnd.account.v4+json"
+  },
+  "userRewards": {
+   "url": "/contracts/:contract/accounts/:accountId/rewards",
+   "group": "rewards",
+   "table": "Ys",
+   "contentType": "application/vnd.rewards.v5+json"
+  },
+  "validateCGAUs": {
+   "url": "/contracts/:contract/accounts/:accountId/cgau",
+   "group": "account",
+   "table": "Ys",
+   "contentType": "application/vnd.account.v4+json"
+  }
+ },
+ "calls": [
+  {
+   "function": "get403",
+   "method": "GET",
+   "urlKey": null,
+   "url": null,
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getCalendarTranslation",
+   "method": "GET",
+   "urlKey": null,
+   "url": null,
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getLegalNoticesHtml",
+   "method": "GET",
+   "urlKey": null,
+   "url": null,
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getListOfCountries",
+   "method": "GET",
+   "urlKey": null,
+   "url": null,
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getLocales",
+   "method": "GET",
+   "urlKey": null,
+   "url": null,
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getPrivacyPolicyHtml",
+   "method": "GET",
+   "urlKey": null,
+   "url": null,
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getStopWords",
+   "method": "GET",
+   "urlKey": null,
+   "url": null,
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getTranslations",
+   "method": "GET",
+   "urlKey": null,
+   "url": null,
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "whatismyip",
+   "method": "GET",
+   "urlKey": null,
+   "url": null,
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getAccessTokenFromRefreshToken",
+   "method": "POST",
+   "urlKey": "refreshToken",
+   "url": "/access_tokens",
+   "headerKey": null,
+   "options": "custom: this.defaultOptions()",
+   "accept": "custom",
+   "contentType": "custom",
+   "body": "parameter",
+   "query": []
+  },
+  {
+   "function": "fetchOneAccount",
+   "method": "GET",
+   "urlKey": "oneAccount",
+   "url": "/contracts/:contract/accounts/:accountId/",
+   "headerKey": "oneAccount",
+   "options": "endpoint",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": "application/vnd.account.v4+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchOneAccountByContract",
+   "method": "GET",
+   "urlKey": "oneAccount",
+   "url": "/contracts/:contract/accounts/:accountId/",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "updateAccount",
+   "method": "PATCH",
+   "urlKey": "oneAccount",
+   "url": "/contracts/:contract/accounts/:accountId/",
+   "headerKey": "oneAccount",
+   "options": "endpoint",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": "application/vnd.account.v4+json",
+   "body": "parameter",
+   "query": []
+  },
+  {
+   "function": "fetchAccountAlerts",
+   "method": "GET",
+   "urlKey": "accountAlerts",
+   "url": "/contracts/:contract/accounts/:accountId/alerts",
+   "headerKey": "accountAlerts",
+   "options": "endpoint",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": "application/vnd.account.v4+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getBalance",
+   "method": "GET",
+   "urlKey": "getBalance",
+   "url": "/contracts/:contract/accounts/:accountId/balance",
+   "headerKey": "getBalance",
+   "options": "endpoint",
+   "accept": "application/vnd.balance.v1+json",
+   "contentType": "application/vnd.balance.v1+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getBikeModels",
+   "method": "GET",
+   "urlKey": "getBikeModelByAccount",
+   "url": "/contracts/:contract/accounts/:accountId/bikemodel",
+   "headerKey": "bikeModelsByAccount",
+   "options": "endpoint",
+   "accept": "application/vnd.bikemodel.v1+json",
+   "contentType": "application/vnd.bikemodel.v1+json",
+   "body": "none",
+   "query": [
+    "isValid"
+   ]
+  },
+  {
+   "function": "getCasesPage",
+   "method": "GET",
+   "urlKey": "cases",
+   "url": "/contracts/:contract/accounts/:accountId/cases",
+   "headerKey": "cases",
+   "options": "endpoint",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": "application/vnd.account.v4+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchValidatedCGAUs",
+   "method": "GET",
+   "urlKey": "validateCGAUs",
+   "url": "/contracts/:contract/accounts/:accountId/cgau",
+   "headerKey": "validateCGAUs",
+   "options": "endpoint",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": "application/vnd.account.v4+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "sendMessage",
+   "method": "POST",
+   "urlKey": "subscriptionSendMessage",
+   "url": "/contracts/:contract/accounts/:accountId/mail",
+   "headerKey": null,
+   "options": "custom: {headers:new v1({\"Content-Type\":\"multipart/formGroup-data\"})}",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "multipart/form-data",
+   "body": "parameter",
+   "query": []
+  },
+  {
+   "function": "fetchUserOffersByGroup",
+   "method": "GET",
+   "urlKey": "userOffersByGroup",
+   "url": "/contracts/:contract/accounts/:accountId/offerGroups/:groupId/offers",
+   "headerKey": "userOffersByGroup",
+   "options": "endpoint",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": "application/vnd.account.v4+json",
+   "body": "none",
+   "query": [
+    "platform"
+   ]
+  },
+  {
+   "function": "fetchAllOffersIdsFilteredOnAccount",
+   "method": "GET",
+   "urlKey": "allOffersFilterOnAccount",
+   "url": "/contracts/:contract/accounts/:accountId/offers",
+   "headerKey": "allOffersFilterOnAccount",
+   "options": "endpoint",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": "application/vnd.account.v4+json",
+   "body": "none",
+   "query": [
+    "platform"
+   ]
+  },
+  {
+   "function": "getCheckoutPage",
+   "method": "POST",
+   "urlKey": "checkout",
+   "url": "/contracts/:contract/accounts/:accountId/pay/checkout",
+   "headerKey": "checkout",
+   "options": "endpoint",
+   "accept": "application/vnd.pay.v1+json",
+   "contentType": "application/vnd.pay.v1+json",
+   "body": "json-string",
+   "query": []
+  },
+  {
+   "function": "fetchPaymentInfos",
+   "method": "GET",
+   "urlKey": "payment",
+   "url": "/contracts/:contract/accounts/:accountId/payment",
+   "headerKey": "payment",
+   "options": "endpoint",
+   "accept": "application/vnd.payment.v3+json",
+   "contentType": "application/vnd.payment.v3+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchMandateDocument",
+   "method": "GET",
+   "urlKey": "paymentMandateDocument",
+   "url": "/contracts/:contract/accounts/:accountId/payment/mandate",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "create",
+   "method": "POST",
+   "urlKey": "process",
+   "url": "/contracts/:contract/accounts/:accountId/processes",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "json-string",
+   "query": []
+  },
+  {
+   "function": "generic",
+   "method": "POST",
+   "urlKey": "process",
+   "url": "/contracts/:contract/accounts/:accountId/processes",
+   "headerKey": "process",
+   "options": "endpoint",
+   "accept": "application/vnd.processes.v2+json",
+   "contentType": "application/vnd.processes.v2+json",
+   "body": "parameter",
+   "query": []
+  },
+  {
+   "function": "confirm",
+   "method": "PATCH",
+   "urlKey": "confirmProcess",
+   "url": "/contracts/:contract/accounts/:accountId/processes/:processId",
+   "headerKey": "confirmProcess",
+   "options": "endpoint",
+   "accept": "application/vnd.processes.v2+json",
+   "contentType": "application/vnd.processes.v2+json",
+   "body": "empty-object",
+   "query": []
+  },
+  {
+   "function": "getUserRewardsPreference",
+   "method": "GET",
+   "urlKey": "userRewards",
+   "url": "/contracts/:contract/accounts/:accountId/rewards",
+   "headerKey": "userRewards",
+   "options": "endpoint",
+   "accept": "application/vnd.rewards.v5+json",
+   "contentType": "application/vnd.rewards.v5+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "patchRewardsActivation",
+   "method": "PATCH",
+   "urlKey": "userRewards",
+   "url": "/contracts/:contract/accounts/:accountId/rewards",
+   "headerKey": "userRewards",
+   "options": "endpoint",
+   "accept": "application/vnd.rewards.v5+json",
+   "contentType": "application/vnd.rewards.v5+json",
+   "body": "object",
+   "query": []
+  },
+  {
+   "function": "deleteStationFromBookMark",
+   "method": "DELETE",
+   "urlKey": "bookMarkedStation",
+   "url": "/contracts/:contract/accounts/:accountId/stationbookmarks/:stationId",
+   "headerKey": "bookMarkedStation",
+   "options": "endpoint",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": "application/vnd.account.v4+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "addStationToBookMark",
+   "method": "POST",
+   "urlKey": "bookMarkedStation",
+   "url": "/contracts/:contract/accounts/:accountId/stationbookmarks/:stationId",
+   "headerKey": "bookMarkedStation",
+   "options": "endpoint",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": "application/vnd.account.v4+json",
+   "body": "empty-object",
+   "query": []
+  },
+  {
+   "function": "fetchStatistics",
+   "method": "GET",
+   "urlKey": "getStatistics",
+   "url": "/contracts/:contract/accounts/:accountId/stats",
+   "headerKey": "getStatistics",
+   "options": "endpoint",
+   "accept": "application/vnd.stats.v1+json",
+   "contentType": "application/vnd.stats.v1+json",
+   "body": "none",
+   "query": [
+    "endDate",
+    "period",
+    "startDate"
+   ]
+  },
+  {
+   "function": "fetchSubscriptions",
+   "method": "GET",
+   "urlKey": "allSubscriptions",
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions",
+   "headerKey": "allSubscriptions",
+   "options": "endpoint",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": "application/vnd.subscription.v6+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchSubscription",
+   "method": "GET",
+   "urlKey": "oneSubscription",
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions/:subscriptionId",
+   "headerKey": "oneSubscription",
+   "options": "endpoint",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": "application/vnd.subscription.v6+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "patchSubscription",
+   "method": "PATCH",
+   "urlKey": "oneSubscription",
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions/:subscriptionId",
+   "headerKey": "oneSubscription",
+   "options": "endpoint",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": "application/vnd.subscription.v6+json",
+   "body": "parameter",
+   "query": []
+  },
+  {
+   "function": "fetchSubscriptionPeriodReport",
+   "method": "POST",
+   "urlKey": "subscriptionReceipt",
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions/:subscriptionId/periods/:periodId/reports",
+   "headerKey": null,
+   "options": "custom: {responseType:\"blob\"}",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "empty-object",
+   "query": []
+  },
+  {
+   "function": "getSubscriptionReceipt",
+   "method": "POST",
+   "urlKey": "subscriptionReceipt",
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions/:subscriptionId/periods/:periodId/reports",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "expression",
+   "query": []
+  },
+  {
+   "function": "fetchAllOffersIdsFilteredOnAccountAndSubscription",
+   "method": "GET",
+   "urlKey": "allOffersIdFilterOnAccountAndSubscription",
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions/:subscriptionId/renewaloffers",
+   "headerKey": "allOffersIdFilterOnAccountAndSubscription",
+   "options": "endpoint",
+   "accept": "application/vnd.renewalOffer.v2+json",
+   "contentType": "application/vnd.renewalOffer.v2+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getSubscriptionStatus",
+   "method": "GET",
+   "urlKey": "allStatuses",
+   "url": "/contracts/:contract/accounts/:accountId/subscriptions/:subscriptionId/statuses",
+   "headerKey": "allStatuses",
+   "options": "endpoint",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": "application/vnd.subscription.v6+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchAllTransactions",
+   "method": "GET",
+   "urlKey": "getTransactions",
+   "url": "/contracts/:contract/accounts/:accountId/transactions",
+   "headerKey": "getTransactions",
+   "options": "endpoint",
+   "accept": "application/vnd.transaction.v1+json",
+   "contentType": "application/vnd.transaction.v1+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchTransactionSales",
+   "method": "GET",
+   "urlKey": "getTransactionSales",
+   "url": "/contracts/:contract/accounts/:accountId/transactions/:transaction",
+   "headerKey": "getTransactionSales",
+   "options": "endpoint",
+   "accept": "application/vnd.transaction.v1+json",
+   "contentType": "application/vnd.transaction.v1+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchTransactionSales",
+   "method": "GET",
+   "urlKey": "getTransactionSales",
+   "url": "/contracts/:contract/accounts/:accountId/transactions/:transaction",
+   "headerKey": "getTransactionSales",
+   "options": "endpoint",
+   "accept": "application/vnd.transaction.v1+json",
+   "contentType": "application/vnd.transaction.v1+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getTransactionProof",
+   "method": "GET",
+   "urlKey": "transactionProof",
+   "url": "/contracts/:contract/accounts/:accountId/transactions/:transaction/bill",
+   "headerKey": null,
+   "options": "custom: {headers:new v1().set(\"Content-Type\",\"application/vnd.transaction.v1+json\"),responseType:\"blob\"}",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/vnd.transaction.v1+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchAllTrips",
+   "method": "GET",
+   "urlKey": "allTrips",
+   "url": "/contracts/:contract/accounts/:accountId/trips",
+   "headerKey": "allTrips",
+   "options": "endpoint",
+   "accept": "application/vnd.trip.v5+json",
+   "contentType": "application/vnd.trip.v5+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getAccountId",
+   "method": "GET",
+   "urlKey": "accountId",
+   "url": "/contracts/:contract/accounts/:email/id",
+   "headerKey": "accountId",
+   "options": "endpoint",
+   "accept": "application/json",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchByContext",
+   "method": "GET",
+   "urlKey": "documentsContractContext",
+   "url": "/contracts/:contract/assets/:id",
+   "headerKey": "documentsContractContext",
+   "options": "endpoint",
+   "accept": "application/vnd.document.v3+json",
+   "contentType": "application/vnd.document.v3+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getSupportById",
+   "method": "GET",
+   "urlKey": "supportById",
+   "url": "/contracts/:contract/badges/:id",
+   "headerKey": "getSupportById",
+   "options": "endpoint",
+   "accept": null,
+   "contentType": null,
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getBadgeLogo",
+   "method": "GET",
+   "urlKey": "supportLogo",
+   "url": "/contracts/:contract/badges/:id/logo",
+   "headerKey": "supportLogo",
+   "options": "endpoint",
+   "accept": "application/json",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getBikeModels",
+   "method": "GET",
+   "urlKey": "getBikeModels",
+   "url": "/contracts/:contract/bikemodels",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": [
+    "isValid"
+   ]
+  },
+  {
+   "function": "getBikeModel",
+   "method": "GET",
+   "urlKey": "getBikeModel",
+   "url": "/contracts/:contract/bikemodels/:bikeModelId",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getBikeModelPicture",
+   "method": "GET",
+   "urlKey": "bikeModelPicture",
+   "url": "/contracts/:contract/bikemodels/:id/picture",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchValidCGAU",
+   "method": "GET",
+   "urlKey": "getValidGTUByType",
+   "url": "/contracts/:contract/cgau/:cgauType/valid",
+   "headerKey": "getValidGTUByType",
+   "options": "endpoint",
+   "accept": "application/vnd.cgau.v2+json",
+   "contentType": "application/vnd.cgau.v2+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getValidGTUFileByType",
+   "method": "GET",
+   "urlKey": "getValidGTUFileByType",
+   "url": "/contracts/:contract/cgau/:cgauType/valid/file",
+   "headerKey": "getValidGTUFileByType",
+   "options": "endpoint",
+   "accept": "application/vnd.cgau.v2+json",
+   "contentType": "application/vnd.cgau.v2+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchCGAUFile",
+   "method": "GET",
+   "urlKey": "getCGAUFile",
+   "url": "/contracts/:contract/cgau/:id/file",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchDocument",
+   "method": "GET",
+   "urlKey": "getDocument",
+   "url": "/contracts/:contract/documents/:documentId",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchContractFeatures",
+   "method": "GET",
+   "urlKey": "allContractFeatures",
+   "url": "/contracts/:contract/features",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getSupplementPicture",
+   "method": "GET",
+   "urlKey": "supplementPicture",
+   "url": "/contracts/:contract/items/:id/logo",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getProofById",
+   "method": "GET",
+   "urlKey": "proofById",
+   "url": "/contracts/:contract/locales/:locale/proofs/:proofId",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchVLS1InfosWithVls2",
+   "method": "GET",
+   "urlKey": "infosFromVLS1WithKiwiOrEmailVLS2",
+   "url": "/contracts/:contract/migrations",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "updateAccountMigration",
+   "method": "PATCH",
+   "urlKey": "updateAccountMigration",
+   "url": "/contracts/:contract/migrations/:accountMigrationId",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "parameter",
+   "query": []
+  },
+  {
+   "function": "checkExistenceOfAccountVLS1",
+   "method": "POST",
+   "urlKey": "accountMigrationCheckAccount",
+   "url": "/contracts/:contract/migrations/:kiwiId/login",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "object",
+   "query": []
+  },
+  {
+   "function": "fetchOffersGroups",
+   "method": "GET",
+   "urlKey": "offersGroups",
+   "url": "/contracts/:contract/offerGroups",
+   "headerKey": "offersGroups",
+   "options": "endpoint",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": "application/vnd.offer.v2+json",
+   "body": "none",
+   "query": [
+    "platform"
+   ]
+  },
+  {
+   "function": "fetchAllOffersByGroupId",
+   "method": "GET",
+   "urlKey": "offersByGroupId",
+   "url": "/contracts/:contract/offerGroups/:groupId/offers",
+   "headerKey": "offersByGroupId",
+   "options": "endpoint",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": "application/vnd.offer.v2+json",
+   "body": "none",
+   "query": [
+    "platform"
+   ]
+  },
+  {
+   "function": "fetchOfferGroupImage",
+   "method": "GET",
+   "urlKey": "getOfferGroupImage",
+   "url": "/contracts/:contract/offerGroups/:groupId/picture",
+   "headerKey": "getOfferGroupImage",
+   "options": "endpoint",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": "application/vnd.offer.v2+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchOffers",
+   "method": "GET",
+   "urlKey": "allOffers",
+   "url": "/contracts/:contract/offers",
+   "headerKey": "allOffers",
+   "options": "endpoint",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": "application/vnd.offer.v2+json",
+   "body": "none",
+   "query": [
+    "platform"
+   ]
+  },
+  {
+   "function": "fetchOffersOnSpecificPlatform",
+   "method": "GET",
+   "urlKey": "allOffers",
+   "url": "/contracts/:contract/offers",
+   "headerKey": "allOffers",
+   "options": "endpoint",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": "application/vnd.offer.v2+json",
+   "body": "none",
+   "query": [
+    "platform"
+   ]
+  },
+  {
+   "function": "sendContractOfferReport",
+   "method": "POST",
+   "urlKey": "contractOfferReports",
+   "url": "/contracts/:contract/offers/:offer/reports",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "parameter",
+   "query": []
+  },
+  {
+   "function": "fetchOneOffer",
+   "method": "GET",
+   "urlKey": "oneOffer",
+   "url": "/contracts/:contract/offers/:offerID",
+   "headerKey": "oneOffer",
+   "options": "endpoint",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": "application/vnd.offer.v2+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getOfferPrice",
+   "method": "POST",
+   "urlKey": "getOfferPrice",
+   "url": "/contracts/:contract/offers/:offerId/price",
+   "headerKey": "getOfferPrice",
+   "options": "endpoint",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": "application/vnd.offer.v2+json",
+   "body": "parameter",
+   "query": []
+  },
+  {
+   "function": "fetchOfferSupplements",
+   "method": "GET",
+   "urlKey": "getSupplements",
+   "url": "/contracts/:contract/offers/:offerId/supplements",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": [
+    "isValid"
+   ]
+  },
+  {
+   "function": "getOfferSupplement",
+   "method": "GET",
+   "urlKey": "getSupplements",
+   "url": "/contracts/:contract/offers/:offerId/supplements",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": [
+    "isValid"
+   ]
+  },
+  {
+   "function": "fetchItemSupplements",
+   "method": "GET",
+   "urlKey": "getItemsSupplements",
+   "url": "/contracts/:contract/offers/:offerId/supplements/:supplementId/items",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getOfferPackage",
+   "method": "POST",
+   "urlKey": "getOfferPackage",
+   "url": "/contracts/:contract/offers/:offerId/supplements/badges/:badgeId/packages",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "parameter",
+   "query": []
+  },
+  {
+   "function": "getVuOfferPackage",
+   "method": "POST",
+   "urlKey": "getVuOfferPackage",
+   "url": "/contracts/:contract/offers/:offerId/supplements/packages",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "parameter",
+   "query": []
+  },
+  {
+   "function": "fetchOfferOptions",
+   "method": "GET",
+   "urlKey": "getOptions",
+   "url": "/contracts/:contract/options",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": [
+    "isValid",
+    "offerId"
+   ]
+  },
+  {
+   "function": "fetchOfferOptionsByType",
+   "method": "GET",
+   "urlKey": "getOptions",
+   "url": "/contracts/:contract/options",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": [
+    "isValid",
+    "offerId",
+    "optionType"
+   ]
+  },
+  {
+   "function": "getOptions",
+   "method": "GET",
+   "urlKey": "getOptions",
+   "url": "/contracts/:contract/options",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getOptionPicture",
+   "method": "GET",
+   "urlKey": "optionPicture",
+   "url": "/contracts/:contract/options/:id/logo",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchParkings",
+   "method": "GET",
+   "urlKey": "getParkings",
+   "url": "/contracts/:contract/parkings",
+   "headerKey": "getParkings",
+   "options": "endpoint",
+   "accept": "application/json",
+   "contentType": "application/json",
+   "body": "none",
+   "query": [
+    "number"
+   ]
+  },
+  {
+   "function": "fetchPakingById",
+   "method": "GET",
+   "urlKey": "getParkingsID",
+   "url": "/contracts/:contract/parkings/:parkingID",
+   "headerKey": "getParkingsID",
+   "options": "endpoint",
+   "accept": "application/json",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchAllODParkingLots",
+   "method": "GET",
+   "urlKey": "allParkings",
+   "url": "/contracts/:contract/parks",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": [
+    "apiKey",
+    "contract"
+   ]
+  },
+  {
+   "function": "fetchAllODParkingLots",
+   "method": "GET",
+   "urlKey": "allParkings",
+   "url": "/contracts/:contract/parks",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": [
+    "apiKey",
+    "contract"
+   ]
+  },
+  {
+   "function": "getConfigRewards",
+   "method": "GET",
+   "urlKey": "configRewards",
+   "url": "/contracts/:contract/rewards/configurations",
+   "headerKey": "configRewards",
+   "options": "endpoint",
+   "accept": "application/vnd.rewards.v5+json",
+   "contentType": "application/vnd.rewards.v5+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchAllShops",
+   "method": "GET",
+   "urlKey": "getShops",
+   "url": "/contracts/:contract/shops",
+   "headerKey": "getShops",
+   "options": "endpoint",
+   "accept": "application/vnd.shop.v1+json",
+   "contentType": "application/vnd.shop.v1+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchSponsoring",
+   "method": "GET",
+   "urlKey": "sponsoring",
+   "url": "/contracts/:contract/sponsoring",
+   "headerKey": null,
+   "options": "custom: {params:new li({fromObject:r})}",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchAllStations",
+   "method": "GET",
+   "urlKey": "getStations",
+   "url": "/contracts/:contract/stations",
+   "headerKey": "getStations",
+   "options": "endpoint",
+   "accept": "application/vnd.station.v4+json",
+   "contentType": "application/vnd.station.v4+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchOneStation",
+   "method": "GET",
+   "urlKey": "oneStation",
+   "url": "/contracts/:contract/stations/:id",
+   "headerKey": "oneStation",
+   "options": "endpoint",
+   "accept": "application/vnd.station.v4+json",
+   "contentType": "application/vnd.station.v4+json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchContractByName",
+   "method": "GET",
+   "urlKey": "oneContract",
+   "url": "/contracts/:name",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "fetchOneContract",
+   "method": "GET",
+   "urlKey": "oneContract",
+   "url": "/contracts/:name",
+   "headerKey": null,
+   "options": "default",
+   "accept": "application/json, text/plain, */*",
+   "contentType": "application/json",
+   "body": "none",
+   "query": []
+  },
+  {
+   "function": "getTokensForClientContract",
+   "method": "POST",
+   "urlKey": "clientsTokens",
+   "url": "/environments/:env/client_tokens",
+   "headerKey": null,
+   "options": "custom: this.defaultOptions()",
+   "accept": "custom",
+   "contentType": "custom",
+   "body": "parameter",
+   "query": []
+  }
+ ]
+}

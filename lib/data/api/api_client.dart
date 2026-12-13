@@ -10,20 +10,10 @@ import '../../core/log/redact.dart';
 import 'api_config.dart';
 import 'client_token_store.dart';
 import 'failure_classifier.dart';
-import 'media_types.dart';
 import 'rate_limiter.dart';
+import 'routes.dart';
 
-/// Which credentials a request carries.
-enum Auth {
-  /// Nothing (GBFS, public feeds).
-  none,
-
-  /// `Authorization: Taknv1 <client token>`.
-  client,
-
-  /// Client token plus `Identity: <Keycloak access token>`.
-  account,
-}
+export 'routes.dart' show Auth, ApiRoute, RouteCall, Routes, BodyKind, Scan;
 
 /// Supplies the Keycloak access token of the user's session in a city.
 abstract interface class IdentitySource {
@@ -78,6 +68,23 @@ final class WriteFailed<T> extends WriteResult<T> {
 /// Waits between read attempts; replaced in tests.
 typedef Sleep = Future<void> Function(Duration);
 
+/// One request as it ended, for the live scan (`live_scan.dart`).
+final class Exchange {
+  const Exchange(this.route, {this.status, this.errorCode, this.html = false, this.failure});
+
+  final ApiRoute route;
+
+  /// Null when no status arrived.
+  final int? status;
+
+  /// `bloot-error-code` header or `code` of the JSON error body.
+  final String? errorCode;
+  final bool html;
+
+  /// Code of the transport failure when no status arrived.
+  final String? failure;
+}
+
 /// HTTP access to the Cyclocity API with the platform's rules built in:
 /// versioned media types, client token and identity headers, rate limits,
 /// bounded retries for reads only, outcome classification for writes, and a
@@ -127,6 +134,14 @@ class ApiClient {
   final ClientTokenStore clientTokens;
   final IdentitySource identity;
 
+  /// Told of every request as it ends; the live scan listens here.
+  void Function(Exchange exchange)? observer;
+
+  /// When true, a route marked [Scan.never] throws a [StateError] before
+  /// anything is sent. The live scan sets it: no bug of the scan can
+  /// unlock a bike or spend points.
+  bool refuseIrreversible = false;
+
   final _bikesLimiter = RateLimiter(max: 9, window: const Duration(seconds: 8));
   final _globalLimiter = RateLimiter(max: 40, window: const Duration(seconds: 10));
 
@@ -140,106 +155,50 @@ class ApiClient {
   /// the identity stays as it is: a second refusal is then the answer. The
   /// read back after an account deletion needs it (docs/api.md §6.6).
   Future<T> read<T>(
-    String path, {
+    RouteCall call, {
     required T Function(Object? json) parse,
     Map<String, Object?>? query,
-    String accept = MediaType.json,
-    Auth auth = Auth.client,
     String? op,
     bool renewIdentity = true,
   }) async {
-    final req = _Request(
-      'GET',
-      path,
-      query: query,
-      accept: accept,
-      auth: auth,
-      op: op,
-      renewIdentity: renewIdentity,
-    );
+    final req = _Request.read(call, query: query, op: op, renewIdentity: renewIdentity);
     final res = await _readWithRetry(req);
     return _decode(res, req, parse);
   }
 
   /// GET returning the raw text (RSS, HTML pages). HTML is a valid answer.
-  Future<String> readText(
-    String path, {
-    Map<String, Object?>? query,
-    Auth auth = Auth.client,
-    String accept = MediaType.any,
-    String? op,
-  }) async {
-    final req = _Request(
-      'GET',
-      path,
-      query: query,
-      accept: accept,
-      auth: auth,
-      op: op,
-      allowHtml: true,
-    );
+  Future<String> readText(RouteCall call, {Map<String, Object?>? query, String? op}) async {
+    final req = _Request.read(call, query: query, op: op, allowHtml: true);
     final res = await _readWithRetry(req);
     return res.text;
   }
 
   /// GET returning the raw bytes (PDF bills).
-  Future<Uint8List> readBytes(
-    String path, {
-    Map<String, Object?>? query,
-    String accept = MediaType.any,
-    String? contentType,
-    Auth auth = Auth.account,
-    String? op,
-  }) async {
-    final req = _Request(
-      'GET',
-      path,
-      query: query,
-      accept: accept,
-      contentType: contentType,
-      auth: auth,
-      op: op,
-      bytes: true,
-    );
+  Future<Uint8List> readBytes(RouteCall call, {Map<String, Object?>? query, String? op}) async {
+    final req = _Request.read(call, query: query, op: op, bytes: true);
     final res = await _readWithRetry(req);
     return res.bytes;
   }
 
-  /// POST, PUT, PATCH or DELETE, sent once.
+  /// POST, PUT, PATCH or DELETE, sent once, in the shape its route
+  /// declares: the route alone names `Accept` and `Content-Type`, and the
+  /// [body] must be of the route's [BodyKind] (an [ArgumentError]
+  /// otherwise, before anything is sent).
   ///
-  /// [contentType] defaults to JSON for a body; a write without a body
-  /// names none unless the call gives one, as the Android app does
-  /// (DC §7.8). `application/json` on a bodiless bookmark write answered
-  /// 500 where the account type answered 200 (docs/api.md §10.1 point 22).
-  ///
-  /// A 401 renews the credentials. The write is replayed only when
-  /// [idempotent]: a 401 has been seen on a write the server had already
-  /// applied (reported by velov-plus), so replaying an unlock or a purchase
-  /// could run it twice. Otherwise the outcome is reported as unknown and
-  /// the caller reads the state back.
+  /// A 401 renews the credentials. The write is replayed only when its
+  /// route is idempotent: a 401 has been seen on a write the server had
+  /// already applied (reported by velov-plus), so replaying an unlock or a
+  /// purchase could run it twice. Otherwise the outcome is reported as
+  /// unknown and the caller reads the state back.
   Future<WriteResult<T>> write<T>(
-    String method,
-    String path, {
+    RouteCall call, {
     Object? body,
     Map<String, Object?>? query,
-    String? contentType,
-    String accept = MediaType.json,
-    Auth auth = Auth.account,
-    bool idempotent = false,
     T Function(Object? json)? parse,
     String? op,
   }) async {
-    final req = _Request(
-      method,
-      path,
-      query: query,
-      body: body,
-      contentType: contentType ?? (body == null ? null : MediaType.json),
-      accept: accept,
-      auth: auth,
-      op: op,
-      isWrite: true,
-    );
+    final req = _Request.write(call, body: body, query: query, op: op);
+    final idempotent = call.route.idempotent;
     var renewed = false;
     while (true) {
       final transport = _configure(_writeTransport());
@@ -353,10 +312,13 @@ class ApiClient {
   }
 
   Future<_Response> _send(_Request req, int attempt, Dio dio) async {
+    if (refuseIrreversible && req.route.scan == Scan.never) {
+      throw StateError('route ${req.route.name} refused: it cannot be undone');
+    }
     // Checked before anything leaves, the rate limiter included.
     final contract = req.auth == Auth.account ? _identityContract(req) : null;
     await (req.path.contains('/bikes') ? _bikesLimiter : _globalLimiter).acquire();
-    final headers = <String, Object>{'Accept': req.accept};
+    final headers = <String, Object>{'Accept': ?req.accept};
     if (req.auth != Auth.none) {
       headers['Authorization'] = 'Taknv1 ${await clientTokens.token()}';
     }
@@ -369,7 +331,7 @@ class ApiClient {
     final options = Options(
       method: req.method,
       headers: headers,
-      contentType: body is FormData ? null : req.contentType,
+      contentType: req.contentType,
       responseType: req.bytes ? ResponseType.bytes : ResponseType.plain,
       followRedirects: !req.isWrite,
       persistentConnection: !req.isWrite,
@@ -394,6 +356,7 @@ class ApiClient {
             );
       final res = _Response(raw);
       _logExchange(req, res, sw.elapsedMilliseconds, attempt);
+      _observe(req, res);
       return res;
     } on DioException catch (e, st) {
       final t = classifyTransport(e);
@@ -409,8 +372,22 @@ class ApiClient {
         failure,
         '${req.method} ${req.path} failed after ${sw.elapsedMilliseconds}ms (attempt $attempt)',
       );
+      observer?.call(Exchange(req.route, failure: t.code));
       throw _TransportError(failure, maybeSent: t.maybeSent, retryable: t.retryable);
     }
+  }
+
+  void _observe(_Request req, _Response res) {
+    final watch = observer;
+    if (watch == null) return;
+    final error = res.ok
+        ? null
+        : readErrorBody(
+            headerCode: res.header('bloot-error-code'),
+            body: req.bytes ? null : res.text,
+            html: res.html,
+          ).code;
+    watch(Exchange(req.route, status: res.status, errorCode: error, html: res.html));
   }
 
   void _logExchange(_Request req, _Response res, int ms, int attempt) {
@@ -493,36 +470,69 @@ class ApiClient {
 }
 
 final class _Request {
-  _Request(
-    this.method,
-    this.path, {
+  _Request._(
+    RouteCall call, {
+    required this.isWrite,
     this.query,
     this.body,
-    this.accept = MediaType.json,
-    this.contentType,
-    this.auth = Auth.client,
     this.op,
-    this.isWrite = false,
     this.allowHtml = false,
     this.bytes = false,
     this.renewIdentity = true,
-  }) : contract = contractOfPath(path);
+  }) : route = call.route,
+       path = call.path,
+       contract = contractOfPath(call.path);
 
-  final String method;
+  factory _Request.read(
+    RouteCall call, {
+    Map<String, Object?>? query,
+    String? op,
+    bool allowHtml = false,
+    bool bytes = false,
+    bool renewIdentity = true,
+  }) {
+    final route = call.route;
+    if (!route.isRead || route.body != BodyKind.none) {
+      throw ArgumentError('route ${route.name} is not a read');
+    }
+    return _Request._(
+      call,
+      isWrite: false,
+      query: query,
+      op: op,
+      allowHtml: allowHtml,
+      bytes: bytes,
+      renewIdentity: renewIdentity,
+    );
+  }
+
+  factory _Request.write(RouteCall call, {Object? body, Map<String, Object?>? query, String? op}) {
+    final route = call.route;
+    if (route.isRead) throw ArgumentError('route ${route.name} is a read');
+    final fits = switch (route.body) {
+      BodyKind.none || BodyKind.emptyObject => body == null,
+      BodyKind.json => body is Map || body is List,
+      BodyKind.multipart => body is FormData,
+    };
+    if (!fits) {
+      throw ArgumentError('route ${route.name} takes ${route.body.name}, got ${body.runtimeType}');
+    }
+    return _Request._(
+      call,
+      isWrite: true,
+      query: query,
+      body: route.body == BodyKind.emptyObject ? const <String, Object?>{} : body,
+      op: op,
+    );
+  }
+
+  final ApiRoute route;
   final String path;
 
   /// The city of the route, from [path].
   final String? contract;
   final Map<String, Object?>? query;
   final Object? body;
-  final String accept;
-
-  /// Null on a read unless the route asks for one (the bill, docs/api.md
-  /// §3.1): `/bikes` and `rewards/configurations` answer 415 to a GET
-  /// that carries `Content-Type: application/json` (measured 2026-12-12,
-  /// `tool/probe/get_content_type.dart`).
-  final String? contentType;
-  final Auth auth;
   final String? op;
   final bool isWrite;
   final bool allowHtml;
@@ -531,7 +541,18 @@ final class _Request {
   /// False when a refusal must not refresh the identity ([ApiClient.read]).
   final bool renewIdentity;
 
-  String get label => op ?? '$method $path';
+  String get method => route.method;
+  String? get accept => route.accept;
+
+  /// From the route only. Null on a read unless the route names one (the
+  /// bill, docs/api.md §3.1): `/bikes` and `rewards/configurations` answer
+  /// 415 to a GET that carries `Content-Type: application/json` (measured
+  /// 2026-12-12, `tool/probe/get_content_type.dart`). Null on a multipart
+  /// write: the transport writes the type with its boundary.
+  String? get contentType => route.contentType;
+  Auth get auth => route.auth;
+
+  String get label => op ?? route.name;
 }
 
 /// An answer with a status, as text or bytes.

@@ -345,14 +345,16 @@ void main() {
       return api.unlock('sub-1', _unlockBody);
     }
 
-    test('sends the request with the trip media type', () async {
+    test('sends the trip type in Content-Type alone, as the Android app', () async {
       final res = await unlockWith(FakeResponse.json({'transactionState': 'OK'}));
       expect(res, isA<WriteOk<ReleaseState>>().having((o) => o.value, 'value', ReleaseState.ok));
       final r = adapter.last;
       expect(r.method, 'POST');
       expect(r.path, '$_base/subscriptions/sub-1/trips');
       expect(r.header('content-type'), MediaType.trip);
-      expect(r.header('accept'), MediaType.trip);
+      // No Accept in the Android app (DC §5.6); */* is the same request
+      // (RFC 9110 §12.5.1).
+      expect(r.header('accept'), MediaType.any);
       expect(r.header('identity'), 'identity-token');
       expect(r.json, _unlockBody.toJson());
     });

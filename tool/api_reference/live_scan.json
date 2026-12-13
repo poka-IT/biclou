@@ -1,0 +1,538 @@
+{
+ "scanned": "2026-12-13",
+ "app": "1.0.3+4",
+ "contract": "toulouse",
+ "routes": {
+  "clientToken.create": {
+   "method": "POST",
+   "template": "/auth/environments/{environment}/client_tokens",
+   "accept": null,
+   "contentType": "application/json",
+   "body": "json",
+   "skipped": "not sent by the scan",
+   "ok": false
+  },
+  "clientToken.renew": {
+   "method": "POST",
+   "template": "/auth/access_tokens",
+   "accept": null,
+   "contentType": "application/json",
+   "body": "json",
+   "skipped": "not sent by the scan",
+   "ok": false
+  },
+  "contracts": {
+   "method": "GET",
+   "template": "/contracts",
+   "accept": "application/json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "stations": {
+   "method": "GET",
+   "template": "/contracts/{contract}/stations",
+   "accept": "application/vnd.station.v4+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "station": {
+   "method": "GET",
+   "template": "/contracts/{contract}/stations/{number}",
+   "accept": "application/vnd.station.v4+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "gbfs.status": {
+   "method": "GET",
+   "template": "/contracts/{contract}/gbfs/v3/station_status.json",
+   "accept": "*/*",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "gbfs.information": {
+   "method": "GET",
+   "template": "/contracts/{contract}/gbfs/v3/station_information.json",
+   "accept": "*/*",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "bikes": {
+   "method": "GET",
+   "template": "/contracts/{contract}/bikes",
+   "accept": "application/vnd.bikes.v4+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "events": {
+   "method": "GET",
+   "template": "/contracts/{contract}/events",
+   "accept": "*/*",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "news": {
+   "method": "GET",
+   "template": "/contracts/{contract}/news/feed/{platform}",
+   "accept": "application/rss+xml",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "faqs": {
+   "method": "POST",
+   "template": "/contracts/{contract}/faqs/search",
+   "accept": "*/*",
+   "contentType": "application/json",
+   "body": "json",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "offers": {
+   "method": "GET",
+   "template": "/contracts/{contract}/offers",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "offer": {
+   "method": "GET",
+   "template": "/contracts/{contract}/offers/{offerId}",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "offerGroups": {
+   "method": "GET",
+   "template": "/contracts/{contract}/offerGroups",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "offerGroup.offers": {
+   "method": "GET",
+   "template": "/contracts/{contract}/offerGroups/{groupId}/offers",
+   "accept": "application/vnd.offer.v2+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "rewards.configurations": {
+   "method": "GET",
+   "template": "/contracts/{contract}/rewards/configurations",
+   "accept": "application/vnd.rewards.v5+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "defectTypeGroups": {
+   "method": "GET",
+   "template": "/contracts/{contract}/defect-type-groups",
+   "accept": "application/vnd.defect-type-group.v1+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "cgau.valid": {
+   "method": "GET",
+   "template": "/contracts/{contract}/cgau/{type}/valid",
+   "accept": "application/vnd.cgau.v2+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "cgau.versions": {
+   "method": "GET",
+   "template": "/contracts/{contract}/cgau",
+   "accept": "application/vnd.cgau.v2+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "cgau.file": {
+   "method": "GET",
+   "template": "/contracts/{contract}/cgau/{type}/valid/file",
+   "accept": "application/vnd.cgau.v2+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "quote": {
+   "method": "POST",
+   "template": "/contracts/{contract}/offers/{offerId}/supplements/badges/{badgeId}/packages",
+   "accept": "*/*",
+   "contentType": "application/json",
+   "body": "json",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "accountId": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{email}/id",
+   "accept": "application/json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "account": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "account.update": {
+   "method": "PATCH",
+   "template": "/contracts/{contract}/accounts/{accountId}",
+   "accept": "*/*",
+   "contentType": "application/vnd.account.v4+json",
+   "body": "json",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "alerts": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/alerts",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "account.cgau": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/cgau",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "bookmark.add": {
+   "method": "POST",
+   "template": "/contracts/{contract}/accounts/{accountId}/stationbookmarks/{station}",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": "application/vnd.account.v4+json",
+   "body": "emptyObject",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "bookmark.remove": {
+   "method": "DELETE",
+   "template": "/contracts/{contract}/accounts/{accountId}/stationbookmarks/{station}",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": "application/vnd.account.v4+json",
+   "body": "none",
+   "status": 204,
+   "errorCode": null,
+   "ok": true
+  },
+  "subscriptions": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/subscriptions",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "subscription": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/subscriptions/{subscriptionId}",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "subscription.statuses": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/subscriptions/{subscriptionId}/statuses",
+   "accept": "application/vnd.subscription.v6+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "receipt": {
+   "method": "POST",
+   "template": "/contracts/{contract}/accounts/{accountId}/subscriptions/{subscriptionId}/periods/{periodId}/reports",
+   "accept": "application/json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "trips.ongoing": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/trips/ongoing",
+   "accept": "application/vnd.trip.v6+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "trips": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/trips",
+   "accept": "application/vnd.trip.v6+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "unlock": {
+   "method": "POST",
+   "template": "/contracts/{contract}/accounts/{accountId}/subscriptions/{subscriptionId}/trips",
+   "accept": "*/*",
+   "contentType": "application/vnd.trip.v6+json",
+   "body": "json",
+   "skipped": "not sent by the scan",
+   "ok": false
+  },
+  "trip.rate": {
+   "method": "POST",
+   "template": "/contracts/{contract}/accounts/{accountId}/trips/{tripId}/rate",
+   "accept": "*/*",
+   "contentType": "application/vnd.trip.v6+json",
+   "body": "json",
+   "skipped": "not sent by the scan",
+   "ok": false
+  },
+  "stats": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/stats",
+   "accept": "application/vnd.stats.v1+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "bookings": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/bookings",
+   "accept": "*/*",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "booking": {
+   "method": "POST",
+   "template": "/contracts/{contract}/accounts/{accountId}/bookings",
+   "accept": "*/*",
+   "contentType": "application/json",
+   "body": "json",
+   "skipped": "not sent by the scan",
+   "ok": false
+  },
+  "rewards": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/rewards",
+   "accept": "application/vnd.rewards.v5+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "rewards.autoSpend": {
+   "method": "PATCH",
+   "template": "/contracts/{contract}/accounts/{accountId}/rewards",
+   "accept": "*/*",
+   "contentType": "application/vnd.rewards.v5+json",
+   "body": "json",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "rewards.history": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/rewards/history",
+   "accept": "application/vnd.rewards.v5+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "rewards.promocode": {
+   "method": "POST",
+   "template": "/contracts/{contract}/accounts/{accountId}/rewards/consume/promocode",
+   "accept": "application/vnd.rewards.v5+json",
+   "contentType": null,
+   "body": "none",
+   "skipped": "not sent by the scan",
+   "ok": false
+  },
+  "payment": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/payment",
+   "accept": "application/vnd.payment.v3+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "balance": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/balance",
+   "accept": "application/vnd.balance.v1+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "transactions": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/transactions",
+   "accept": "application/vnd.transaction.v1+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "transaction": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/transactions/{transactionId}",
+   "accept": "application/vnd.transaction.v1+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "transaction.bill": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/transactions/{transactionId}/bill",
+   "accept": "*/*",
+   "contentType": "application/vnd.transaction.v1+json",
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "sales": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/sales",
+   "accept": "application/vnd.sale.v1+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "checkout": {
+   "method": "POST",
+   "template": "/contracts/{contract}/accounts/{accountId}/pay/checkout",
+   "accept": "application/vnd.pay.v1+json",
+   "contentType": "application/vnd.pay.v1+json",
+   "body": "json",
+   "skipped": "not sent by the scan",
+   "ok": false
+  },
+  "offers.available": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/offers",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "offers.eligibility": {
+   "method": "GET",
+   "template": "/contracts/{contract}/accounts/{accountId}/offerGroups/{groupId}/offers",
+   "accept": "application/vnd.account.v4+json",
+   "contentType": null,
+   "body": "none",
+   "status": 200,
+   "errorCode": null,
+   "ok": true
+  },
+  "process": {
+   "method": "POST",
+   "template": "/contracts/{contract}/accounts/{accountId}/processes",
+   "accept": "application/vnd.processes.v2+json",
+   "contentType": "application/vnd.processes.v2+json",
+   "body": "json",
+   "skipped": "not sent by the scan",
+   "ok": false
+  },
+  "support.mail": {
+   "method": "POST",
+   "template": "/contracts/{contract}/accounts/{accountId}/mail",
+   "accept": "multipart/form-data",
+   "contentType": null,
+   "body": "multipart",
+   "skipped": "not sent by the scan",
+   "ok": false
+  }
+ }
+}

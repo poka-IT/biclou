@@ -20,6 +20,7 @@ import '../state/services.dart';
 import '../ui/theme/palette_scope.dart';
 import '../ui/theme/theme.dart';
 import '../ui/theme/tokens.dart';
+import 'live_scan_runner.dart';
 import 'router.dart';
 
 class BiclouApp extends ConsumerStatefulWidget {
@@ -63,6 +64,8 @@ class _BiclouAppState extends ConsumerState<BiclouApp> {
         });
       }),
     );
+    // Debug builds started with --dart-define=BICLOU_LIVE_SCAN=true only.
+    unawaited(runLiveScanIfAsked(ref));
   }
 
   @override

@@ -470,7 +470,7 @@ Dans Biclou : registre `writes.pending` pour le déverrouillage et la réservati
 | --- | --- | --- | --- |
 | `Taknv1` sur toute route hors GBFS et `/auth` | DC §3 | `Auth.client` par défaut des lectures, `Auth.account` des écritures, `Auth.none` pour le GBFS | aucun |
 | `Identity` sur les routes de compte | DC §3.3 | `Auth.account` ajoute l'access token de la ville nommée dans le chemin ; sans ville dans le chemin, la requête ne part pas | aucun |
-| Type versionné exact | DC §4.1 | `MediaType` par route | aucun |
+| Type versionné exact | DC §4.1 | `Accept` et `Content-Type` déclarés par la route (`lib/data/api/routes.dart`, §4.6), nulle part ailleurs | aucun |
 | Débit | DC §4.6 | deux `RateLimiter` | aucun |
 | Lecture : reprise sur 502/503/504 | VP §3.1 | 3 tentatives, aussi sur connexion refusée ou coupée | aucun |
 | Lecture : jamais après un délai dépassé | VP §3.1 | aucune reprise après un délai | aucun |
@@ -478,12 +478,46 @@ Dans Biclou : registre `writes.pending` pour le déverrouillage et la réservati
 | 2xx HTML refusé | VP §3.2 point 5 | `captivePortal` (lecture : échec ; écriture : incertain) | aucun |
 | Écriture : aucune redirection | VP §2.6 | `followRedirects: false` | aucun |
 | Écriture : connexion neuve | VP §3.2 point 3 | un `Dio`, donc un `HttpClient`, neuf par écriture, fermé après la réponse (`writeTransport`) | aucun |
-| Écriture : jamais renvoyée | VP §2.6 | renvoyée après un 401 seulement si l'appel la déclare `idempotent: true` | aucun pour les écritures non idempotentes |
+| Écriture : jamais renvoyée | VP §2.6 | renvoyée après un 401 seulement si sa route est déclarée `idempotent: true` | aucun pour les écritures non idempotentes |
 | Écriture : classement | VP §3.3 | §4.4 | 429 et échecs avant connexion classés certains |
 | Délai d'écriture | VP §3.1 | 30 s d'envoi et de réception | aucun |
 | Journal | VP §1.2 (I) | une ligne par échange : statut, durée, tentative, `Bloot-Error-Code`, en-têtes de trace, corps des écritures hors multipart | noms, téléphone, date de naissance, adresse postale et commentaires masqués par clé (`lib/core/log/redact.dart`) |
 
 **Connexion neuve.** dio 5.11.1 (`io_adapter.dart`) appelle `httpClient.openUrl` (vers la ligne 80) avant de fixer `request.persistentConnection` (ligne 140), et `_ConnectionTarget.connect` de dart:io (SDK 3.14.2, `sdk/lib/_http/http_impl.dart`, lignes 2653 à 2665) prend une connexion inactive du pool quand il en existe une (SD, lecture des sources). `persistentConnection: false` ne fait donc que fermer la connexion après la réponse. Biclou crée un `HttpClient` par écriture et le ferme après la réponse (recommandation de VP §6 point 8).
+
+### 4.6 La forme de chaque requête : catalogue, références, scan en direct
+
+Le 2026-12-13, l'ajout et le retrait d'un favori répondaient 500 à Toulouse : Biclou envoyait `Content-Type: application/json` sur un `POST` et un `DELETE` sans corps, une forme qu'aucun client officiel n'envoie (§10.1 point 22). Trois mécanismes vérifient désormais la forme de toutes les requêtes. Une forme est la méthode, le chemin, l'`Accept`, le `Content-Type` et le genre de corps (`none`, `json`, `emptyObject`, `multipart`).
+
+1. **Catalogue.** `lib/data/api/routes.dart` déclare chaque requête de Biclou une seule fois, avec sa forme, son identité, sa rejouabilité et sa source. `ApiClient` ne prend qu'une `RouteCall` tirée de ce catalogue, dont le constructeur est privé au fichier ; il refuse avant l'envoi un corps qui ne correspond pas au genre de la route. `ClientTokenStore` passe par les deux routes `/auth` du catalogue.
+2. **Références.** `tool/api_reference/android_routes.json` reprend les 89 routes des interfaces Retrofit de l'app Android 3.6.1 (DC §7.8, commit `32819f1`, script `extract_android.py`). `tool/api_reference/web_routes.json` reprend les 90 appels du site de Toulouse avec les en-têtes qu'ils portent (bundle `chunk-L34FY4KI.js` lu sans être exécuté, script `extract_web.py`). `test/data/api/route_conformance_test.dart` vérifie que chaque route reproduit la requête de la source qu'elle cite : méthode, chemin (la barre finale ne compte pas, §10.1 point 22), `Accept` (absent et `*/*` sont la même demande, RFC 9110 §12.5.1), `Content-Type` (`; charset=UTF-8` ne compte pas, RFC 8259 §11) et genre de corps. Le même test refuse un chemin d'API, un type de média ou l'hôte de l'API écrits hors du catalogue et du client.
+3. **Scan en direct.** `lib/app/live_scan.dart` envoie, par les classes d'API de Biclou, toutes les lectures et les écritures sans effet durable : favori ajouté puis retiré, préférence de points et champ de profil remis à leur propre valeur, reçu de période, devis, recherche dans la FAQ. Pendant le scan, `ApiClient` refuse toute route `Scan.never` (déverrouillage, notation, réservation, points, paiement, process, message au service client, jetons client). Le rapport `tool/api_reference/live_scan.json` ne garde que les formes, les statuts et les codes d'erreur, sans chemin ni valeur. Le test exige qu'il couvre chaque route dans sa forme actuelle : modifier une route impose un nouveau scan. Une forme qu'aucun client officiel n'envoie (source `live`) doit y figurer acceptée (2xx, ou 404 avec un code) ; une route que le scan n'envoie pas doit avoir la forme exacte d'un client officiel.
+
+Lancer le scan, sur un émulateur connecté au compte de test :
+
+```sh
+fvm flutter run -d emulator-5554 --dart-define-from-file=keys.json --dart-define=BICLOU_LIVE_SCAN=true
+adb exec-out run-as legal.p2p.biclou cat files/live_scan.json > tool/api_reference/live_scan.json
+```
+
+Le journal de `flutter run` affiche `LIVE SCAN: done`, puis les routes refusées et les routes non envoyées. Une version de production ne lance jamais le scan (`kDebugMode`).
+
+Rafraîchir les références :
+
+```sh
+python3 -I tool/api_reference/extract_web.py --fetch https://velotoulouse.tisseo.fr/ > tool/api_reference/web_routes.json
+python3 -I tool/api_reference/extract_android.py --fetch <commit du dépôt DC> > tool/api_reference/android_routes.json
+```
+
+**Scan du 2026-12-13** (Biclou 1.0.3+4, Toulouse, compte de test) : 54 routes au catalogue, 45 envoyées, 45 réponses 2xx ; les 9 autres sont des routes `Scan.never`, toutes conformes à l'app Android ou au site.
+
+**Écarts relevés par la comparaison et corrigés le 2026-12-13 :**
+
+- déverrouillage (`POST .../subscriptions/{s}/trips`) : Biclou ajoutait `Accept: vnd.trip.v6+json` au `Content-Type` ; l'app Android n'envoie que le `Content-Type` (DC §5.6). Biclou envoie désormais `Accept: */*` ;
+- conversion de points (`POST .../rewards/consume/promocode`) : jusqu'au commit `8989636`, cette écriture sans corps partait avec `Content-Type: application/json`, la forme qui valait 500 aux favoris. Elle part sans `Content-Type`, comme l'app Android. Non mesuré en direct : l'appel débite des points ;
+- GBFS : `Accept: application/json` remplacé par `*/*` (l'app Android n'en envoie aucun).
+
+**Formes sans équivalent officiel exact, acceptées par le scan :** `GET /contracts` en `json` (aucun client officiel ne lit la liste) ; `GET /bikes` en `vnd.bikes.v4+json` sans `Content-Type` (Android : v3 ; site : v4, répété en `Content-Type`) ; `GET /offerGroups` en `vnd.offer.v2+json` sans `Content-Type` (Android : aucun en-tête ; site : v2 dans les deux).
 
 ---
 
@@ -1271,7 +1305,7 @@ Sources : WT §3.1 ; CAP (`gbfs_status.h`, `gbfs_status.json`) ; DC §10.1.
     - `DELETE .../128/` puis `DELETE .../128`, `application/json`, sans corps : `500` les deux fois, le slash n'y est pour rien ;
     - `DELETE .../128`, `vnd.account.v4+json`, sans corps : `204`.
 
-    Sans session de compte, les cinq formes (slash ou non, `application/json`, type v4 ou aucun, `{}` ou rien) atteignent la recherche du compte et répondent le même `404 accounts.exception.notfound.contract.account` pour un compte inventé (`tool/probe/bookmark_route.dart`) : le refus vient plus loin, une fois le compte trouvé. Biclou envoie désormais la forme du site, vérifiée sur le second compte (ajout `200`, retrait `204`, compte remis dans son état), et plus aucun `Content-Type` sur une écriture sans corps qui n'en nomme pas (`ApiClient.write`), comme l'app Android : ce défaut touchait aussi le reçu d'une période et le code « inviter un ami ».
+    Sans session de compte, les cinq formes (slash ou non, `application/json`, type v4 ou aucun, `{}` ou rien) atteignent la recherche du compte et répondent le même `404 accounts.exception.notfound.contract.account` pour un compte inventé (`tool/probe/bookmark_route.dart`) : le refus vient plus loin, une fois le compte trouvé. Biclou envoie désormais la forme du site, vérifiée sur le second compte (ajout `200`, retrait `204`, compte remis dans son état), et plus aucun `Content-Type` sur une écriture sans corps qui n'en nomme pas (`ApiClient.write`), comme l'app Android : ce défaut touchait aussi le reçu d'une période et le code « inviter un ami ». Depuis, chaque requête de Biclou est déclarée dans un catalogue, comparée aux clients officiels et envoyée en direct quand elle ne laisse pas de trace (§4.6).
 23. **Formulaire d'appareil perdu à la connexion** (ajouté le 2026-12-13). Rapport d'un usager, Biclou 1.0.3 sur un Pixel 10a en Wi-Fi : à la première connexion, le `POST` du formulaire d'appareil (`login-actions/authenticate`) a échoué en 31 ms sur `Connection closed before full header was received`, une milliseconde après la réponse `200` du formulaire d'identifiants ; le second essai, 8 s plus tard, est passé (`302` en 124 ms) (journal de l'usager, réf. `B7DV9Y`). L'app a affiché « Pas de connexion, vérifiez le Wi-Fi ». Le `KeycloakClient` gardait ses connexions ouvertes, et dart:io donne à la requête suivante la connexion inactive laissée par la réponse précédente (§4.5). Hypothèse, le journal ne dit pas quelle connexion a servi : le serveur ou un intermédiaire a fermé cette connexion réutilisée, le symptôme du §4.3. Corrigé le même jour : chaque requête du `KeycloakClient` part sur sa propre connexion (`persistentConnection: false` sur toutes, donc aucune connexion inactive à reprendre), et une connexion coupée après son ouverture prend le genre `connectionLost` (« Connexion interrompue ») dans le client de l'API comme dans celui de Keycloak. Les paramètres d'étape (`session_code`, `client_data`) que cite une erreur de transport sont masqués dans le journal.
 
 ### 10.2 Points incertains relevés par le rapport web (WT §6)

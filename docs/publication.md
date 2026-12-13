@@ -100,6 +100,7 @@ Sauvegarder le fichier `.jks` et son mot de passe ailleurs que sur ce Mac. Une c
 - [ ] Niveau d'API cible : « Starting August 31, 2026: New apps and app updates must target Android 16 (API level 36) or higher » (GP 11926878). Biclou hérite de `flutter.targetSdkVersion`, qui vaut 36 dans Flutter 3.50.2 (`packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt`) : conforme. `minSdk` vaut 24.
 - [ ] Format : « From August 2021, new apps are required to publish with the Android App Bundle on Google Play » (developer.android.com/guide/app-bundle). Commande en section 3.
 - [ ] `pubspec.yaml` : `version` relevée à chaque envoi (1.0.3+4 au 2026-12-13).
+- [ ] Scan en direct des routes de l'API sur le compte de test, rapport `tool/api_reference/live_scan.json` remplacé, aucune route refusée (`docs/api.md` §4.6). `fvm flutter test` échoue si une route a changé depuis le dernier scan.
 
 ### 4.4 Fiche
 
