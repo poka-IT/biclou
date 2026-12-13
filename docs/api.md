@@ -46,7 +46,7 @@ Les commentaires de `lib/` citent ce fichier sous la forme « docs/api.md §x »
 | `https://payment.direct.worldline-solutions.com` | page de paiement hébergée (carte bancaire, 3-D Secure) | session Worldline | DC §5.7 |
 | `https://api.jcdecaux.com/vls/v3` | open data JCDecaux | clé `apiKey` gratuite | DC §10.2 ; WT §3.2 |
 
-L'API tourne sur Apache devant Spring et Tomcat ; ses erreurs portent un en-tête `Bloot-Error-Code` (DC §2). Les réponses capturées portent `Server: Apache` (CAP, `gbfs_status.h`).
+L'API tourne sur Apache devant Spring et Tomcat ; ses erreurs portent un en-tête `Bloot-Error-Code` (DC §2). Les réponses capturées portent `Server: Apache` (CAP, `gbfs_status.h`). Les ressources sont servies par Jersey 3.1.6 (JAX-RS), qui décrit chacune d'elles en réponse à `OPTIONS`, et une adresse hors des chemins de l'API reçoit une page 404 de nginx (mesures du 2026-12-13, §4.7).
 
 ### 1.2 Contrats
 
@@ -519,6 +519,36 @@ python3 -I tool/api_reference/extract_android.py --fetch <commit du dépôt DC> 
 
 **Formes sans équivalent officiel exact, acceptées par le scan :** `GET /contracts` en `json` (aucun client officiel ne lit la liste) ; `GET /bikes` en `vnd.bikes.v4+json` sans `Content-Type` (Android : v3 ; site : v4, répété en `Content-Type`) ; `GET /offerGroups` en `vnd.offer.v2+json` sans `Content-Type` (Android : aucun en-tête ; site : v2 dans les deux).
 
+### 4.7 Ce que le serveur dit de lui-même : la description WADL
+
+**Mesure du 2026-12-13** (SD, `tool/probe/cancel_routes.dart`, compte inventé, jeton client seul). Une requête `OPTIONS` sur une ressource de l'API répond `200` en `application/vnd.sun.wadl+xml` : la description WADL que génère Jersey (`jersey:generatedBy="Jersey: 3.1.6 2024-04-05 08:56:06"`). Pour la ressource visée et les sous-ressources de la même classe Java, elle donne chaque méthode HTTP, le nom de la méthode Java qui répond (`releaseBike`, `getAll`), les paramètres de requête et leur type, et les types de média de la requête et de la réponse. Sur un chemin que le serveur ne sert pas, `OPTIONS` reçoit la page 404 de Tomcat ; une méthode non servie reçoit `405` avec un en-tête `Allow`. Une méthode servie atteint la recherche du compte et répond `404 accounts.exception.notfound.contract.account` pour un compte inventé, comme au §10.1 point 22.
+
+**Limites.**
+
+- **Pas de description d'ensemble, ni des corps.** `GET /application.wadl`, et la grammaire `application.wadl/xsd0.xsd` que chaque description cite, reçoivent une page 404 de nginx : le frontal ne transmet que les chemins de l'API. Les champs des corps restent ceux de ce fichier.
+- **Seulement ce qu'un chemin connu atteint.** La description d'une ressource ne liste que les sous-ressources de sa propre classe. La carte part donc des chemins connus et suit chaque sous-ressource nommée ; une ressource qu'aucun de ces chemins n'atteint n'y figure pas.
+- **Les types de média décrits ne sont pas ceux de l'entrée de l'API.** Cinq routes acceptées en direct ou envoyées par l'app Android portent un type que la description ne liste pas : `GET .../transactions` et `.../transactions/{tx}` en `vnd.transaction.v1+json` (la description : `vnd.invoices.v2+json` et `v4`) ; `GET .../cgau` du compte en `vnd.account.v4+json` (la description : `application/json`) ; `GET .../offers` du compte en `vnd.account.v4+json` (la description : `vnd.offer.v2+json`, `vnd.account.v3+json`, `json`) ; `POST .../rewards/consume/promocode` en `vnd.rewards.v5+json` (la description : `v4` ; route envoyée par l'app Android, non mesurée en direct). Hypothèse : une couche placée devant Jersey traduit les versions publiques ; la source ne dit pas laquelle. Une méthode qui ne déclare aucun type les accepte tous (règle de JAX-RS) : `consumes` ou `produces` vides se lisent ainsi. Les chemins et les méthodes concordent avec toutes les mesures de ce fichier.
+- **Des méthodes réservées à l'exploitant.** La carte montre aussi la gestion du parc et des comptes : blocage d'un vélo (`POST /bikes/{n}/block`), libération forcée (`POST /trips/forceRelease`), clôture d'un trajet (`POST /trips/{tripId}/close`), contrôle des bornes, exports des ventes, défauts. Hypothèse : elles exigent des rôles que les couples publics n'ont pas, comme `DELETE /cards` (`403 role.not.allowed`, DC §5.4). Aucune n'est à essayer, et Biclou n'en appelle aucune.
+
+**La carte.** `tool/api_reference/crawl_server.dart` envoie `OPTIONS` à chaque chemin connu : les routes de Biclou, de l'app Android et du site, les chemins écrits dans ce fichier et dans DC, leurs parents, puis chaque sous-ressource qu'une description nomme. Le compte de chaque chemin est inventé (UUID à zéros), l'adresse est `nobody@example.invalid`, la requête ne porte que le jeton client, à 2,5 requêtes par seconde. Le résultat, `tool/api_reference/server_wadl.json`, garde chaque ressource avec ses méthodes, les chemins cités ailleurs que le serveur ne sert pas, et les chemins qui répondent sans description. `tool/api_reference/render_server.py` en tire `docs/api_server.md`, la référence lisible, avec pour chaque méthode les clients qui l'envoient, et `tool/api_reference/server_openapi.json`, la même description en OpenAPI 3.0 pour les générateurs de code, Swagger UI ou Postman ; ses schémas de corps restent ouverts. `test/data/api/route_conformance_test.dart` vérifie que le serveur sert chaque route de Biclou à son chemin et avec sa méthode, et que les deux rendus viennent du même relevé.
+
+```sh
+fvm dart run tool/api_reference/crawl_server.dart --readme <README de cyclocity-api-doc> > tool/api_reference/server_wadl.json
+python3 -I tool/api_reference/render_server.py doc > docs/api_server.md
+python3 -I tool/api_reference/render_server.py openapi > tool/api_reference/server_openapi.json
+python3 -I tool/api_reference/render_server.py --check
+```
+
+**Relevé du 2026-12-13** : 487 requêtes `OPTIONS`, aucun refus de débit ; 237 ressources et 473 méthodes décrites. Le serveur sert les 54 routes de Biclou et les 89 routes de l'app Android 3.6.1 à leur chemin et avec leur méthode. Six appels du site de Toulouse reçoivent une page 404 de routage : le mandat SEPA (`fetchMandateDocument`), la migration des comptes VLS1 (`fetchVLS1InfosWithVls2`, `updateAccountMigration`, `checkExistenceOfAccountVLS1`) et les parkings `parks` (`fetchAllODParkingLots`, deux appels). Biclou n'en envoie aucun.
+
+**Ce que la carte a appris le 2026-12-13.**
+
+- Aucune route n'annule une libération ni une réservation (§5.10, §6.1 point 9). `DELETE .../processes/{id}` (méthode `cancelled`) annule un process, et seulement un process.
+- Le serveur sert, sous les comptes, des routes qu'aucun client connu n'envoie. Lectures : `GET .../periods/{periodId}`, `GET .../subscriptions/{s}/trips` et `.../trips/ongoing` (trajets d'un abonnement), `GET .../subscriptions/{s}/statuses/{status}`, `GET .../sales/{saleId}`, `GET .../user` (méthode `getIdentityProviderAccountInfo`, `vnd.account.v4+json`), `GET .../documents/{documentId}`. Écritures : `POST .../trips/{tripId}/resume` et `.../reversal`, `POST .../users/reset` (méthode `sendUpdatePasswordMail`), `PATCH .../users/mail`, `POST .../users/password`, `POST .../payment/invalidate`, `DELETE .../devices/account`, et la création ou la suppression d'abonnements, de ventes et de transactions. Le rôle de ces écritures n'est connu que par le nom de leur méthode ; aucune n'a été envoyée.
+- `GET .../bookings` prend des filtres (`stationNumber`, `standNumber`, `bikeId`, `endTimeGreaterThan`, `endTimeLessThan`, `limit`, `sort`...) et la réservation a un type versionné, `vnd.booking.v1+json`.
+- La passerelle des jetons sert aussi `POST /auth/environments/PRD/account_tokens` (méthodes `createForAccount` et `createForAccountV1`), qu'aucun client connu n'envoie. Pour une requête à `/auth/access_tokens`, sa description donne la base `http://api.cyclocity.fr/` et le chemin `access_tokens` ; hypothèse : le frontal retire `/auth` avant de lui transmettre la requête. `crawl_server.dart` remet le préfixe en alignant chaque chemin décrit sur la fin du chemin demandé.
+- L'ancien service `/identities/...` répond `200` à `OPTIONS` sans description : c'est un autre serveur.
+
 ---
 
 ## 5. Référence des endpoints
@@ -724,7 +754,7 @@ python3 -I tool/api_reference/extract_android.py --fetch <commit du dépôt DC> 
 | GET | `/accounts/{id}/bookings` | C+I | `*/*`, réponse `booking+json` | réservations en cours | oui | DC §5.9 ; VP §2.5 |
 | POST | `/accounts/{id}/bookings` | C+I | `json` | réserver un vélo accroché | oui | DC §5.9 ; VP §2.6 |
 
-Aucune route n'annule une réservation (DC §5.9).
+Aucune route n'annule une réservation. L'app Android n'en déclare pas (DC §5.9), et le serveur ne sert que `GET` et `POST` sur cette ressource : `Allow: POST,GET,OPTIONS`, `DELETE`, `PATCH` et `PUT` répondent `405`, `/bookings/{id}` et `/bookings/{id}/cancel` répondent `404` (description du serveur et `tool/probe/cancel_routes.dart`, 2026-12-13, §4.7).
 
 ### 5.11 Process
 
@@ -772,7 +802,7 @@ Les process de selfcare (`SELFCARE_*`, `CREATE_SALESFORCE_CASE`, `CREATE_BIKE_DE
    Réponse `200 { "transactionState": "OK" }` (DC §5.6). Vélo'v+ ajoute `Accept: application/vnd.trip.v6+json` et `Accept-Language: fr` (VP §2.6). `standNumber` vaut `null` pour un vélo de station virtuelle (DC §5.6) ; aucune station de Toulouse n'en a (WT §1.4). Délai de 30 s (VP §3.1). Jamais renvoyée automatiquement (§4.3).
 7. **Résultat.** `OK` seul vaut succès. `ABORT`, `NOK`, `NOT_CONNECTED` sont des échecs certains ; `TIME_OUT` (« le point d'attache n'a pas répondu à temps ») est incertain (VP §2.6 ; DC §5.6). Codes de refus au §7.6.
 8. **Geste de l'usager.** Sur `OK`, appuyer sur le bouton du point d'attache dans les **60 s** ; la borne bipe deux fois ; sans retrait du vélo dans les **20 s**, elle se reverrouille (CGAU 5.3, WT §1.4). L'app Android affiche « Votre vélo vous attend au point d'attache n° 12 ! » avec un compte à rebours de 60 s (DC §5.6). Vélo'v+ : « Vous aurez ensuite 60 secondes pour appuyer sur le bouton de la borne N et retirer le vélo. » (VP §2.8).
-9. **Verrou de 60 s.** Après tout `POST .../trips`, `OK` ou `NOK`, une autre libération du compte reçoit `400 trips.exception.release.already.requested` pendant environ 60 s (dernier refus à 59,5 s, libération acceptée à 61 s) ; un refus ne prolonge pas ce délai (DC §5.6).
+9. **Verrou de 60 s.** Après tout `POST .../trips`, `OK` ou `NOK`, une autre libération du compte reçoit `400 trips.exception.release.already.requested` pendant environ 60 s (dernier refus à 59,5 s, libération acceptée à 61 s) ; un refus ne prolonge pas ce délai (DC §5.6). Aucune route n'annule une libération ni ne lève ce verrou : la ressource `.../subscriptions/{s}/trips` ne sert que `GET` et `POST` (`DELETE` et `PATCH` répondent `405`), `.../trips/{tripId}` ne sert que `HEAD`, et aucune sous-ressource d'annulation n'existe (description du serveur et `tool/probe/cancel_routes.dart`, 2026-12-13, §4.7). Le seul moyen de libérer un autre vélo est d'attendre la fin du verrou.
 10. **Vérification.** Attendre 2 s puis lire `GET /accounts/{id}/trips/ongoing` (VP §2.8). Si le résultat est incertain : relire aux instants cumulés **2, 5, 10, 15, 20, 30, 40, 50, 60, 70 s, puis 120 s**, sans jamais renvoyer la requête (VP §2.8 ; W `lib/bike-action.ts:31-32`, I `Checks.swift:15`). Confirmé par un trajet en cours avec ce vélo, ou par un dernier trajet terminé avec ce vélo et commencé après l'envoi moins 2 min (I) ou 5 min (W). Réfuté seulement sans aucun trajet après 2 min (VP §2.8, §3.1). Le trajet apparaît environ 10 s après le décrochage ; un vélo non retiré ne crée aucun trajet (DC §5.6).
 
 **Dans Biclou** :
@@ -806,7 +836,7 @@ Content-Type: application/json; charset=UTF-8
 - Réponse : `{ id, contractName, accountId, subscriptionId, stationId, stationNumber, standNumber, bikeId, endTime }` ; la forme de `endTime` n'a jamais été capturée (DC §5.9).
 - Preuve de succès chez Vélo'v+ : un 2xx dont le corps porte le même `stationNumber` et le même `bikeId` ; sinon incertain, tranché par `GET /bookings` (VP §2.6).
 - Refus : `400 booking.exception.bike.already.reserved` (vélo réservé par un autre), `400 bookings.exception.not.authorized` (une réservation déjà en cours, ou moins de 10 points) (DC §5.9 ; VP §2.6).
-- Une réservation à la fois ; aucune annulation ; elle expire ou se consomme en libérant le vélo (DC §5.9). Les 10 points sont perdus si le vélo n'est pas pris ; la réservation est fermée aux clients d'un ticket acheté en borne (CGAU 5.6 et 13.2, WT §1.5).
+- Une réservation à la fois ; aucune annulation, ni dans l'app Android ni sur le serveur (§5.10) ; elle expire ou se consomme en libérant le vélo (DC §5.9). Les 10 points sont perdus si le vélo n'est pas pris ; la réservation est fermée aux clients d'un ticket acheté en borne (CGAU 5.6 et 13.2, WT §1.5).
 - Libérer le vélo réservé : le `POST .../trips` ordinaire, sans référence à la réservation (DC §5.9). Le serveur a refusé ce cas en `404 trips.exception.bookings.already.reserved` pour le propre vélo réservé d'un compte, cause inconnue (DC §5.6).
 - Affichage : un vélo est réservé s'il est `RESERVED`, ou `AVAILABLE` avec `isReserved: true` ; l'écarter s'il ne figure pas dans `GET /bookings` du compte (DC §5.9).
 

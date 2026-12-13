@@ -49,11 +49,31 @@ Biclou n'a pas de serveur, ne contient ni traceur ni publicité, et ne collecte 
 
 Les jetons de connexion restent dans le stockage sécurisé du téléphone. Le journal reste sur le téléphone ; il n'en sort que si vous l'exportez vous-même. Politique complète : [biclou-city.fr/confidentialite](https://biclou-city.fr/confidentialite).
 
+## Comment fonctionne l'API
+
+L'API Cyclocity n'a pas de documentation publique. Ce dépôt en tient la carte, en trois documents :
+
+| Document | Contenu |
+| --- | --- |
+| [`docs/api.md`](docs/api.md) | chaque route, chaque parcours (déverrouiller, réserver, acheter), chaque code d'erreur ; chaque affirmation cite sa source (documentation communautaire, mesure datée, capture), et ce qui n'est pas mesuré est écrit comme hypothèse |
+| [`docs/api_server.md`](docs/api_server.md) | ce que le serveur lui-même déclare servir : chaque ressource, chaque méthode avec son nom côté serveur, ses paramètres de requête, les types de média qu'elle accepte et rend, et les clients qui l'utilisent. Fichier généré |
+| [`tool/api_reference/server_openapi.json`](tool/api_reference/server_openapi.json) | la même description en OpenAPI 3.0, pour les générateurs de code, Swagger UI ou Postman. Fichier généré |
+
+L'essentiel, avec les sections de `docs/api.md` qui le détaillent :
+
+- **Hôtes.** `api.cyclocity.fr` porte l'API métier, `iam.cyclocity.fr` les comptes (Keycloak, un seul realm pour toutes les villes). Toute ressource vit sous `/contracts/{ville}` (`toulouse`, `lyon`...), et les 21 villes partagent la même API (§1).
+- **Le serveur se décrit.** Les ressources sont servies par Jersey 3.1.6 (JAX-RS). Une requête `OPTIONS` sur une ressource rend sa description WADL : méthodes, nom Java de chaque méthode, paramètres, types de média, sous-ressources. `tool/api_reference/crawl_server.dart` interroge ainsi toutes les ressources atteignables depuis les chemins connus, sur un compte inventé, et les deux fichiers générés en sortent. Le serveur ne décrit pas les corps : leurs champs sont dans `docs/api.md` (§4.7).
+- **Deux identités.** Un jeton client (`Authorization: Taknv1 ...`), obtenu sans compte avec un couple public de l'app officielle, identifie l'application. Les routes `/accounts/{id}/...` exigent en plus l'access token Keycloak de l'usager, dans l'en-tête `Identity` (§1.3, §2).
+- **Versions par type de média.** Une ressource se versionne par `Accept` et `Content-Type` : `application/vnd.trip.v6+json`. Un type que la méthode ne déclare pas reçoit `406` ou `415`, et un `Content-Type` en trop peut faire échouer une requête (§3.1, §10.1 point 22).
+- **Erreurs.** Corps `{ "code", "message" }` doublé de l'en-tête `Bloot-Error-Code`. Les refus de routage (`404`, `405`, `406`, `415`) et le `403` d'une session de compte expirée sont des pages HTML de Tomcat (§3.2). Dates ISO sans fuseau, en UTC ; montants en centièmes (§3.3, §3.4).
+- **Débit.** Environ 40 requêtes par 10 s, moins pour `/bikes`. Au-delà, `429` sur toutes les routes ; après un débit excessif, une machine n'a plus pu joindre l'API pendant plus d'une heure, cause non établie (§4.1).
+- **Disponibilités.** Le flux GBFS, public et sans jeton, donne l'état de toutes les stations en une requête (§9).
+- **Déverrouiller.** `POST .../subscriptions/{s}/trips` ouvre la borne, qui laisse 60 s pour appuyer sur son bouton. Une autre libération du compte est refusée pendant environ 60 s, et aucune route n'annule une libération. Une réponse perdue se tranche en relisant les trajets, jamais en renvoyant (§4.4, §6.1).
+- **Réserver.** 15 min pour 10 points à Toulouse, une réservation à la fois, aucune annulation (§6.2, §5.10).
+
 ## Comment Biclou utilise l'API
 
-L'API Cyclocity n'a pas de documentation publique. [`docs/api.md`](docs/api.md) en fait la carte : chaque affirmation y cite sa source (documentation communautaire, mesure datée, capture), et ce qui n'est pas mesuré y est écrit comme hypothèse.
-
-- Deux identités se cumulent : un jeton client qui identifie l'application, et le jeton Keycloak de l'usager pour les routes de compte (`docs/api.md` §1.3, §2).
+- Chaque requête est déclarée une fois dans `lib/data/api/routes.dart`. Un test la compare à la requête de l'app Android ou du site officiel qu'elle reproduit, à la description du serveur et au dernier scan en direct sur un compte de test (`docs/api.md` §4.6, §4.7).
 - Les disponibilités viennent du flux public GBFS, rafraîchi toutes les 20 s, fusionné avec le catalogue des stations, rafraîchi toutes les 3 min (§9.4).
 - `ApiClient` respecte les limites de débit de l'opérateur, reprend une lecture qui échoue sur une erreur passagère, et n'envoie jamais deux fois une écriture : un déverrouillage dont la réponse se perd se vérifie par une relecture (§4).
 - Les sondes de `tool/probe/` vérifient l'API réelle sans jamais afficher un jeton.

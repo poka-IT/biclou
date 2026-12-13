@@ -13,7 +13,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// - `tool/api_reference/web_routes.json`: the calls of the Toulouse website
 ///   (`extract_web.py`);
 /// - `tool/api_reference/live_scan.json`: what the live API answered to
-///   Biclou's own requests (`lib/app/live_scan.dart`).
+///   Biclou's own requests (`lib/app/live_scan.dart`);
+/// - `tool/api_reference/server_wadl.json`: what the server itself says it
+///   serves, method by method, with the media types each method takes and
+///   gives (`crawl_server.dart`, docs/api.md §4.7).
 ///
 /// A shape is method, path, `Accept`, `Content-Type` and body kind.
 /// Bodiless writes sent with `Content-Type: application/json` answered 500
@@ -24,6 +27,7 @@ void main() {
   final web = _json('tool/api_reference/web_routes.json')['calls'] as List<Object?>;
   final scan = _json('tool/api_reference/live_scan.json');
   final scanned = (scan['routes'] as Map<String, Object?>).cast<String, Map<String, Object?>>();
+  final server = _json('tool/api_reference/server_wadl.json');
 
   test('route names are unique', () {
     final names = [for (final r in Routes.all) r.name];
@@ -132,6 +136,49 @@ void main() {
     }
   });
 
+  group('the server serves every route at its path and method', () {
+    final served = {
+      for (final r in (server['resources']! as List).cast<Map<String, Object?>>())
+        _path(r['template']! as String): r,
+    };
+
+    test('the map and its renderings come from the same crawl', () {
+      final doc = File('docs/api_server.md').readAsStringSync();
+      expect(doc, contains('Relevé du ${server['extracted']} '));
+      expect(doc, contains('${served.length} ressources'));
+      final openapi = _json('tool/api_reference/server_openapi.json');
+      expect((openapi['info']! as Map)['version'], server['extracted']);
+    });
+
+    for (final route in Routes.all) {
+      test(route.name, () {
+        final described = _outsideJersey[route.name];
+        final path = _path(route.template);
+        // A value in the route (`/gbfs/v3/...`) fills a placeholder of the
+        // server's template (`/gbfs/{version}/...`).
+        final resource =
+            served[path] ??
+            served.entries.where((e) => _instanceOf(path, e.key)).map((e) => e.value).firstOrNull;
+        if (described != null) {
+          expect(resource, isNull, reason: 'now described by the server: drop the exception');
+          return;
+        }
+        expect(
+          resource,
+          isNotNull,
+          reason: 'the server describes no ${route.template}: crawl again (docs/api.md §4.7)',
+        );
+        // Path and method only: the media types the WADL lists are not the
+        // ones the API accepts at its door (docs/api.md §4.7), which the
+        // official clients and the live scan settle above.
+        final methods = [
+          for (final m in (resource!['methods']! as List).cast<Map<String, Object?>>()) m['method'],
+        ];
+        expect(methods, contains(route.method), reason: 'the server serves $methods there');
+      });
+    }
+  });
+
   group('no request escapes the catalogue', () {
     final files = [
       for (final f in Directory('lib').listSync(recursive: true))
@@ -198,6 +245,21 @@ String _code(String source) =>
 String _path(String template) {
   final p = template.replaceAll(RegExp(r'\{\w+\}'), '{}').replaceAll(RegExp(r':\w+'), '{}');
   return p.endsWith('/') ? p.substring(0, p.length - 1) : p;
+}
+
+/// Routes the server's WADL does not describe, with the reason.
+const _outsideJersey = <String, String>{};
+
+/// Whether the unnamed path [path] is [template] with some placeholders
+/// written as values.
+bool _instanceOf(String path, String template) {
+  final a = path.split('/');
+  final b = template.split('/');
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i] && b[i] != '{}') return false;
+  }
+  return true;
 }
 
 /// No `Accept` accepts any type (RFC 9110 §12.5.1).
