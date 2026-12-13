@@ -5,8 +5,10 @@ import 'package:biclou/data/account/models/trip.dart';
 import 'package:biclou/data/api/api_client.dart';
 import 'package:biclou/features/ride/booking.dart';
 import 'package:biclou/features/ride/ride_banner.dart';
+import 'package:biclou/features/ride/ride_end_map.dart';
 import 'package:biclou/features/ride/ride_screen.dart';
 import 'package:biclou/state/plan.dart';
+import 'package:biclou/state/ride_alerts.dart';
 import 'package:biclou/ui/widgets/layout.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,22 +96,65 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
       await tester.pump();
       await tester.pump();
-      expect(find.text('Vélo bien raccroché'), findsWidgets);
+      expect(find.text('Bravo, vélo bien raccroché'), findsOneWidget);
       expect(find.text("Trajet terminé. Son détail arrive dans l'historique."), findsOneWidget);
     });
   });
 
   group('end of ride', () {
-    Trip ended() => Trip(
+    Trip ended({int? from, int? to}) => Trip(
       id: 'trip-1',
       status: TripStatus.finished,
       bikeNumber: 20254,
       isRated: false,
       endedAt: clock.now().subtract(const Duration(minutes: 2)),
       durationMinutes: 12,
+      startStation: from,
+      endStation: to,
       endStationName: 'Capitole',
       endStand: 4,
     );
+
+    testWidgets('congratulates, shows the duration, where, and the estimated route', (
+      tester,
+    ) async {
+      final arrival = station(2, at: north(capitole, 1200));
+      final api = FakeRideApi()..finished = [ended(from: 1, to: 2)];
+      await pumpRide(tester, location: '/ride/end/trip-1', api: api, stations: [start, arrival]);
+      await tester.pump();
+
+      expect(find.text('Bravo, vélo bien raccroché'), findsOneWidget);
+      expect(find.textContaining('Capitole · borne 04 · '), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('rideEnd.duration'))).data, '12 min');
+      expect(find.text('durée'), findsOneWidget);
+      expect(find.byType(RideEndMap), findsOneWidget);
+      expect(find.textContaining('Itinéraire estimé depuis Station 1 · '), findsOneWidget);
+    });
+
+    testWidgets('docked where it was taken: says so', (tester) async {
+      final api = FakeRideApi()..finished = [ended(from: 1, to: 1)];
+      await pumpRide(tester, location: '/ride/end/trip-1', api: api, stations: [start]);
+
+      expect(find.text('Parti et raccroché à Station 1'), findsOneWidget);
+      expect(find.textContaining('Itinéraire estimé'), findsNothing);
+    });
+
+    testWidgets('the end seen before the history: an estimated duration', (tester) async {
+      final api = FakeRideApi()..ongoing = [riding()];
+      await pumpRide(tester, location: '/ride', api: api, stations: [start]);
+      ProviderScope.containerOf(tester.element(find.byType(RideScreen)))
+          .listen(rideWatcherProvider, (_, _) {});
+      await tester.pump();
+
+      api.ongoing = const [];
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Bravo, vélo bien raccroché'), findsOneWidget);
+      expect(find.byKey(const Key('rideEnd.duration')), findsOneWidget);
+      expect(find.text('durée estimée'), findsOneWidget);
+      expect(find.text("Trajet terminé. Son détail arrive dans l'historique."), findsOneWidget);
+    });
 
     testWidgets('je recommande: sends one rating and thanks', (tester) async {
       final api = FakeRideApi()
@@ -124,8 +169,10 @@ void main() {
 
       expect(find.text('12 min'), findsOneWidget);
       expect(find.textContaining('Comment était le vélo'), findsOneWidget);
+      await tester.ensureVisible(find.text('Je le recommande'));
       await tester.tap(find.text('Je le recommande'));
       await tester.pump();
+      await tester.ensureVisible(find.text("Envoyer l'avis · +5 pts"));
       await tester.tap(find.text("Envoyer l'avis · +5 pts"));
       await tester.pump();
       await tester.pump();

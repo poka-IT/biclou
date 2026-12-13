@@ -59,10 +59,12 @@ String _$rideSubscriptionsHash() => r'4479250bd0cd3634aa1dc1eb685cec32059d56f7';
 
 /// The trips in progress on the account, the user's and their friends'
 /// (one account may ride several bikes, docs/api.md §6.7), polled while
-/// listened to: every [ridePollPeriod] during a ride, every
+/// listened to: in front, every [ridePollPeriod] during a ride, every
 /// [idlePollPeriod] otherwise (a ride started with a card at the dock shows
-/// up too), [failedPollPeriod] after a failure (docs/api.md §6.3). Null
-/// when signed out.
+/// up too); in the background at [ongoingPollPeriod]'s slower pace;
+/// [failedPollPeriod] after a failure (docs/api.md §6.3). Null when signed
+/// out. The ride alerts (lib/state/ride_alerts.dart) listen to it for the
+/// whole session.
 ///
 /// The timer is armed after the answer, since its period depends on it;
 /// requests never overlap and the previous value stays shown meanwhile.
@@ -72,10 +74,12 @@ final ongoingRidesProvider = OngoingRidesProvider._();
 
 /// The trips in progress on the account, the user's and their friends'
 /// (one account may ride several bikes, docs/api.md §6.7), polled while
-/// listened to: every [ridePollPeriod] during a ride, every
+/// listened to: in front, every [ridePollPeriod] during a ride, every
 /// [idlePollPeriod] otherwise (a ride started with a card at the dock shows
-/// up too), [failedPollPeriod] after a failure (docs/api.md §6.3). Null
-/// when signed out.
+/// up too); in the background at [ongoingPollPeriod]'s slower pace;
+/// [failedPollPeriod] after a failure (docs/api.md §6.3). Null when signed
+/// out. The ride alerts (lib/state/ride_alerts.dart) listen to it for the
+/// whole session.
 ///
 /// The timer is armed after the answer, since its period depends on it;
 /// requests never overlap and the previous value stays shown meanwhile.
@@ -92,10 +96,12 @@ final class OngoingRidesProvider
         $FutureProvider<List<OngoingTrip>?> {
   /// The trips in progress on the account, the user's and their friends'
   /// (one account may ride several bikes, docs/api.md §6.7), polled while
-  /// listened to: every [ridePollPeriod] during a ride, every
+  /// listened to: in front, every [ridePollPeriod] during a ride, every
   /// [idlePollPeriod] otherwise (a ride started with a card at the dock shows
-  /// up too), [failedPollPeriod] after a failure (docs/api.md §6.3). Null
-  /// when signed out.
+  /// up too); in the background at [ongoingPollPeriod]'s slower pace;
+  /// [failedPollPeriod] after a failure (docs/api.md §6.3). Null when signed
+  /// out. The ride alerts (lib/state/ride_alerts.dart) listen to it for the
+  /// whole session.
   ///
   /// The timer is armed after the answer, since its period depends on it;
   /// requests never overlap and the previous value stays shown meanwhile.
@@ -125,7 +131,7 @@ final class OngoingRidesProvider
   }
 }
 
-String _$ongoingRidesHash() => r'64a603033a5ceef787c7a76e1c5b36c11bc29fea';
+String _$ongoingRidesHash() => r'c40b365b4192e3e409fcec8dc334e6b20bac50d8';
 
 /// The trip the ride screens follow: the latest started of
 /// [ongoingRides]. Null when signed out or not riding.

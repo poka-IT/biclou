@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/geo.dart';
 import '../core/kv_store.dart';
+import '../core/ride_alerts.dart';
 import '../core/screen_wake.dart';
 import '../data/auth/identity_store.dart';
 
@@ -46,7 +47,7 @@ final class AppEnvironment {
   final String? cartoKey;
 }
 
-// The five providers below are the seams between the app and the platform.
+// The providers below are the seams between the app and the platform.
 // main() overrides them with the plugin adapters of lib/platform; tests
 // override them with in-memory fakes. None has a default on purpose: a
 // missing override fails loudly instead of touching a real plugin.
@@ -76,3 +77,10 @@ LocationSource locationSource(Ref ref) =>
 // keepAlive: process-wide service.
 @Riverpod(keepAlive: true)
 ScreenWake screenWake(Ref ref) => throw UnimplementedError('override screenWakeProvider');
+
+/// System notifications of the ride, and on Android the foreground service
+/// that keeps a ride followed in the background (flutter_local_notifications
+/// in the app).
+// keepAlive: process-wide service.
+@Riverpod(keepAlive: true)
+RideAlerts rideAlerts(Ref ref) => throw UnimplementedError('override rideAlertsProvider');

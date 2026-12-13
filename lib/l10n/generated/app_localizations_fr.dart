@@ -1557,7 +1557,7 @@ class L10nFr extends L10n {
   String get rideStale => 'Trajet non actualisé, nouvel essai en cours.';
 
   @override
-  String get rideEndTitle => 'Vélo bien raccroché';
+  String get rideEndTitle => 'Bravo, vélo bien raccroché';
 
   @override
   String rideEndWhere(String station, String stand, String time) {
@@ -1580,11 +1580,6 @@ class L10nFr extends L10n {
   String get rideEndDuration => 'durée';
 
   @override
-  String rideEndMinutes(int count) {
-    return '$count min';
-  }
-
-  @override
   String get rideEndCost => 'coût';
 
   @override
@@ -1592,6 +1587,86 @@ class L10nFr extends L10n {
 
   @override
   String get rideEndReceipt => 'Le reçu est dans Activité';
+
+  @override
+  String get rideEndDurationEstimated => 'durée estimée';
+
+  @override
+  String rideEndRouteEstimated(String station, String distance) {
+    return 'Itinéraire estimé depuis $station · $distance';
+  }
+
+  @override
+  String rideEndRouteFrom(String station) {
+    return 'Parti de $station';
+  }
+
+  @override
+  String rideEndSameStation(String station) {
+    return 'Parti et raccroché à $station';
+  }
+
+  @override
+  String get rideEndMapLabel => 'Carte du trajet, du départ à l\'arrivée';
+
+  @override
+  String get rideAlertChannelRiding => 'Trajet en cours';
+
+  @override
+  String get rideAlertChannelDocked => 'Fin de trajet';
+
+  @override
+  String rideAlertRidingTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Trajet en cours · $count vélos',
+      one: 'Trajet en cours',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rideAlertRidingFrom(String station, String time) {
+    return 'Parti de $station à $time';
+  }
+
+  @override
+  String rideAlertRidingSince(String time) {
+    return 'Parti à $time';
+  }
+
+  @override
+  String rideAlertDuration(String duration) {
+    return 'Trajet de $duration.';
+  }
+
+  @override
+  String rideAlertDurationAbout(String duration) {
+    return 'Trajet d\'environ $duration.';
+  }
+
+  @override
+  String rideAlertPlace(String station, String stand) {
+    return 'Raccroché à $station, borne $stand.';
+  }
+
+  @override
+  String rideAlertPlaceNoStand(String station) {
+    return 'Raccroché à $station.';
+  }
+
+  @override
+  String get rideAlertDone => 'Trajet terminé.';
+
+  @override
+  String rideAlertStillTitle(int hours) {
+    return 'Trajet toujours ouvert après $hours h';
+  }
+
+  @override
+  String get rideAlertStillBody =>
+      'Si le vélo est raccroché, raccrochez-le de nouveau jusqu\'au voyant vert. Ouvrez Biclou pour suivre le trajet.';
 
   @override
   String ratingQuestion(int bike) {

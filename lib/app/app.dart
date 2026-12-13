@@ -1,11 +1,19 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/log/log.dart';
+import '../core/ride_alerts.dart';
+import '../domain/ride_alerts.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../state/activity.dart';
+import '../state/app_lifecycle.dart';
+import '../state/environment.dart';
+import '../state/ride_alerts.dart';
 import '../state/services.dart';
 import '../ui/theme/theme.dart';
 import 'router.dart';
@@ -19,22 +27,74 @@ class BiclouApp extends ConsumerStatefulWidget {
 
 class _BiclouAppState extends ConsumerState<BiclouApp> {
   late final AppLifecycleListener _lifecycle;
+  StreamSubscription<RideAlertTap>? _taps;
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onStateChange: (s) => log.i('app', 'lifecycle ${s.name}'),
+      onStateChange: (s) {
+        log.i('app', 'lifecycle ${s.name}');
+        // `inactive` (a system dialog, the app switcher) changes nothing.
+        if (s == AppLifecycleState.resumed) {
+          ref.read(appForegroundProvider.notifier).set(true);
+          _openDueEnd();
+        } else if (s != AppLifecycleState.inactive) {
+          ref.read(appForegroundProvider.notifier).set(false);
+        }
+      },
       // Back in the foreground: renew the session before the user needs
       // it, and restart Keycloak's idle timer.
       onResume: () => ref.read(identityStoreProvider).warmUp(),
+    );
+    final alerts = ref.read(rideAlertsProvider);
+    _taps = alerts.taps.listen(_openTap);
+    // Launched by a tap on a ride notification: open it once the router
+    // has its first page.
+    unawaited(
+      alerts.launchTap().then((tap) {
+        if (tap == null || !mounted) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openTap(tap);
+        });
+      }),
     );
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _taps?.cancel();
     super.dispose();
+  }
+
+  void _openTap(RideAlertTap tap) {
+    log.i('app', 'ride notification opened', {'kind': tap.kind.name});
+    _open(switch (tap.kind) {
+      RideAlertKind.riding => '/ride',
+      RideAlertKind.docked => '/ride/end/${tap.tripId}',
+    });
+  }
+
+  /// Pushes [path] over the current page, unless it is the current page.
+  void _open(String path) {
+    final router = ref.read(routerProvider);
+    if (router.routerDelegate.currentConfiguration.uri.path == path) return;
+    router.push(path);
+  }
+
+  /// A ride just ended, the app is in front: its end screen opens, unless
+  /// the ride screen is open (it opens it itself) or the end is old.
+  void _openDueEnd() {
+    final watch = ref.read(rideWatcherProvider);
+    final id = watch.endScreenDue;
+    if (id == null || !ref.read(appForegroundProvider)) return;
+    final ended = watch.ended[id];
+    if (ended == null || !opensEndScreen(ended, clock.now())) return;
+    final path = ref.read(routerProvider).routerDelegate.currentConfiguration.uri.path;
+    if (path == '/ride' || path.startsWith('/ride/end/')) return;
+    log.i('app', 'end of ride opened by itself');
+    _open('/ride/end/$id');
   }
 
   @override
@@ -43,6 +103,11 @@ class _BiclouAppState extends ConsumerState<BiclouApp> {
     // Clears the cached trips of an account as soon as it signs out, even
     // if the activity tab was never opened.
     ref.watch(activityCacheJanitorProvider);
+    // Follows the rides for the whole session, whatever the screen, and
+    // keeps their notifications in step (lib/state/ride_alerts.dart).
+    ref.listen(rideWatcherProvider.select((w) => w.endScreenDue), (_, due) {
+      if (due != null) _openDueEnd();
+    });
     return MaterialApp.router(
       title: 'Biclou',
       debugShowCheckedModeBanner: false,
