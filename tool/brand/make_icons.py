@@ -10,10 +10,11 @@ seamless and the tile's own rounded outline disappears.
 
 Outputs:
   assets/brand/logo.png                    in-app logo (tile shape, transparent)
-  assets/brand/store/icon_1024.png         App Store / iOS marketing icon
-  assets/brand/store/icon_play_512.png     Play Store listing icon
+  fastlane/.../images/icon.png             Google Play listing icon (512, RGBA)
   android/app/src/main/res/...             adaptive + legacy launcher, splash
-  ios/Runner/Assets.xcassets/...           AppIcon (default + tinted), LaunchImage
+  ios/Runner/Assets.xcassets/...           AppIcon (default + tinted, the 1024
+                                           one is also the App Store icon),
+                                           LaunchImage
 
 Usage, from the repository root:
     python3 -I tool/brand/make_icons.py && bash tool/brand/compress.sh
@@ -29,7 +30,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "assets/brand/source/biclou_icon_source.png"
-RES = ROOT / "android/app/src/main/res"
+# Google Play wants a 32-bit PNG with alpha: compress.sh leaves it alone.
+PLAY_ICON = ROOT / "fastlane/metadata/android/fr-FR/images/icon.png"
+RES =ROOT / "android/app/src/main/res"
 XCASSETS = ROOT / "ios/Runner/Assets.xcassets"
 
 # Geometry of the source artwork, in source pixels. The tile spans
@@ -253,8 +256,7 @@ def main() -> None:
     mono = monochrome_layer(rgba)
     brand = ROOT / "assets/brand"
     save(logo(rgba, 512), brand / "logo.png")
-    save(crop(full, IOS_SIDE, 1024), brand / "store/icon_1024.png")
-    save(crop(full, IOS_SIDE, 512), brand / "store/icon_play_512.png")
+    save(crop(full, IOS_SIDE, 512).convert("RGBA"), PLAY_ICON)
     android(full, mono, rgba)
     ios(full, mono, rgba)
 

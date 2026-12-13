@@ -7,7 +7,6 @@ set -euo pipefail
 
 files=(
   assets/brand/logo.png
-  assets/brand/store/*.png
   android/app/src/main/res/mipmap-*/*.png
   android/app/src/main/res/drawable-*/*.png
   ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png
@@ -18,7 +17,7 @@ before=$(cat "${files[@]}" | wc -c)
 for f in "${files[@]}"; do
   # The App Store refuses an icon with an alpha channel: keep those lossless.
   case "$f" in
-    *AppIcon.appiconset/*|*store/icon_1024.png) ;;
+    *AppIcon.appiconset/*) ;;
     *) pngquant --quality=90-100 --speed 1 --skip-if-larger --force --ext .png "$f" || true ;;
   esac
   oxipng -o 4 --strip safe --quiet "$f"
