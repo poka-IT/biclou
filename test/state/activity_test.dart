@@ -47,7 +47,7 @@ void main() {
   group('trip history', () {
     test('shows the disk copy first, then the network page merged into it', () async {
       final old = _trip('old', DateTime.utc(2026, 1, 5, 12), from: 1, to: 2);
-      await cache.write(tripCacheKey, encodeTripCache(accountId: 'acc-1', trips: [old]));
+      await cache.write(tripCacheKey('toulouse'), encodeTripCache(accountId: 'acc-1', trips: [old]));
       api.tripPages = {
         0: [_trip('new', DateTime.utc(2026, 12, 10, 12))],
       };
@@ -76,13 +76,52 @@ void main() {
       c.listen(tripHistoryPagesProvider, (_, _) {});
       await c.read(tripHistoryPagesProvider.future);
       await settle();
-      final saved = decodeTripCache(cache.entries[tripCacheKey]?.value, accountId: 'acc-1');
+      final saved = decodeTripCache(
+        cache.entries[tripCacheKey('toulouse')]?.value,
+        accountId: 'acc-1',
+      );
       expect(saved?.single.startStation, 1);
+    });
+
+    test('each city keeps its own history', () async {
+      final lyon = _trip('lyon', DateTime.utc(2026, 6, 1, 12), from: 7, to: 8);
+      await cache.write(tripCacheKey('lyon'), encodeTripCache(accountId: 'acc-2', trips: [lyon]));
+      api.tripPages = {
+        0: [_trip('a', DateTime.utc(2026, 12, 10, 12), from: 1, to: 2)],
+      };
+      final c = container();
+      c.listen(tripHistoryPagesProvider, (_, _) {});
+      await c.read(tripHistoryPagesProvider.future);
+      await settle();
+
+      final kept = decodeTripCache(cache.entries[tripCacheKey('lyon')]?.value, accountId: 'acc-2');
+      expect(kept?.single.id, 'lyon');
+      expect(await c.read(cachedTripsProvider.future), isNotNull);
+    });
+
+    test('the single history of the previous version is read, then moved to its city', () async {
+      final old = _trip('old', DateTime.utc(2026, 1, 5, 12), from: 1, to: 2);
+      await cache.write(legacyTripCacheKey, encodeTripCache(accountId: 'acc-1', trips: [old]));
+      api.tripPages = {
+        0: [_trip('new', DateTime.utc(2026, 12, 10, 12))],
+      };
+      final c = container();
+      expect((await c.read(cachedTripsProvider.future))?.single.id, 'old');
+
+      c.listen(tripHistoryPagesProvider, (_, _) {});
+      await c.read(tripHistoryPagesProvider.future);
+      await settle();
+      final saved = decodeTripCache(
+        cache.entries[tripCacheKey('toulouse')]?.value,
+        accountId: 'acc-1',
+      );
+      expect(saved?.map((t) => t.id), ['new', 'old']);
+      expect(cache.entries.containsKey(legacyTripCacheKey), isFalse);
     });
 
     test('another account never sees the cached history', () async {
       await cache.write(
-        tripCacheKey,
+        tripCacheKey('toulouse'),
         encodeTripCache(accountId: 'someone-else', trips: [_trip('x', DateTime.utc(2026))]),
       );
       final c = container();
@@ -137,25 +176,63 @@ void main() {
   });
 
   group('cache janitor', () {
-    test('clears the cached history when the user signs out', () async {
-      await cache.write(tripCacheKey, encodeTripCache(accountId: 'acc-1', trips: const []));
-      final session = TestSession();
-      final c = container(session: session);
-      c.read(activityCacheJanitorProvider);
-      await settle();
-      expect(cache.entries.containsKey(tripCacheKey), isTrue);
+    Future<void> cached(String key, String accountId) =>
+        cache.write(key, encodeTripCache(accountId: accountId, trips: const []));
 
-      await c.read(sessionControllerProvider.notifier).signOut();
+    ProviderContainer withCities(FakeCitySessions cities) {
+      final c = testContainer(
+        overrides: [
+          ...seamOverrides(cache: cache),
+          ...activityOverrides(api: api),
+          citySessionsProvider.overrideWith(() => cities),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.read(activityCacheJanitorProvider);
+      return c;
+    }
+
+    test('clears the cached history when the user signs out', () async {
+      await cached(tripCacheKey('toulouse'), 'acc-1');
+      final c = withCities(FakeCitySessions(signedInCities({'toulouse': 'acc-1'})));
       await settle();
-      expect(cache.entries.containsKey(tripCacheKey), isFalse);
+      expect(cache.entries.containsKey(tripCacheKey('toulouse')), isTrue);
+
+      await c.read(citySessionsProvider.notifier).signOut('toulouse');
+      await settle();
+      expect(cache.entries.containsKey(tripCacheKey('toulouse')), isFalse);
     });
 
-    test('created while signed out, it clears a history left by an earlier run', () async {
-      await cache.write(tripCacheKey, encodeTripCache(accountId: 'acc-1', trips: const []));
-      final c = container(session: TestSession(const SignedOut()));
-      c.read(activityCacheJanitorProvider);
+    test('signing out of one city keeps the history of the others', () async {
+      await cached(tripCacheKey('toulouse'), 'acc-1');
+      await cached(tripCacheKey('lyon'), 'acc-2');
+      await cached(legacyTripCacheKey, 'acc-1');
+      final c = withCities(FakeCitySessions(signedInCities({'toulouse': 'acc-1', 'lyon': 'acc-2'})));
       await settle();
-      expect(cache.entries.containsKey(tripCacheKey), isFalse);
+
+      await c.read(citySessionsProvider.notifier).signOut('lyon');
+      await settle();
+      expect(cache.entries.keys, unorderedEquals([tripCacheKey('toulouse'), legacyTripCacheKey]));
+
+      await c.read(citySessionsProvider.notifier).signOut('toulouse');
+      await settle();
+      expect(cache.entries, isEmpty, reason: 'the single history of the previous version belonged to Toulouse');
+    });
+
+    test('created signed in nowhere, it clears every history left by an earlier run', () async {
+      await cached(tripCacheKey('toulouse'), 'acc-1');
+      await cached(tripCacheKey('lyon'), 'acc-2');
+      await cached(legacyTripCacheKey, 'acc-1');
+      withCities(FakeCitySessions(signedInCities({})));
+      await settle();
+      expect(cache.entries, isEmpty);
+    });
+
+    test('waits for the stored sessions before clearing anything', () async {
+      await cached(tripCacheKey('toulouse'), 'acc-1');
+      withCities(FakeCitySessions(const SignedInCities.unknown()));
+      await settle();
+      expect(cache.entries.containsKey(tripCacheKey('toulouse')), isTrue);
     });
   });
 

@@ -10,15 +10,18 @@ import 'package:biclou/domain/stations_view.dart';
 import 'package:biclou/features/account/bookmark_toggle.dart';
 import 'package:biclou/features/account/log_share.dart';
 import 'package:biclou/features/login/login_screen.dart';
+import 'package:biclou/state/city.dart';
 import 'package:biclou/state/session.dart';
 import 'package:biclou/state/stations.dart';
 import 'package:clock/clock.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/builders.dart';
+import '../../support/fakes.dart';
 import 'fakes.dart';
 import 'harness.dart';
 
@@ -148,6 +151,48 @@ void main() {
 
       expect(find.text('Connexion nécessaire'), findsOneWidget);
       expect(api.calls, isEmpty);
+    });
+
+    testWidgets('one city signed in: no other cities', (tester) async {
+      await pumpAccount(
+        tester,
+        location: '/account',
+        overrides: [
+          ...signedIn(api: api, content: content),
+          citySessionsProvider.overrideWith(
+            () => FakeCitySessions(signedInCities({'toulouse': 'acc-1'})),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('AUTRES VILLES CONNECTÉES'), findsNothing);
+    });
+
+    testWidgets('the other signed-in cities, one tap to show one with its account', (tester) async {
+      final cookies = FakeWebLoginCookies();
+      await pumpAccount(
+        tester,
+        location: '/account',
+        overrides: [
+          ...accountOverrides(api: api, content: content, cookies: cookies),
+          citySessionsProvider.overrideWith(
+            () => FakeCitySessions(signedInCities({'toulouse': 'acc-1', 'lyon': 'acc-2'})),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      await scrollTo(tester, find.byKey(const Key('account.city.lyon')));
+      expect(find.text('AUTRES VILLES CONNECTÉES'), findsOneWidget);
+      expect(find.byKey(const Key('account.city.toulouse')), findsNothing, reason: 'on screen');
+
+      await tester.tap(find.byKey(const Key('account.city.lyon')));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+      expect(container.read(cityChoiceProvider), 'lyon');
+      expect(cookies.clears, 1, reason: 'a web login started in Toulouse stays there');
+      await scrollTo(tester, find.byKey(const Key('account.city.toulouse')));
+      expect(find.byKey(const Key('account.city.lyon')), findsNothing);
     });
   });
 
@@ -475,6 +520,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await scrollTo(tester, find.text('Se déconnecter'));
+    expect(find.byKey(const Key('settings.signOutAll')), findsNothing, reason: 'one city only');
     await tester.tap(find.text('Se déconnecter'));
     await tester.pumpAndSettle();
     expect(find.text('Se déconnecter ?'), findsOneWidget);
@@ -484,6 +530,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(session.signOuts, 1);
     expect(cookies.clears, 1);
+  });
+
+  testWidgets('settings: several cities, sign out of all of them at once', (tester) async {
+    final session = FakeSessionController();
+    final cities = FakeCitySessions(signedInCities({'toulouse': 'acc-1', 'lyon': 'acc-2'}));
+    final cookies = FakeWebLoginCookies();
+    await pumpAccount(
+      tester,
+      location: '/account/settings',
+      overrides: [
+        ...accountOverrides(api: api, content: content, session: session, cookies: cookies),
+        citySessionsProvider.overrideWith(() => cities),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    await scrollTo(tester, find.byKey(const Key('settings.signOutAll')));
+    expect(find.text('Se déconnecter de toutes les villes'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('settings.signOutAll')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('la session de chaque ville'), findsOneWidget);
+    expect(cities.signOutAlls, 0);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Se déconnecter'));
+    await tester.pumpAndSettle();
+    expect(cities.signOutAlls, 1);
+    expect(session.signOuts, 0, reason: 'one call ends them all');
+    expect(cookies.clears, 1);
+    expect(find.text('Vous êtes déconnecté de toutes les villes.'), findsOneWidget);
   });
 
   group('diagnostics', () {

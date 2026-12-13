@@ -25,12 +25,28 @@ enum Auth {
   account,
 }
 
-/// Supplies the Keycloak access token of the signed-in user.
+/// Supplies the Keycloak access token of the user's session in a city.
 abstract interface class IdentitySource {
-  /// A valid access token, renewed if it expires soon or if [forceRefresh].
-  /// Throws an [AppFailure] of kind [FailureKind.sessionExpired] when there
-  /// is no session or it cannot be renewed.
-  Future<String> accessToken({bool forceRefresh = false});
+  /// A valid access token of the session of [contract], renewed if it
+  /// expires soon or if [forceRefresh]. Throws an [AppFailure] of kind
+  /// [FailureKind.sessionExpired] when that city has no session or it
+  /// cannot be renewed.
+  Future<String> accessToken(String contract, {bool forceRefresh = false});
+}
+
+/// The contract a route belongs to: the segment after a leading
+/// `/contracts/`, decoded. Null for any other path. An account request
+/// takes its identity from this city and no other (docs/api.md §2.4).
+String? contractOfPath(String path) {
+  final Uri uri;
+  try {
+    uri = Uri.parse(path);
+  } on FormatException {
+    return null;
+  }
+  final segments = uri.pathSegments;
+  if (segments.length < 2 || segments[0] != 'contracts' || segments[1].isEmpty) return null;
+  return segments[1];
 }
 
 /// Outcome of a write. A write is never retried automatically: either it is
@@ -223,7 +239,7 @@ class ApiClient {
       if (_credentialsRefused(req, res) && !renewed) {
         renewed = true;
         try {
-          await _renewAuth(auth);
+          await _renewAuth(req);
         } on AppFailure catch (f) {
           return WriteFailed(f, certain: idempotent);
         }
@@ -280,7 +296,7 @@ class ApiClient {
       }
       if (!renewed && _credentialsRefused(req, res)) {
         renewed = true;
-        await _renewAuth(req.auth);
+        await _renewAuth(req);
         continue;
       }
       if (res.ok) {
@@ -298,20 +314,36 @@ class ApiClient {
   static Duration _backoff(int attempt) => Duration(milliseconds: attempt == 1 ? 400 : 1200);
 
   /// Renews what the refusal may be about. On an account route both tokens
-  /// may be at fault: a bare 401 means a missing `Taknv1`.
-  Future<void> _renewAuth(Auth auth) async {
+  /// may be at fault: a bare 401 means a missing `Taknv1`. Only the
+  /// identity of the request's city is renewed.
+  Future<void> _renewAuth(_Request req) async {
     clientTokens.invalidate();
-    if (auth == Auth.account) await identity.accessToken(forceRefresh: true);
+    if (req.auth == Auth.account) {
+      await identity.accessToken(_identityContract(req), forceRefresh: true);
+    }
+  }
+
+  /// The city whose identity an account request carries. A path without
+  /// one is a bug: failing here sends nothing, rather than a token of
+  /// whichever city happens to be at hand.
+  static String _identityContract(_Request req) {
+    final contract = req.contract;
+    if (contract != null) return contract;
+    final f = AppFailure(FailureKind.unexpected, code: 'identity.noContract', operation: req.label);
+    log.failure('http', f, '${req.method} ${req.path}: account route without a contract');
+    throw f;
   }
 
   Future<_Response> _send(_Request req, int attempt, Dio dio) async {
+    // Checked before anything leaves, the rate limiter included.
+    final contract = req.auth == Auth.account ? _identityContract(req) : null;
     await (req.path.contains('/bikes') ? _bikesLimiter : _globalLimiter).acquire();
     final headers = <String, Object>{'Accept': req.accept};
     if (req.auth != Auth.none) {
       headers['Authorization'] = 'Taknv1 ${await clientTokens.token()}';
     }
-    if (req.auth == Auth.account) {
-      headers['Identity'] = await identity.accessToken();
+    if (contract != null) {
+      headers['Identity'] = await identity.accessToken(contract);
     }
     final body = req.body;
     final data = body == null || body is FormData || body is String ? body : jsonEncode(body);
@@ -455,10 +487,13 @@ final class _Request {
     this.isWrite = false,
     this.allowHtml = false,
     this.bytes = false,
-  });
+  }) : contract = contractOfPath(path);
 
   final String method;
   final String path;
+
+  /// The city of the route, from [path].
+  final String? contract;
   final Map<String, Object?>? query;
   final Object? body;
   final String accept;

@@ -29,13 +29,23 @@ class WebLoginCookies {
 @riverpod
 WebLoginCookies webLoginCookies(Ref ref) => const WebLoginCookies();
 
-/// Closes the session and forgets the web login, so that the next login
-/// asks again: from the settings, and when the city changes.
+/// Closes the session of the city on screen and forgets the web login, so
+/// that the next login asks again. The other cities stay signed in.
 Future<void> signOutAndForget(WidgetRef ref) async {
   // Read before the first await: the screen may be gone after it.
   final cookies = ref.read(webLoginCookiesProvider);
   try {
     await ref.read(sessionControllerProvider.notifier).signOut();
+  } finally {
+    await cookies.clear();
+  }
+}
+
+/// Closes the session of every city and forgets the web login.
+Future<void> signOutEverywhereAndForget(WidgetRef ref) async {
+  final cookies = ref.read(webLoginCookiesProvider);
+  try {
+    await ref.read(citySessionsProvider.notifier).signOutAll();
   } finally {
     await cookies.clear();
   }

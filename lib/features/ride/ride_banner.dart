@@ -17,11 +17,13 @@ import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/countdown.dart';
 import '../../ui/widgets/layout.dart';
 import 'booking.dart';
+import 'elsewhere_banner.dart';
 
 /// One line on the map for what the account has going on, by priority: an
 /// unlock not yet settled, the ride in progress, a booking (being verified,
-/// then running), then the last trip waiting for a rating. Nothing when
-/// signed out or idle. Each banner opens its screen.
+/// then running), then the last trip waiting for a rating. Signed out or
+/// idle here: what another signed-in city has going on
+/// ([ElsewhereBanner]), else nothing. Each banner opens its screen.
 ///
 /// Watching the unlock controller here also resumes, at start, the
 /// verification of an unlock left unsettled by a previous run.
@@ -33,7 +35,7 @@ class RideBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    if (ref.watch(accountApiProvider) == null) return const SizedBox.shrink();
+    if (ref.watch(accountApiProvider) == null) return const ElsewhereBanner();
 
     final unlock = ref.watch(unlockControllerProvider);
     switch (unlock) {
@@ -112,7 +114,7 @@ class RideBanner extends ConsumerWidget {
         onTap: () => context.push('/ride/end/${toRate.id}'),
       );
     }
-    return const SizedBox.shrink();
+    return const ElsewhereBanner();
   }
 
   String _stationName(WidgetRef ref, int number) =>

@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -22,6 +23,7 @@ import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/failure_view.dart';
 import '../../ui/widgets/layout.dart';
 import '../../ui/widgets/sign_in_required.dart';
+import '../city/switch_city.dart';
 import 'widgets.dart';
 
 /// Root of the account tab (mockup 07 "Compte"): identity, points, current
@@ -68,6 +70,7 @@ class AccountScreen extends ConsumerWidget {
                       : SignInRequired(brand: brand),
                 SignedIn() => _Summary(contract: contract),
               },
+              const _OtherCities(),
               if (session is SignedIn) ...[
                 AccountSection(l.accountSectionActivity),
                 InfoList(
@@ -115,6 +118,51 @@ class AccountScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The other cities the user is signed in to, one tap away: the tap shows
+/// that city and its account at once, with no login. Nothing when the city
+/// on screen is the only one.
+class _OtherCities extends ConsumerWidget {
+  const _OtherCities();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final others = ref.watch(citySessionsProvider).others(ref.watch(cityChoiceProvider));
+    if (others.isEmpty) return const SizedBox.shrink();
+    final contracts = ref.watch(contractsProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AccountSection(l.accountSectionOtherCities),
+        InfoList(
+          children: [
+            for (final name in others.map((s) => s.contract).toList()..sort())
+              _CityRow(name: name, contract: contracts?.firstWhereOrNull((c) => c.name == name)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _CityRow extends ConsumerWidget {
+  const _CityRow({required this.name, required this.contract});
+
+  final String name;
+
+  /// Null until the contracts are read.
+  final Contract? contract;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MenuRow(
+    key: Key('account.city.$name'),
+    icon: LucideIcons.mapPin,
+    title: contract?.displayName ?? name,
+    subtitle: contract?.cityName,
+    onTap: () => switchCity(ref, name),
+  );
 }
 
 /// Avatar, name and seniority (mockup 07, top).

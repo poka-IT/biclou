@@ -129,6 +129,22 @@ void main() {
       );
       expect(h.containsKey('accountContract'), isFalse);
       expect(h['city'], isNull);
+      expect(h.containsKey('signedInCities'), isFalse);
+    });
+
+    test('names every signed-in city, sorted, and nothing more about them', () {
+      final h = diagnosticHeader(
+        appVersion: '1',
+        buildNumber: '1',
+        device: const {},
+        city: 'nantes',
+        logSession: 'S',
+        signedIn: false,
+        signedInCities: const ['toulouse', 'lyon'],
+        now: DateTime.utc(2026),
+      );
+      expect(h['signedInCities'], ['lyon', 'toulouse']);
+      expect(h['signedIn'], isFalse, reason: 'the city on screen has no session');
     });
   });
 }

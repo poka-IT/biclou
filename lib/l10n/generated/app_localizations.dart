@@ -1100,23 +1100,11 @@ abstract class L10n {
   /// **'carte seulement'**
   String get cityMapOnly;
 
-  /// No description provided for @cityChangeTitle.
+  /// No description provided for @citySignedIn.
   ///
   /// In fr, this message translates to:
-  /// **'Changer de ville ?'**
-  String get cityChangeTitle;
-
-  /// No description provided for @cityChangeBody.
-  ///
-  /// In fr, this message translates to:
-  /// **'Votre compte appartient au service de {city}. Changer de ville vous déconnecte.'**
-  String cityChangeBody(String city);
-
-  /// No description provided for @cityChangeConfirm.
-  ///
-  /// In fr, this message translates to:
-  /// **'Changer et se déconnecter'**
-  String get cityChangeConfirm;
+  /// **'connecté'**
+  String get citySignedIn;
 
   /// No description provided for @errReleaseAbortedTitle.
   ///
@@ -2684,6 +2672,30 @@ abstract class L10n {
   /// **'Trajet terminé à {time}'**
   String rideBannerRateBody(String time);
 
+  /// No description provided for @rideBannerElsewhereRiding.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajet en cours à {city}'**
+  String rideBannerElsewhereRiding(String city);
+
+  /// No description provided for @rideBannerElsewhereBooked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vélo réservé à {city}'**
+  String rideBannerElsewhereBooked(String city);
+
+  /// No description provided for @rideBannerElsewhereVerifying.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérification en cours à {city}'**
+  String rideBannerElsewhereVerifying(String city);
+
+  /// No description provided for @rideBannerElsewhereBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher cette ville'**
+  String get rideBannerElsewhereBody;
+
   /// No description provided for @loginTitle.
   ///
   /// In fr, this message translates to:
@@ -3043,6 +3055,12 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'Avec {cost} points'**
   String accountInviteBannerBody(int cost);
+
+  /// No description provided for @accountSectionOtherCities.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autres villes connectées'**
+  String get accountSectionOtherCities;
 
   /// No description provided for @accountSectionActivity.
   ///
@@ -3721,6 +3739,24 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'Vous êtes déconnecté.'**
   String get settingsSignedOut;
+
+  /// No description provided for @settingsSignOutAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se déconnecter de toutes les villes'**
+  String get settingsSignOutAll;
+
+  /// No description provided for @settingsSignOutAllBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Biclou ferme la session de chaque ville sur cet appareil. Vos comptes restent actifs.'**
+  String get settingsSignOutAllBody;
+
+  /// No description provided for @settingsSignedOutAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous êtes déconnecté de toutes les villes.'**
+  String get settingsSignedOutAll;
 
   /// No description provided for @settingsVersion.
   ///

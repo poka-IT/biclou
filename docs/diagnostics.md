@@ -66,7 +66,7 @@ xcrun devicectl device copy from --device <id> \
   --source Documents/logs --destination ./biclou-logs
 ```
 
-Depuis l'app (prévu) : écran Diagnostic, bouton « Partager le journal ». Il produit un seul fichier texte (`AppLog.exportBundle`) : un en-tête (version, appareil, ville), puis tous les journaux et crashs du plus ancien au plus récent.
+Depuis l'app (prévu) : écran Diagnostic, bouton « Partager le journal ». Il produit un seul fichier texte (`AppLog.exportBundle`) : un en-tête (version, appareil, ville, noms des villes connectées, sans identifiant de compte), puis tous les journaux et crashs du plus ancien au plus récent.
 
 ## Lire le journal
 

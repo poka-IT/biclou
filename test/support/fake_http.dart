@@ -154,7 +154,8 @@ final class FakeAdapter implements HttpClientAdapter {
 
 final class _Identity implements IdentitySource {
   @override
-  Future<String> accessToken({bool forceRefresh = false}) async => 'identity-token';
+  Future<String> accessToken(String contract, {bool forceRefresh = false}) async =>
+      'identity-token';
 }
 
 /// An [ApiClient] whose API traffic goes to [adapter]; the client token

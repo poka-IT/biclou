@@ -627,15 +627,7 @@ class L10nFr extends L10n {
   String get cityMapOnly => 'carte seulement';
 
   @override
-  String get cityChangeTitle => 'Changer de ville ?';
-
-  @override
-  String cityChangeBody(String city) {
-    return 'Votre compte appartient au service de $city. Changer de ville vous déconnecte.';
-  }
-
-  @override
-  String get cityChangeConfirm => 'Changer et se déconnecter';
+  String get citySignedIn => 'connecté';
 
   @override
   String get errReleaseAbortedTitle => 'Libération annulée';
@@ -1730,6 +1722,24 @@ class L10nFr extends L10n {
   }
 
   @override
+  String rideBannerElsewhereRiding(String city) {
+    return 'Trajet en cours à $city';
+  }
+
+  @override
+  String rideBannerElsewhereBooked(String city) {
+    return 'Vélo réservé à $city';
+  }
+
+  @override
+  String rideBannerElsewhereVerifying(String city) {
+    return 'Vérification en cours à $city';
+  }
+
+  @override
+  String get rideBannerElsewhereBody => 'Afficher cette ville';
+
+  @override
   String get loginTitle => 'Connexion';
 
   @override
@@ -1952,6 +1962,9 @@ class L10nFr extends L10n {
   String accountInviteBannerBody(int cost) {
     return 'Avec $cost points';
   }
+
+  @override
+  String get accountSectionOtherCities => 'Autres villes connectées';
 
   @override
   String get accountSectionActivity => 'Activité et paiement';
@@ -2348,6 +2361,16 @@ class L10nFr extends L10n {
 
   @override
   String get settingsSignedOut => 'Vous êtes déconnecté.';
+
+  @override
+  String get settingsSignOutAll => 'Se déconnecter de toutes les villes';
+
+  @override
+  String get settingsSignOutAllBody =>
+      'Biclou ferme la session de chaque ville sur cet appareil. Vos comptes restent actifs.';
+
+  @override
+  String get settingsSignedOutAll => 'Vous êtes déconnecté de toutes les villes.';
 
   @override
   String settingsVersion(String version, String build) {
