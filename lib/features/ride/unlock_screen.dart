@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +13,7 @@ import '../../core/format.dart';
 import '../../data/account/models/offer.dart';
 import '../../data/account/models/subscription.dart';
 import '../../data/stations/bike.dart';
+import '../../domain/bike_actions.dart';
 import '../../domain/planner.dart';
 import '../../domain/ride.dart';
 import '../../domain/ride_pending.dart';
@@ -57,6 +60,7 @@ class UnlockScreen extends ConsumerStatefulWidget {
     this.kind = BikeChoice.any,
     this.riders = 1,
     this.friend = false,
+    this.releaseAtOnce,
   });
 
   final String contract;
@@ -73,18 +77,42 @@ class UnlockScreen extends ConsumerStatefulWidget {
   /// This bike is a friend's: it needs a ticket other than the user's own.
   final bool friend;
 
+  /// The user asked to release [bikeNumber] from the station's list: the
+  /// unlock leaves on its own if nothing stops it ([releasesAtOnce]).
+  final ReleaseAtOnce? releaseAtOnce;
+
   @override
   ConsumerState<UnlockScreen> createState() => _UnlockScreenState();
+}
+
+/// The route extra of a release asked from a bike of a station's list
+/// (drag right, or its menu). Only an extra carries it, never a query
+/// parameter, so that no link from outside the app can send an unlock. Its
+/// first screen takes it ([take]); a rebuilt route does not send again.
+final class ReleaseAtOnce {
+  ReleaseAtOnce() : askedAt = clock.now();
+
+  final DateTime askedAt;
+  bool _taken = false;
+
+  /// True the first time only.
+  bool take() {
+    if (_taken) return false;
+    _taken = true;
+    return true;
+  }
 }
 
 /// The route of the unlock screen for [station] with these options.
 String unlockPath(
   int station, {
+  int? bike,
   BikeChoice kind = BikeChoice.any,
   int riders = 1,
   bool friend = false,
 }) {
   final query = {
+    'bike': ?bike?.toString(),
     if (kind != BikeChoice.any) 'kind': kind.name,
     if (riders > 1) 'riders': '$riders',
     if (friend) 'friend': '1',
@@ -101,12 +129,36 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
   /// The bike list is open on the screen to change the chosen bike.
   bool _picking = false;
 
+  /// When the release of the bike was asked from the station's list, until
+  /// the screen decides whether it leaves on its own.
+  DateTime? _releaseAskedAt;
+  Timer? _releaseTimer;
+
   @override
   void initState() {
     super.initState();
+    // An unlock already on its way: the screen shows it, and the new one
+    // waits for the user's own swipe once it is settled.
+    final inFlight = switch (ref.read(unlockControllerProvider)) {
+      UnlockSending() || UnlockReleased() || UnlockVerifying() => true,
+      _ => false,
+    };
+    if (widget.releaseAtOnce case final asked? when asked.take() && !inFlight) {
+      _releaseAskedAt = asked.askedAt;
+      // Reads too slow: the screen stops waiting and lets the user swipe.
+      _releaseTimer = Timer(quickReleaseWindow, () {
+        if (mounted && _releaseAskedAt != null) setState(() => _releaseAskedAt = null);
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(unlockControllerProvider.notifier).prepare();
     });
+  }
+
+  @override
+  void dispose() {
+    _releaseTimer?.cancel();
+    super.dispose();
   }
 
   void _onFlow(UnlockFlow? previous, UnlockFlow next) {
@@ -200,9 +252,12 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     final subsAsync = ref.watch(rideSubscriptionsProvider);
     final offers = ref.watch(rideOffersProvider(widget.contract)).value;
     final offered = contractOffersBooking(contract?.feature('bike.booking.duration'));
-    final booking = ref.watch(rideBookingProvider(offered)).value;
-    final ride = ref.watch(currentRideProvider).value;
-    final location = ref.watch(userLocationProvider).value;
+    final bookingAsync = ref.watch(rideBookingProvider(offered));
+    final booking = bookingAsync.value;
+    final rideAsync = ref.watch(currentRideProvider);
+    final ride = rideAsync.value;
+    final locationAsync = ref.watch(userLocationProvider);
+    final location = locationAsync.value;
     final plan = ref.watch(activePlanControllerProvider);
     ref.watch(ridePendingWritesProvider);
     final pending = ref.read(ridePendingWritesProvider.notifier).blocking(PendingWriteKind.unlock);
@@ -281,6 +336,37 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     final canBook =
         !friend && tooFar && bike != null && booking == null && cityOffersBooking(ref);
 
+    // A release asked from the station's list: once the booking, the trips
+    // and the position are read, it leaves if the screen has nothing to
+    // show before its swipe; otherwise the screen stays and shows why.
+    var releasing = false;
+    if (_releaseAskedAt case final askedAt?
+        when !bookingAsync.isLoading && !rideAsync.isLoading && !locationAsync.isLoading) {
+      _releaseAskedAt = null;
+      _releaseTimer?.cancel();
+      // `!picking` holds a chosen bike.
+      if (!friend &&
+          !picking &&
+          subscription != null &&
+          releasesAtOnce(
+            assessment: assessment,
+            hasSubscription: true,
+            lockedUntil: lockedUntil,
+            askedAt: askedAt,
+            factsRead: !bookingAsync.hasError && !rideAsync.hasError,
+            now: now,
+          )) {
+        releasing = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          ref
+              .read(unlockControllerProvider.notifier)
+              .send(subscription: subscription, station: station, bike: bike);
+        });
+      }
+    }
+    final deciding = releasing || _releaseAskedAt != null;
+
     return Column(
       children: [
         Expanded(
@@ -321,6 +407,8 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                 StationBikes(
                   contract: widget.contract,
                   station: station,
+                  // A tap chooses here; the swipe below releases.
+                  actions: false,
                   onBike: sending
                       ? null
                       : (b) => setState(() {
@@ -429,7 +517,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                       ? l.unlockSwipeFriend
                       : l.unlockSwipe,
                   enabled: !picking && assessment.canSend && subscription != null && !waitLock,
-                  busy: sending,
+                  busy: sending || deciding,
                   onConfirmed: () => ref
                       .read(unlockControllerProvider.notifier)
                       .send(subscription: subscription!, station: station, bike: bike!),

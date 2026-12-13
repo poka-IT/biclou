@@ -21,6 +21,7 @@ import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/failure_view.dart';
 import '../account/bookmark_toggle.dart';
 import '../ride/booking.dart';
+import 'bike_tile.dart';
 
 /// Summary of a station: name, figures, state, actions. Used in the map's
 /// sheet and in the planner.
@@ -187,16 +188,27 @@ Future<void> openWalkingDirections(Station s) async {
 }
 
 /// Bikes docked at the station, best first, refreshed while visible.
+///
+/// With [actions], each bike is a [BikeTile]: drag right to release it,
+/// drag left to book it, three dots for the list of its actions.
 class StationBikes extends ConsumerWidget {
-  const StationBikes({super.key, required this.contract, required this.station, this.onBike});
+  const StationBikes({
+    super.key,
+    required this.contract,
+    required this.station,
+    this.onBike,
+    this.actions = true,
+  });
 
   final String contract;
   final Station station;
   final ValueChanged<Bike>? onBike;
+  final bool actions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
+    if (actions) listenBookingOutcome(context, ref);
     final key = (contract: contract, station: station.number);
     final bikes = ref.watch(stationBikesProvider(key));
     final list = bikes.value;
@@ -239,12 +251,23 @@ class StationBikes extends ConsumerWidget {
           ),
         for (final b in available)
           Padding(
+            // A refresh that reorders the bikes keeps each row (and a drag
+            // in progress) with its bike.
+            key: ValueKey(b.number),
             padding: const EdgeInsets.only(bottom: Space.s),
-            child: BikeRow(
-              bike: b,
-              recommended: b == best && b.isFree,
-              onTap: onBike == null || !b.isFree ? null : () => onBike!(b),
-            ),
+            child: actions
+                ? BikeTile(
+                    contract: contract,
+                    station: station,
+                    bike: b,
+                    recommended: b == best && b.isFree,
+                    onTap: onBike == null || !b.isFree ? null : () => onBike!(b),
+                  )
+                : BikeRow(
+                    bike: b,
+                    recommended: b == best && b.isFree,
+                    onTap: onBike == null || !b.isFree ? null : () => onBike!(b),
+                  ),
           ),
       ],
     );
@@ -259,12 +282,17 @@ class BikeRow extends StatelessWidget {
     this.recommended = false,
     this.onTap,
     this.selected = false,
+    this.trailing,
   });
 
   final Bike bike;
   final bool recommended;
   final bool selected;
   final VoidCallback? onTap;
+
+  /// At the right edge, after the rating and the battery (the button of
+  /// the bike's actions).
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -278,7 +306,12 @@ class BikeRow extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       color: selected ? Palette.relief : Palette.card,
-      padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.m),
+      padding: EdgeInsets.fromLTRB(
+        Space.m,
+        Space.m,
+        trailing == null ? Space.m : Space.xs,
+        Space.m,
+      ),
       child: Row(
         children: [
           Container(
@@ -345,6 +378,7 @@ class BikeRow extends StatelessWidget {
               ],
             ],
           ),
+          if (trailing != null) ...[const SizedBox(width: Space.xs), trailing!],
         ],
       ),
     );
