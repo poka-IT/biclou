@@ -1,6 +1,6 @@
 # Publication de Biclou : Google Play, App Store, F-Droid
 
-État au 2026-12-13. Identifiant Android et iOS : `legal.p2p.biclou`. Dernière version publiée sur GitHub : 1.0.4, `versionCode` 5 (2026-12-13). Les stores recevront la version en cours au moment de l'envoi.
+État au 2026-12-13. Identifiant Android et iOS : `legal.p2p.biclou`. Dernière version publiée sur GitHub : 1.0.5, `versionCode` 6 (2026-12-13). Les stores recevront la version en cours au moment de l'envoi.
 
 Chaque règle cite sa source et la date de lecture. Une affirmation sans source est écrite « hypothèse ». Notation : `GP n` désigne la page `https://support.google.com/googleplay/android-developer/answer/n?hl=en` ; toutes les pages citées ont été lues le 2026-12-13.
 
@@ -11,9 +11,9 @@ Textes des fiches : `fastlane/metadata/android/fr-FR/` (Google Play et F-Droid),
 1. Corriger dans l'app les points de la section 2 (suppression de compte, lien vers la politique de confidentialité, dépendances non libres). Fait le 2026-12-13, sauf `geolocator`, corrigé à la construction F-Droid.
 2. Mettre en ligne sur `https://biclou-city.fr` : `/confidentialite`, `/mentions-legales`, `/support` avec un moyen de contact, et `/suppression-compte` qui explique la suppression du compte. Pages écrites le 2026-12-13 (`website/`) ; mise en ligne par `npm run deploy` après `npx wrangler login`.
 3. Créer la clé d'envoi Android (section 3).
-4. Google Play : ouvrir le compte, publier la 1.0.4 en test fermé, tenir 12 testeurs pendant 14 jours, demander l'accès à la production (section 4).
-5. App Store : adhérer au programme, signer dans Xcode, envoyer la 1.0.4 avec le compte de démonstration (section 5).
-6. F-Droid : étiqueter la version publiée (`v1.0.4` existe), pousser les métadonnées, puis ouvrir la demande d'inclusion quand le dépôt a trois mois d'existence publique (section 6).
+4. Google Play : ouvrir le compte, publier la 1.0.5 en test fermé, tenir 12 testeurs pendant 14 jours, demander l'accès à la production (section 4).
+5. App Store : adhérer au programme, signer dans Xcode, envoyer la 1.0.5 avec le compte de démonstration (section 5).
+6. F-Droid : étiqueter la version publiée (`v1.0.5` existe), pousser les métadonnées, puis ouvrir la demande d'inclusion quand le dépôt a trois mois d'existence publique (section 6).
 
 ## 2. À corriger dans l'app avant soumission
 
@@ -99,7 +99,7 @@ Sauvegarder le fichier `.jks` et son mot de passe ailleurs que sur ce Mac. Une c
 
 - [ ] Niveau d'API cible : « Starting August 31, 2026: New apps and app updates must target Android 16 (API level 36) or higher » (GP 11926878). Biclou hérite de `flutter.targetSdkVersion`, qui vaut 36 dans Flutter 3.50.2 (`packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt`) : conforme. `minSdk` vaut 24.
 - [ ] Format : « From August 2021, new apps are required to publish with the Android App Bundle on Google Play » (developer.android.com/guide/app-bundle). Commande en section 3.
-- [ ] `pubspec.yaml` : `version` relevée à chaque envoi (1.0.4+5 au 2026-12-13).
+- [ ] `pubspec.yaml` : `version` relevée à chaque envoi (1.0.5+6 au 2026-12-13).
 - [ ] Scan en direct des routes de l'API sur le compte de test, rapport `tool/api_reference/live_scan.json` remplacé, aucune route refusée (`docs/api.md` §4.6). `fvm flutter test` échoue si une route a changé depuis le dernier scan.
 
 ### 4.4 Fiche
@@ -109,7 +109,7 @@ Sauvegarder le fichier `.jks` et son mot de passe ailleurs que sur ce Mac. Une c
 | Nom | `title.txt` | 30 (GP 9859152) | 30 |
 | Description courte | `short_description.txt` | 80 (GP 9859152) | 74 |
 | Description complète | `full_description.txt` | 4 000 (GP 9859152) | 3 127 |
-| Notes de version | `changelogs/5.txt` | 500 (GP 9859348) | 487 |
+| Notes de version | `changelogs/6.txt` | 500 (GP 9859348) | 429 |
 | Icône | `images/icon.png` | PNG 32 bits avec alpha, 512 × 512, 1 024 Ko au plus (GP 9866151) | RGBA, 216 Ko |
 | Bannière | `images/featureGraphic.png` | JPEG ou PNG 24 bits sans alpha, 1 024 × 500 (GP 9866151) | RGB |
 | Captures | `images/phoneScreenshots/` | de 2 à 8 (GP 9866151) | à fournir |
@@ -197,7 +197,7 @@ Mesures déjà prises dans les textes : nom et icône propres à Biclou, aucun l
 
 - Mots-clés : « Names of other apps or companies aren't allowed » (page platform-version-information) : seulement des noms de villes et des mots courants. Le nom de l'app est déjà indexé.
 - URL d'assistance : « This URL must lead to actual contact information (legal address, email address, telephone number), as may be required by local law » (même page). La page `/support` doit donner au moins une adresse de contact.
-- Notes de version : « This property isn't available for the first version of the app » (même page). La première version envoyée n'aura donc pas de `release_notes.txt`. Texte prêt pour la version suivante, à reprendre du dernier fichier de `fastlane/metadata/android/fr-FR/changelogs/` (`5.txt` pour la 1.0.4).
+- Notes de version : « This property isn't available for the first version of the app » (même page). La première version envoyée n'aura donc pas de `release_notes.txt`. Texte prêt pour la version suivante, à reprendre du dernier fichier de `fastlane/metadata/android/fr-FR/changelogs/` (`6.txt` pour la 1.0.5).
 - Copyright, obligatoire : « 2026 <votre nom> » (même page).
 - Captures obligatoires : iPhone à Dynamic Island taille moyenne (1206 × 2622 ou 1179 × 2556) et, si l'app tourne sur iPad, iPad 13 pouces (2064 × 2752 ou 2048 × 2732), sans transparence (developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications). Le projet déclare `TARGETED_DEVICE_FAMILY = "1,2"` (iPhone et iPad) : soit fournir les captures iPad, soit passer à `1` (iPhone seul).
 - Catégorie proposée : Navigation, puis Voyages (hypothèse : choix éditorial).
@@ -276,7 +276,7 @@ Brouillon : `docs/fdroid/legal.p2p.biclou.yml`, calqué sur la recette Flutter d
 
 ### 6.5 Demande d'inclusion
 
-1. [ ] Étiqueter la version publiée sur son commit (`v1.0.4` existe depuis le 2026-12-13), avec `fastlane/metadata/android/` et `pubspec.lock` à jour, et pousser sur GitHub.
+1. [ ] Étiqueter la version publiée sur son commit (`v1.0.5` existe depuis le 2026-12-13), avec `fastlane/metadata/android/` et `pubspec.lock` à jour, et pousser sur GitHub.
 2. [ ] Forker gitlab.com/fdroid/fdroiddata, créer une branche `legal.p2p.biclou`, y poser `metadata/legal.p2p.biclou.yml` complété.
 3. [ ] `fdroid readmeta`, `fdroid rewritemeta legal.p2p.biclou`, `fdroid lint legal.p2p.biclou` (sans avertissement), `fdroid build -v -l legal.p2p.biclou` (gitlab.com/fdroid/fdroiddata/-/blob/master/CONTRIBUTING.md).
 4. [ ] Vérifier que le pipeline CI de la branche passe, puis ouvrir la demande de fusion. Autre voie pour une première contribution : un ticket « Request For Packaging » (même page).

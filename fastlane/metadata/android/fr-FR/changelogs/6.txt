@@ -1,0 +1,5 @@
+• Petits écrans : la carte gagne de la place (recherche sur une ligne, barres plus fines), le bouton Libérer reste entier.
+• Un réseau sans aucune station en service le dit clairement (Nantes, Mulhouse, Cergy, Vilnius, Lillestrøm).
+• Au redémarrage dans une autre ville, la carte s'ouvre sur cette ville.
+• Plus de « station la plus proche » à des centaines de kilomètres.
+• Le panneau du bas suit un écran qui change de taille.
