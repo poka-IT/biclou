@@ -10,7 +10,7 @@ Google Play : de 2 à 8 captures de téléphone, PNG 24 bits sans transparence o
 4. Libération d'un vélo : bouton « Glissez pour libérer ».
 5. Trajet en cours : la station d'arrivée se remplit, une autre est proposée.
 6. Fin de trajet : vélo bien raccroché, durée, coût, itinéraire estimé.
-7. Libération avec un vélo d'ami en plus.
+7. Vélo d'un ami : ticket prêt sur le compte, bouton « Glissez pour libérer le vélo de l'ami ».
 8. Carte en thème clair.
 
 Aucune donnée personnelle à l'écran : compte fictif, stations publiques de Toulouse, nombres inventés.

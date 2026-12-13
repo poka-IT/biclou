@@ -16,7 +16,7 @@ export const screens = {
   liberer: "L'écran de libération : le vélo choisi, la borne, l'abonnement utilisé et le bouton à glisser pour le libérer.",
   trajet: "Le trajet en cours : le chronomètre, la station d'arrivée prévue qui se remplit, et une autre station proposée avec ses places libres.",
   'fin-trajet': "L'écran de fin de trajet : vélo bien raccroché, station et borne, durée, coût et itinéraire estimé sur la carte, puis l'avis sur le vélo.",
-  ami: "L'écran de libération avec un vélo d'ami en plus : le nombre de vélos d'amis se règle avant de glisser.",
+  ami: "Le vélo d'un ami : le ticket prêt sur le compte, le vélo choisi à la borne et le bouton à glisser pour libérer le vélo de l'ami.",
   ville: 'La liste des villes Cyclocity, avec Lyon et Toulouse où le compte est connecté.',
 } as const;
 
