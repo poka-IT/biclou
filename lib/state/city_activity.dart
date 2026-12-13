@@ -42,8 +42,7 @@ Future<CityActivity?> cityAccountActivity(Ref ref, String contract) async {
   final offersBooking = contractOffersBooking(
     ref.watch(
       contractsProvider.select(
-        (all) =>
-            all?.firstWhereOrNull((c) => c.name == contract)?.feature('bike.booking.duration'),
+        (all) => all?.firstWhereOrNull((c) => c.name == contract)?.feature('bike.booking.duration'),
       ),
     ),
   );

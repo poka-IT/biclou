@@ -69,7 +69,9 @@ final class SignedInCities {
 
   @override
   bool operator ==(Object other) =>
-      other is SignedInCities && other.known == known && _equality.equals(other.byContract, byContract);
+      other is SignedInCities &&
+      other.known == known &&
+      _equality.equals(other.byContract, byContract);
 
   @override
   int get hashCode => Object.hash(known, _equality.hash(byContract));
@@ -102,11 +104,13 @@ class CitySessions extends _$CitySessions {
 
   static SignedInCities _from(Map<String, AuthTokens> all) => SignedInCities({
     for (final MapEntry(key: contract, value: t) in all.entries)
-      if (t.accountId case final id?) contract: SignedIn(contract: contract, accountId: id, email: t.email),
+      if (t.accountId case final id?)
+        contract: SignedIn(contract: contract, accountId: id, email: t.email),
   });
 
   /// Ends the session of [contract]; the other cities keep theirs.
-  Future<void> signOut(String contract) => _thenSync(ref.read(signInServiceProvider).signOut(contract));
+  Future<void> signOut(String contract) =>
+      _thenSync(ref.read(signInServiceProvider).signOut(contract));
 
   /// Ends the session of every city.
   Future<void> signOutAll() => _thenSync(ref.read(signInServiceProvider).signOutAll());

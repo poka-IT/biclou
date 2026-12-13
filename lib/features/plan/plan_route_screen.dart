@@ -629,9 +629,7 @@ class _ArrivalTile extends StatelessWidget {
               caption: l.planDocksCaption(s.available),
               tightNote: l.planTightDocks,
               walk: s.walk,
-              onTap: s.station.number == arr.station.number
-                  ? null
-                  : () => onPick(s.station.number),
+              onTap: s.station.number == arr.station.number ? null : () => onPick(s.station.number),
             ),
       ],
     );

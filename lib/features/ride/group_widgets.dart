@@ -245,7 +245,10 @@ class FriendTicketCard extends ConsumerWidget {
         content: Text(l.groupPointsConfirmBody),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.groupPointsConfirm)),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.groupPointsConfirm),
+          ),
         ],
       ),
     );

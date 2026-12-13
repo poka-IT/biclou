@@ -13,7 +13,10 @@ void main() {
   /// Answers each call with the next behaviour: a status, a
   /// [SocketException] to throw, or null to never answer. Past the end of
   /// [behaviours], the last one repeats.
-  ({Client client, List<int> calls}) server(List<Object?> behaviours, {void Function(int call)? onCall}) {
+  ({Client client, List<int> calls}) server(
+    List<Object?> behaviours, {
+    void Function(int call)? onCall,
+  }) {
     final calls = <int>[];
     final client = MockClient.streaming((request, body) {
       calls.add(calls.length);

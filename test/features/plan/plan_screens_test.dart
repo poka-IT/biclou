@@ -305,9 +305,7 @@ void main() {
       expect(active.destinationLabel, 'Théâtre du Capitole');
     });
 
-    testWidgets('a group asks for a bike and a dock each, and the rental knows it', (
-      tester,
-    ) async {
+    testWidgets('a group asks for a bike and a dock each, and the rental knows it', (tester) async {
       final c = await openTrip(tester, bikeTrip);
       await tester.tap(find.byTooltip('Un vélo de plus, pour un ami'));
       await tester.pump();

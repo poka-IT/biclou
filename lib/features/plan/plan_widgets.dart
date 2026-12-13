@@ -144,7 +144,10 @@ class RidersStepper extends StatelessWidget {
                 children: [
                   Icon(group ? LucideIcons.users : LucideIcons.user, size: 16, color: color),
                   const SizedBox(width: 4),
-                  Text('$value', style: TextStyles.figureSmall.copyWith(fontSize: 18, color: color)),
+                  Text(
+                    '$value',
+                    style: TextStyles.figureSmall.copyWith(fontSize: 18, color: color),
+                  ),
                 ],
               ),
             ),

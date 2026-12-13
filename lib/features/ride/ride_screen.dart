@@ -245,10 +245,7 @@ class _Group extends ConsumerWidget {
         if (canAdd)
           TextButton.icon(
             onPressed: () => context.push(unlockPath(from, friend: true)),
-            style: TextButton.styleFrom(
-              foregroundColor: Palette.friend,
-              padding: EdgeInsets.zero,
-            ),
+            style: TextButton.styleFrom(foregroundColor: Palette.friend, padding: EdgeInsets.zero),
             icon: const Icon(LucideIcons.userPlus, size: 18),
             label: Text(l.rideAddFriend),
           ),

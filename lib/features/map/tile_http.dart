@@ -42,8 +42,7 @@ Client tileHttpClient({
 }
 
 /// Wait before retry number [retryCount] (from 0): 1, 2, 4, 8, then 10 s.
-Duration tileRetryDelay(int retryCount) =>
-    Duration(seconds: retryCount < 4 ? 1 << retryCount : 10);
+Duration tileRetryDelay(int retryCount) => Duration(seconds: retryCount < 4 ? 1 << retryCount : 10);
 
 /// Fails a request whose answer has not started after [timeout].
 final class _TimeoutClient extends BaseClient {

@@ -19,14 +19,17 @@ OngoingTrip _riding(String id, String subscriptionId) => OngoingTrip(
   updatedAt: null,
 );
 
-Offer _ticket({int id = 1100801, int price = 100, List<Platform> platforms = const [Platform.mobile]}) =>
-    Offer(
-      id: id,
-      type: PlanType.ct,
-      price: price,
-      platforms: platforms,
-      badges: const [Badge(id: 1100401, type: BadgeType.external)],
-    );
+Offer _ticket({
+  int id = 1100801,
+  int price = 100,
+  List<Platform> platforms = const [Platform.mobile],
+}) => Offer(
+  id: id,
+  type: PlanType.ct,
+  price: price,
+  platforms: platforms,
+  badges: const [Badge(id: 1100401, type: BadgeType.external)],
+);
 
 void main() {
   final now = DateTime.utc(2026, 12, 13, 10, 30);
@@ -37,7 +40,11 @@ void main() {
   group('spareTickets', () {
     test('tickets only: a yearly plan releases its holder\'s own bike', () {
       expect(
-        spareTickets([yearly, ticketLater, ticketSoon], ongoing: const [], now: now).map((s) => s.id),
+        spareTickets(
+          [yearly, ticketLater, ticketSoon],
+          ongoing: const [],
+          now: now,
+        ).map((s) => s.id),
         ['t1', 't2'],
       );
     });

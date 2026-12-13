@@ -47,7 +47,10 @@ void main() {
   group('trip history', () {
     test('shows the disk copy first, then the network page merged into it', () async {
       final old = _trip('old', DateTime.utc(2026, 1, 5, 12), from: 1, to: 2);
-      await cache.write(tripCacheKey('toulouse'), encodeTripCache(accountId: 'acc-1', trips: [old]));
+      await cache.write(
+        tripCacheKey('toulouse'),
+        encodeTripCache(accountId: 'acc-1', trips: [old]),
+      );
       api.tripPages = {
         0: [_trip('new', DateTime.utc(2026, 12, 10, 12))],
       };
@@ -207,7 +210,9 @@ void main() {
       await cached(tripCacheKey('toulouse'), 'acc-1');
       await cached(tripCacheKey('lyon'), 'acc-2');
       await cached(legacyTripCacheKey, 'acc-1');
-      final c = withCities(FakeCitySessions(signedInCities({'toulouse': 'acc-1', 'lyon': 'acc-2'})));
+      final c = withCities(
+        FakeCitySessions(signedInCities({'toulouse': 'acc-1', 'lyon': 'acc-2'})),
+      );
       await settle();
 
       await c.read(citySessionsProvider.notifier).signOut('lyon');
@@ -216,7 +221,11 @@ void main() {
 
       await c.read(citySessionsProvider.notifier).signOut('toulouse');
       await settle();
-      expect(cache.entries, isEmpty, reason: 'the single history of the previous version belonged to Toulouse');
+      expect(
+        cache.entries,
+        isEmpty,
+        reason: 'the single history of the previous version belonged to Toulouse',
+      );
     });
 
     test('created signed in nowhere, it clears every history left by an earlier run', () async {

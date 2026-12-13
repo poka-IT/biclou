@@ -43,7 +43,5 @@ Future<StreetRoute> streetRoute(Ref ref, RouteLeg leg) async {
 /// [p] at 4 decimals (about 10 m): a leg from the user's position is asked
 /// again only after a real move, and the server gets no finer position than
 /// a route needs.
-LatLng routePoint(LatLng p) => LatLng(
-  (p.latitude * 1e4).roundToDouble() / 1e4,
-  (p.longitude * 1e4).roundToDouble() / 1e4,
-);
+LatLng routePoint(LatLng p) =>
+    LatLng((p.latitude * 1e4).roundToDouble() / 1e4, (p.longitude * 1e4).roundToDouble() / 1e4);
