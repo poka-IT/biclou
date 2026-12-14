@@ -1,0 +1,136 @@
+# Release of a version: a pushed tag v<version> (the version of
+# pubspec.yaml) builds, signs and publishes Biclou everywhere, through the
+# lanes of fastlane/Fastfile:
+# - GitHub release with the signed APK (`android github`);
+# - Google Play, track and status from the variables of the environment
+#   `stores` (`android release`);
+# - App Store Connect, then submission for review unless IOS_SUBMIT is
+#   false (`ios release`).
+# Every lane skips what is already published, so a failed run can be run
+# again. Secrets and variables: docs/publication.md, section 9.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag matches pubspec.yaml
+        run: |
+          version=$(sed -n 's/^version: *\([^+]*\)+.*/\1/p' pubspec.yaml)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME, pubspec.yaml $version"; exit 1; }
+      - name: Flutter version
+        id: fvm
+        run: echo "flutter=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ steps.fvm.outputs.flutter }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  android:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: stores
+    permissions:
+      contents: write # the GitHub release
+    env:
+      FLUTTER: flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the tags, for "installs over <previous version>"
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Flutter version
+        id: fvm
+        run: echo "flutter=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ steps.fvm.outputs.flutter }}
+          channel: stable
+          cache: true
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+      - name: CARTO key
+        env:
+          CARTO_KEY: ${{ secrets.CARTO_KEY }}
+        run: printf '{"CARTO_KEY":"%s"}' "$CARTO_KEY" > keys.json
+      - name: GitHub release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BICLOU_UPLOAD_KEYSTORE_BASE64: ${{ secrets.BICLOU_UPLOAD_KEYSTORE_BASE64 }}
+          BICLOU_UPLOAD_KEY_PASSWORD: ${{ secrets.BICLOU_UPLOAD_KEY_PASSWORD }}
+        run: bundle exec fastlane android github
+      - name: Google Play
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.SUPPLY_JSON_KEY_DATA }}
+          PLAY_TRACK: ${{ vars.PLAY_TRACK }}
+          PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS }}
+          BICLOU_UPLOAD_KEYSTORE_BASE64: ${{ secrets.BICLOU_UPLOAD_KEYSTORE_BASE64 }}
+          BICLOU_UPLOAD_KEY_PASSWORD: ${{ secrets.BICLOU_UPLOAD_KEY_PASSWORD }}
+        run: bundle exec fastlane android release
+
+  ios:
+    needs: check
+    runs-on: xcode-27
+    timeout-minutes: 60
+    environment: stores
+    permissions:
+      contents: read
+    env:
+      FLUTTER: flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Flutter version
+        id: fvm
+        run: echo "flutter=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ steps.fvm.outputs.flutter }}
+          channel: stable
+          cache: true
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+      - name: CARTO key
+        env:
+          CARTO_KEY: ${{ secrets.CARTO_KEY }}
+        run: printf '{"CARTO_KEY":"%s"}' "$CARTO_KEY" > keys.json
+      - name: App Store
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_SUBMIT: ${{ vars.IOS_SUBMIT }}
+        run: bundle exec fastlane ios release

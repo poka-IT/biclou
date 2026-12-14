@@ -15,10 +15,11 @@
 #   oxipng): the website's own repository, cloned next to this one, or the
 #   one BICLOU_WEBSITE names; skipped when it is not there;
 # - fastlane/metadata/android/fr-FR/images/phoneScreenshots/<n>.jpg, the
-#   store set in display order (JPEG, no alpha, as Google Play asks).
+#   captioned Google Play set, by tool/screenshots/frame.py (which holds
+#   the order and the captions).
 #
 # keys.json at the root gives the CARTO tiles, as for `flutter run`.
-# Needs adb, fvm, pngquant, oxipng and magick (ImageMagick).
+# Needs adb, fvm, pngquant, oxipng and python3 with Pillow.
 set -eu
 
 cd "$(dirname "$0")/../.."
@@ -27,9 +28,7 @@ ADB=${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}
 APP=legal.p2p.biclou
 OUT=build/screenshots
 SITE=${BICLOU_WEBSITE:-../biclou-website}/src/assets/screens
-PLAY=fastlane/metadata/android/fr-FR/images/phoneScreenshots
 SITE_SHOTS="carte carte-clair station itineraire liberer trajet fin-trajet ami ville"
-PLAY_SHOTS="carte station itineraire liberer trajet fin-trajet ami carte-clair"
 
 adb() { "$ADB" -s "$DEVICE" "$@"; }
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
@@ -116,10 +115,4 @@ else
   echo "no website repository at $SITE: website captures skipped" >&2
 fi
 
-rm -f "$PLAY"/*.jpg "$PLAY"/*.png
-n=1
-for name in $PLAY_SHOTS; do
-  magick "$OUT/$name.png" -alpha off -quality 90 "$PLAY/$n.jpg"
-  n=$((n + 1))
-done
-echo "stores: $PLAY"
+python3 -I tool/screenshots/frame.py android

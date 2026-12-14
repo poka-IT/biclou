@@ -1,1 +1,1 @@
-station,borne,place,trajet,itinéraire,électrique,location,Toulouse,Lyon,Nantes,Bruxelles,Dublin
+station,location,partagé,trajet,itinéraire,Toulouse,Lyon,Bruxelles,Nancy,Amiens,Besançon,Cergy

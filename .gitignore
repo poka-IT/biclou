@@ -50,6 +50,15 @@ app.*.map.json
 /fastlane/metadata/ios/review_information/*
 !/fastlane/metadata/ios/review_information/notes.txt
 /fastlane/report.xml
+/fastlane/README.md
+/fastlane/test_output/
+
+# App Store signing, written by `fastlane ios release` for one build
+/ios/Flutter/Signing.xcconfig
+
+# Bundler install folder (fastlane), local settings
+/vendor/bundle/
+/.bundle/
 
 # Agent worktrees and local agent settings
 /.claude/worktrees/

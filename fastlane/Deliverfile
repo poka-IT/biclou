@@ -1,4 +1,6 @@
-# App Store metadata for `fastlane deliver`, run from the repository root.
+# App Store paths for `fastlane deliver`, run from the repository root. The
+# lanes of fastlane/Fastfile (`ios release`, `ios metadata`) pass the same
+# paths and decide the rest: binary, screenshots, submission.
 #
 # Google Play (`fastlane supply`) and F-Droid both read
 # fastlane/metadata/android/<locale>/. deliver's default folder is
@@ -12,9 +14,3 @@ platform("ios")
 
 metadata_path("./fastlane/metadata/ios")
 screenshots_path("./fastlane/screenshots/ios")
-
-# Texts only: the build goes up through Xcode or `xcrun altool`, and the
-# screenshots come later.
-skip_binary_upload(true)
-skip_screenshots(true)
-submit_for_review(false)

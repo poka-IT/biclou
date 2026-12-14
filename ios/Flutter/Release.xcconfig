@@ -1,1 +1,4 @@
 #include "Generated.xcconfig"
+// App Store signing: written by `fastlane ios release` for its build only,
+// ignored by git (fastlane/Fastfile, with_ios_signing).
+#include? "Signing.xcconfig"

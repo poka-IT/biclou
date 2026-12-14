@@ -1,0 +1,440 @@
+# Store publishing for Biclou: Google Play, App Store and the GitHub release.
+# From the repository root: `bundle exec fastlane <platform> <lane>`.
+#
+# A pushed tag v<version> runs .github/workflows/release.yml, which calls
+# `android release`, `android github` and `ios release` with the secrets of
+# the GitHub environment `stores`. Locally the same lanes read them from
+# ~/.config/biclou/ and the macOS keychain. docs/publication.md describes
+# the accounts, every secret and the yearly renewal of the iOS certificate.
+#
+# Release notes, in French, for version x.y.z+N:
+# - fastlane/metadata/android/fr-FR/changelogs/N.txt, 500 characters at
+#   most: Google Play, and the App Store from the second version on;
+# - fastlane/release_notes/x.y.z.md: the "Dans cette version" list of the
+#   GitHub release.
+
+require "base64"
+require "digest"
+require "fileutils"
+require "json"
+require "open3"
+require "securerandom"
+require "tmpdir"
+
+APP_ID = "legal.p2p.biclou"
+GITHUB_REPO = "poka-IT/biclou"
+ROOT = File.expand_path("..", FastlaneCore::FastlaneFolder.path)
+SECRETS = File.expand_path("~/.config/biclou")
+IOS_SIGNING = File.join(SECRETS, "ios-signing")
+PROFILE_NAME = "Biclou App Store"
+SIGNING_XCCONFIG = File.join(ROOT, "ios/Flutter/Signing.xcconfig")
+SIGNING_KEYCHAIN = "biclou-signing.keychain-db"
+PLAY_TRACKS = %w[internal alpha beta production].freeze
+ANDROID_METADATA = File.join(ROOT, "fastlane/metadata/android")
+IOS_METADATA = File.join(ROOT, "fastlane/metadata/ios")
+IOS_SCREENSHOTS = File.join(ROOT, "fastlane/screenshots/ios")
+# SHA-256 of the upload key certificate (CN=Biclou), docs/publication.md §3.
+UPLOAD_CERT_SHA256 = "EF:A3:DE:25:B8:E0:83:50:FB:9C:63:73:9C:34:A8:55:45:62:99:47:5A:A5:FA:BA:14:55:0F:54:24:FA:07:08"
+
+default_platform(:android)
+
+# ---------------------------------------------------------------- shared
+
+# [name, build] from the `version: 1.0.6+7` line of pubspec.yaml.
+def pubspec_version
+  version = File.read(File.join(ROOT, "pubspec.yaml"))[/^version:\s*(\S+)/, 1].to_s
+  name, build = version.split("+")
+  UI.user_error!("pubspec.yaml: version #{version} has no build number") if build.nil?
+  [name, Integer(build)]
+end
+
+# A release tag must name the pubspec version: v1.0.6 for 1.0.6+7.
+def check_tag(name)
+  return unless ENV["GITHUB_REF_TYPE"] == "tag"
+  tag = ENV.fetch("GITHUB_REF_NAME")
+  UI.user_error!("tag #{tag} does not match pubspec.yaml (v#{name})") unless tag == "v#{name}"
+end
+
+def store_notes(build)
+  path = File.join(ANDROID_METADATA, "fr-FR/changelogs/#{build}.txt")
+  UI.user_error!("missing release notes: #{path}") unless File.exist?(path)
+  text = File.read(path).strip
+  UI.user_error!("#{path}: #{text.length} characters, the stores take 500") if text.length > 500
+  text
+end
+
+# `flutter build <args>`, with the CARTO key of keys.json when there is one.
+def flutter_build(*args)
+  command = (ENV["FLUTTER"] || "fvm flutter").split + ["build"] + args
+  command << "--dart-define-from-file=keys.json" if File.exist?(File.join(ROOT, "keys.json"))
+  Dir.chdir(ROOT) { sh(*command) }
+end
+
+# A secret of the macOS keychain, never printed.
+def keychain_secret(service, account)
+  value, status = Open3.capture2("security", "find-generic-password", "-s", service, "-a", account, "-w")
+  UI.user_error!("no keychain item #{service} / #{account}") unless status.success?
+  value.chomp
+end
+
+# App Store Connect team key: environment in CI, ~/.config/biclou/ here.
+def asc_api_key
+  key = if ENV["ASC_KEY_ID"].to_s.empty?
+          local = JSON.parse(File.read(File.join(SECRETS, "asc_api_key.json")))
+          { key_id: local["key_id"], issuer_id: local["issuer_id"], key_content: local["key"] }
+        else
+          { key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"], key_content: ENV["ASC_KEY_P8"] }
+        end
+  app_store_connect_api_key(**key, duration: 1200, in_house: false, set_spaceship_token: true)
+end
+
+# Google Play service account: environment in CI, ~/.config/biclou/ here.
+def play_key
+  data = ENV["SUPPLY_JSON_KEY_DATA"].to_s
+  return { json_key_data: data } unless data.empty?
+  { json_key: File.join(SECRETS, "play-service-account.json") }
+end
+
+# Runs the block with the Android upload key: android/key.properties and the
+# keychain here, BICLOU_UPLOAD_KEYSTORE_BASE64 and the password in CI.
+def with_upload_key
+  written = []
+  properties = File.join(ROOT, "android/key.properties")
+  unless File.exist?(properties)
+    keystore = ENV["BICLOU_UPLOAD_KEYSTORE_BASE64"].to_s
+    UI.user_error!("no android/key.properties and no BICLOU_UPLOAD_KEYSTORE_BASE64") if keystore.empty?
+    jks = File.join(Dir.tmpdir, "biclou-upload.jks")
+    File.binwrite(jks, Base64.decode64(keystore))
+    File.chmod(0o600, jks)
+    File.write(properties, "storeFile=#{jks}\nkeyAlias=upload\n")
+    written = [properties, jks]
+  end
+  ENV["BICLOU_UPLOAD_KEY_PASSWORD"] ||= keychain_secret("biclou-upload-key", "upload")
+  yield
+ensure
+  written.each { |file| FileUtils.rm_f(file) }
+end
+
+# ---------------------------------------------------------------- Android
+
+platform :android do
+  desc "Signed App Bundle to a Google Play track (alpha, the closed test, by default)"
+  desc "Options: track:<internal|alpha|beta|production> status:<completed|draft>"
+  lane :release do |options|
+    name, build = pubspec_version
+    check_tag(name)
+    store_notes(build)
+    track = options[:track] || ENV["PLAY_TRACK"] || "alpha"
+    status = options[:status] || ENV["PLAY_RELEASE_STATUS"] || "completed"
+
+    published = PLAY_TRACKS.flat_map do |t|
+      google_play_track_version_codes(package_name: APP_ID, track: t, **play_key)
+    rescue StandardError
+      []
+    end
+    if published.include?(build)
+      UI.important("versionCode #{build} is already on Google Play: nothing to upload")
+      next
+    end
+
+    with_upload_key { flutter_build("appbundle", "--release") }
+    upload_to_play_store(
+      package_name: APP_ID,
+      track: track,
+      release_status: status,
+      aab: File.join(ROOT, "build/app/outputs/bundle/release/app-release.aab"),
+      metadata_path: ANDROID_METADATA,
+      # The whole listing goes with the build; an unchanged image is not
+      # sent again (compared by checksum).
+      sync_image_upload: true,
+      **play_key
+    )
+  end
+
+  # supply needs a release on the track to touch the listing: the first one
+  # goes with `release`.
+  desc "Google Play listing only: texts, icon, feature graphic, screenshots"
+  desc "Options: track:<track holding a release> (alpha by default)"
+  lane :metadata do |options|
+    upload_to_play_store(
+      package_name: APP_ID,
+      track: options[:track] || ENV["PLAY_TRACK"] || "alpha",
+      metadata_path: ANDROID_METADATA,
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_changelogs: true,
+      sync_image_upload: true,
+      **play_key
+    )
+  end
+
+  desc "Signed APK on the GitHub release v<version>, notes from fastlane/release_notes/<version>.md"
+  lane :github do
+    name, = pubspec_version
+    check_tag(name)
+    token = ENV["GITHUB_TOKEN"].to_s
+    token = Open3.capture2("gh", "auth", "token").first.chomp if token.empty?
+    if get_github_release(url: GITHUB_REPO, version: "v#{name}", api_token: token)
+      UI.important("the GitHub release v#{name} exists: nothing to publish")
+      next
+    end
+    notes_path = File.join(ROOT, "fastlane/release_notes/#{name}.md")
+    UI.user_error!("missing release notes: #{notes_path}") unless File.exist?(notes_path)
+
+    with_upload_key { flutter_build("apk", "--release") }
+    apk = File.join(ROOT, "build/app/outputs/flutter-apk/Biclou-#{name}.apk")
+    FileUtils.cp(File.join(ROOT, "build/app/outputs/flutter-apk/app-release.apk"), apk)
+
+    previous = Dir.chdir(ROOT) { sh("git", "tag", "--list", "v*", "--sort=-v:refname", log: false) }
+                  .split.find { |tag| Gem::Version.new(tag.delete_prefix("v")) < Gem::Version.new(name) }
+    upgrade = previous ? "Biclou #{name} s'installe par-dessus la #{previous.delete_prefix('v')}." : "Biclou #{name}."
+    body = <<~MARKDOWN
+      #{upgrade}
+
+      ## Dans cette version
+
+      #{File.read(notes_path).strip}
+
+      ## Installer
+
+      1. Téléchargez `Biclou-#{name}.apk` ci-dessous, sur votre téléphone Android (7.0 ou plus récent).
+      2. Ouvrez le fichier. Android demande d'autoriser l'installation depuis le navigateur ou le gestionnaire de fichiers : acceptez pour cette source.
+      3. Ouvrez Biclou, choisissez votre ville, connectez-vous avec votre compte habituel.
+
+      L'APK de cette page et l'app de Google Play portent deux signatures différentes : pour passer de l'une à l'autre, désinstallez d'abord Biclou.
+
+      Guide et captures : https://biclou-city.fr
+
+      ## Vérifier le fichier
+
+      SHA-256 de l'APK :
+
+      ```
+      #{Digest::SHA256.file(apk).hexdigest}
+      ```
+
+      Certificat de signature (`CN=Biclou`), le même depuis la version 1.0.2, SHA-256 :
+
+      ```
+      #{UPLOAD_CERT_SHA256}
+      ```
+
+      Biclou est un projet indépendant, sans lien avec JCDecaux, Tisséo ni les villes. Licence GPL-3.0.
+    MARKDOWN
+    set_github_release(
+      repository_name: GITHUB_REPO,
+      api_token: token,
+      name: "Biclou #{name}",
+      tag_name: "v#{name}",
+      description: body,
+      upload_assets: [apk]
+    )
+  end
+end
+
+# ---------------------------------------------------------------- iOS
+
+# Runs the block with the App Store signing in place: the distribution
+# certificate in a temporary keychain, the profile installed, and
+# ios/Flutter/Signing.xcconfig (ignored by git, included by Release.xcconfig)
+# switching the Runner target to manual signing. The block gets the path of
+# the export options for `flutter build ipa`. Everything goes at the end.
+def with_ios_signing
+  p12 = File.join(IOS_SIGNING, "distribution.p12")
+  if ENV["IOS_P12_BASE64"].to_s.empty?
+    p12_password = keychain_secret("biclou-ios-p12", "biclou")
+  else
+    p12 = File.join(Dir.tmpdir, "biclou-distribution.p12")
+    File.binwrite(p12, Base64.decode64(ENV["IOS_P12_BASE64"]))
+    p12_password = ENV.fetch("IOS_P12_PASSWORD")
+  end
+  UI.user_error!("no distribution certificate at #{p12}: run `fastlane ios certificates`") unless File.exist?(p12)
+
+  profile = Spaceship::ConnectAPI::Profile.all(filter: { name: PROFILE_NAME }).find(&:valid?)
+  UI.user_error!("no valid profile #{PROFILE_NAME}: run `fastlane ios certificates`") if profile.nil?
+  profile_path = File.join(Dir.tmpdir, "biclou-app-store.mobileprovision")
+  File.binwrite(profile_path, Base64.decode64(profile.profile_content))
+  FastlaneCore::ProvisioningProfile.install(profile_path)
+  team = FastlaneCore::ProvisioningProfile.parse(profile_path)["TeamIdentifier"].first
+
+  delete_keychain(name: SIGNING_KEYCHAIN) if File.exist?(File.expand_path("~/Library/Keychains/#{SIGNING_KEYCHAIN}"))
+  keychain_password = SecureRandom.hex(24)
+  create_keychain(name: SIGNING_KEYCHAIN, password: keychain_password, unlock: true, timeout: 0,
+                  lock_when_sleeps: false, add_to_search_list: true, default_keychain: is_ci)
+  import_certificate(certificate_path: p12, certificate_password: p12_password,
+                     keychain_name: SIGNING_KEYCHAIN, keychain_password: keychain_password)
+
+  File.write(SIGNING_XCCONFIG, <<~XCCONFIG)
+    // App Store signing, written by `fastlane ios release` and removed after the build.
+    CODE_SIGN_STYLE = Manual
+    DEVELOPMENT_TEAM = #{team}
+    CODE_SIGN_IDENTITY = Apple Distribution
+    CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Distribution
+    PROVISIONING_PROFILE_SPECIFIER = #{PROFILE_NAME}
+  XCCONFIG
+  export_options = File.join(Dir.tmpdir, "biclou-export-options.plist")
+  File.write(export_options, <<~PLIST)
+    <?xml version="1.0" encoding="UTF-8"?>
+    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+    <plist version="1.0">
+    <dict>
+      <key>method</key><string>app-store-connect</string>
+      <key>destination</key><string>export</string>
+      <key>teamID</key><string>#{team}</string>
+      <key>signingStyle</key><string>manual</string>
+      <key>signingCertificate</key><string>Apple Distribution</string>
+      <key>provisioningProfiles</key>
+      <dict><key>#{APP_ID}</key><string>#{PROFILE_NAME}</string></dict>
+      <key>manageAppVersionAndBuildNumber</key><false/>
+      <key>uploadSymbols</key><true/>
+    </dict>
+    </plist>
+  PLIST
+  yield export_options
+ensure
+  FileUtils.rm_f(SIGNING_XCCONFIG)
+  if File.exist?(File.expand_path("~/Library/Keychains/#{SIGNING_KEYCHAIN}"))
+    delete_keychain(name: SIGNING_KEYCHAIN)
+  end
+  FileUtils.rm_f(File.join(Dir.tmpdir, "biclou-distribution.p12"))
+end
+
+# Stores a secret of the GitHub environment `stores`, read from stdin by gh.
+def github_secret(name, value)
+  output, status = Open3.capture2e("gh", "secret", "set", name, "--env", "stores", "--repo", GITHUB_REPO,
+                                   stdin_data: value)
+  UI.user_error!("gh secret set #{name} failed: #{output.strip}") unless status.success?
+  UI.success("GitHub secret #{name} updated")
+end
+
+platform :ios do
+  desc "Apple Distribution certificate and App Store profile, on this Mac only (yearly)"
+  desc "Creates them when missing or with renew:true, then updates the GitHub secrets"
+  lane :certificates do |options|
+    UI.user_error!("certificates are made on the maintainer's Mac, never in CI") if is_ci
+    asc_api_key
+    p12 = File.join(IOS_SIGNING, "distribution.p12")
+    bundle = Spaceship::ConnectAPI::BundleId.find(APP_ID)
+    UI.user_error!("bundle id #{APP_ID} is not registered") if bundle.nil?
+    profiles = Spaceship::ConnectAPI::Profile.all(filter: { name: PROFILE_NAME })
+    if File.exist?(p12) && profiles.any?(&:valid?) && !options[:renew]
+      UI.success("certificate and profile #{PROFILE_NAME} are valid: nothing to do (renew:true to replace them)")
+      next
+    end
+
+    FileUtils.mkdir_p(IOS_SIGNING, mode: 0o700)
+    csr, key = Spaceship::ConnectAPI::Certificate.create_certificate_signing_request(certificate_type: "DISTRIBUTION")
+    certificate = Spaceship::ConnectAPI::Certificate.create(certificate_type: "DISTRIBUTION", csr_content: csr.to_pem)
+    UI.success("Apple Distribution certificate created, expires #{certificate.expiration_date}")
+
+    # PKCS#12 by the system LibreSSL: its legacy encryption is the one
+    # `security import` reads on every macOS version.
+    password = SecureRandom.hex(24)
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "key.pem"), key.to_pem, perm: 0o600)
+      x509 = OpenSSL::X509::Certificate.new(Base64.decode64(certificate.certificate_content))
+      File.write(File.join(dir, "certificate.pem"), x509.to_pem)
+      output, status = Open3.capture2e({ "BICLOU_P12_PASSWORD" => password },
+                                       "/usr/bin/openssl", "pkcs12", "-export",
+                                       "-inkey", File.join(dir, "key.pem"),
+                                       "-in", File.join(dir, "certificate.pem"),
+                                       "-name", "Biclou Apple Distribution",
+                                       "-out", File.join(dir, "distribution.p12"),
+                                       "-passout", "env:BICLOU_P12_PASSWORD")
+      UI.user_error!("openssl pkcs12 failed: #{output.strip}") unless status.success?
+      FileUtils.mv(File.join(dir, "distribution.p12"), p12)
+      File.chmod(0o600, p12)
+    end
+    # `security -i` reads the command on stdin: the password never shows in ps.
+    output, status = Open3.capture2e("security", "-i",
+                                     stdin_data: "add-generic-password -U -s biclou-ios-p12 -a biclou -w #{password}\n")
+    UI.user_error!("keychain: #{output.strip}") unless status.success?
+
+    profiles.each(&:delete!)
+    Spaceship::ConnectAPI::Profile.create(name: PROFILE_NAME, profile_type: "IOS_APP_STORE",
+                                          bundle_id_id: bundle.id, certificate_ids: [certificate.id])
+    UI.success("profile #{PROFILE_NAME} created")
+
+    if options[:github] != false
+      github_secret("IOS_P12_BASE64", Base64.strict_encode64(File.binread(p12)))
+      github_secret("IOS_P12_PASSWORD", password)
+    end
+  end
+
+  desc "Signed IPA in build/ios/ipa/, nothing sent: checks the signing"
+  lane :signed_ipa do
+    asc_api_key
+    FileUtils.rm_rf(File.join(ROOT, "build/ios/ipa"))
+    # Xcode's IPA export runs the first rsync of PATH and fails ("Copy
+    # failed", "rsync error: syntax or usage error") on Homebrew's rsync 3:
+    # the build sees the system one first.
+    path = ENV.fetch("PATH")
+    Dir.mktmpdir do |bin|
+      File.symlink("/usr/bin/rsync", File.join(bin, "rsync"))
+      ENV["PATH"] = "#{bin}:#{path}"
+      with_ios_signing do |export_options|
+        flutter_build("ipa", "--release", "--export-options-plist=#{export_options}")
+      end
+    ensure
+      ENV["PATH"] = path
+    end
+    ipa = Dir[File.join(ROOT, "build/ios/ipa/*.ipa")].first
+    UI.user_error!("flutter build ipa wrote no .ipa") if ipa.nil?
+    ipa
+  end
+
+  desc "Signed IPA to App Store Connect, then submission for review (submit:false to stop before)"
+  lane :release do |options|
+    name, build = pubspec_version
+    check_tag(name)
+    notes = store_notes(build)
+    api_key = asc_api_key
+    submit = options.key?(:submit) ? options[:submit] : ENV["IOS_SUBMIT"] != "false"
+
+    uploaded = latest_testflight_build_number(api_key: api_key, app_identifier: APP_ID, initial_build_number: 0)
+    ipa = nil
+    if uploaded.to_i < build
+      ipa = signed_ipa
+    else
+      UI.important("build #{build} is already on App Store Connect: no new upload")
+    end
+
+    # "What's New" does not exist for the first version of an app.
+    first_version = Spaceship::ConnectAPI::App.find(APP_ID).get_live_app_store_version.nil?
+    upload_to_app_store(
+      api_key: api_key,
+      app_identifier: APP_ID,
+      app_version: name,
+      build_number: build.to_s,
+      ipa: ipa,
+      skip_binary_upload: ipa.nil?,
+      metadata_path: IOS_METADATA,
+      screenshots_path: IOS_SCREENSHOTS,
+      skip_screenshots: true,
+      release_notes: first_version ? nil : { "fr-FR" => notes },
+      submit_for_review: submit,
+      automatic_release: true,
+      reject_if_possible: true,
+      force: true,
+      precheck_include_in_app_purchases: false,
+      submission_information: { add_id_info_uses_idfa: false }
+    )
+  end
+
+  desc "App Store listing only: texts and screenshots of fastlane/screenshots/ios"
+  lane :metadata do
+    upload_to_app_store(
+      api_key: asc_api_key,
+      app_identifier: APP_ID,
+      app_version: pubspec_version.first,
+      metadata_path: IOS_METADATA,
+      screenshots_path: IOS_SCREENSHOTS,
+      overwrite_screenshots: true,
+      skip_binary_upload: true,
+      submit_for_review: false,
+      force: true,
+      precheck_include_in_app_purchases: false,
+      run_precheck_before_submit: false
+    )
+  end
+end

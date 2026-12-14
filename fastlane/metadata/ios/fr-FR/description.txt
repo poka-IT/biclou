@@ -1,4 +1,4 @@
-Biclou est une application indépendante et non officielle pour les vélos en libre-service JCDecaux Cyclocity : vélôToulouse et 19 autres villes. Elle n'est ni éditée ni approuvée par JCDecaux ni par les collectivités qui gèrent ces services. Vous vous connectez avec votre compte du service de votre ville : vos abonnements, tickets et points restent ceux de ce compte.
+Biclou est une application indépendante et non officielle pour les vélos en libre-service JCDecaux Cyclocity : vélôToulouse et les autres villes du réseau, listées plus bas. Elle n'est ni éditée ni approuvée par JCDecaux ni par les collectivités qui gèrent ces services. Vous vous connectez avec votre compte du service de votre ville : vos abonnements, tickets et points restent ceux de ce compte.
 
 LA CARTE
 • Vélos mécaniques, vélos électriques et places libres de chaque station, mis à jour toutes les 20 secondes.
@@ -26,7 +26,7 @@ LE COMPTE
 • Thème clair ou thème sombre.
 
 LES VILLES
-Toulouse, Amiens, Besançon, Bruxelles, Cergy-Pontoise, Dublin, Lillestrøm, Ljubljana, Lund, Luxembourg, Lyon, Maribor, Mulhouse (carte seulement), Namur, Nancy, Nantes, Séville, Toyama, Valence (Espagne) et Vilnius.
+Toulouse, Amiens, Besançon, Bruxelles, Cergy-Pontoise, Dublin, Lillestrøm, Ljubljana, Lund, Luxembourg, Lyon, Maribor, Mulhouse (carte seulement), Namur, Nancy, Séville, Toyama, Valence (Espagne) et Vilnius.
 
 VOS DONNÉES
 Biclou n'a pas de serveur et n'affiche pas de publicité. Vos identifiants partent directement au service d'identification de l'opérateur ; votre code secret reste chiffré sur le téléphone. Sur le téléphone, votre position sert à trouver les stations proches. Pour l'itinéraire à pied depuis votre position, une position arrondie à une dizaine de mètres est envoyée au service d'itinéraires OSRM de FOSSGIS. La recherche d'adresses passe par Photon (komoot), les fonds de carte viennent de CARTO ou d'Esri, sur les données OpenStreetMap.

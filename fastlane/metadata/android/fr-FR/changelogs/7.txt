@@ -1,0 +1,3 @@
+• Première version envoyée à Google Play et à l'App Store.
+• iPhone : toutes les connexions passent par la pile réseau d'iOS.
+• Les images des actualités se chargent par le même réseau que le reste de l'app.
