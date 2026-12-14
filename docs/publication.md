@@ -11,8 +11,8 @@ Textes des fiches : `fastlane/metadata/android/fr-FR/` (Google Play et F-Droid),
 1. Corriger dans l'app les points de la section 2 (suppression de compte, lien vers la politique de confidentialité, dépendances non libres). Fait le 2026-12-13, sauf `geolocator`, corrigé à la construction F-Droid.
 2. Mettre en ligne sur `https://biclou-city.fr` : `/confidentialite`, `/mentions-legales`, `/support` avec un moyen de contact, et `/suppression-compte` qui explique la suppression du compte. Pages écrites et en ligne le 2026-12-13. Le site a son propre dépôt depuis le 2026-12-13, privé, cloné à côté de celui-ci (`../biclou-website`) ; sa mise en ligne est décrite dans son README.
 3. Créer la clé d'envoi Android (section 3). Fait le 2026-12-13.
-4. Google Play : ouvrir le compte, publier la 1.0.6 en test fermé, tenir 12 testeurs pendant 14 jours, demander l'accès à la production (section 4). Compte, fiche, contenu de l'app et compte de service faits le 2026-12-14 ; restent les testeurs, le compte de démonstration et le passage du compte en organisation (section 4.1).
-5. App Store : adhérer au programme, signer, envoyer la 1.0.6 avec le compte de démonstration (section 5). Fiche, captures, confidentialité, classification, prix et signature faits le 2026-12-14 ; restent le compte de démonstration et le contact de revue (section 5.6).
+4. Google Play : ouvrir le compte, publier la 1.0.6 en test fermé, tenir 12 testeurs pendant 14 jours, demander l'accès à la production (section 4). Compte, fiche, contenu de l'app (informations de connexion, public cible et sécurité des données compris), compte de service et liste de testeurs faits le 2026-12-14 ; la 1.0.7 (versionCode 8) attend en brouillon sur la piste Alpha la déclaration du service au premier plan, qui demande une vidéo (section 4.5). Le passage du compte en organisation est lancé (section 4.1).
+5. App Store : adhérer au programme, signer, envoyer la version avec le compte de démonstration (section 5). Fiche, captures, confidentialité, classification, prix et signature faits le 2026-12-14 ; compte de démonstration et contact de revue posés le même jour (section 9.4), la 1.0.7 part en revue par la CI.
 6. F-Droid : étiqueter la version publiée (`v1.0.5` existe), pousser les métadonnées, puis ouvrir la demande d'inclusion quand le dépôt a trois mois d'existence publique (section 6).
 
 ## 2. À corriger dans l'app avant soumission
@@ -83,6 +83,14 @@ Sauvegarder le fichier `.jks` et son mot de passe ailleurs que sur ce Mac. Une c
 
 État au 2026-12-14 : compte personnel ouvert, statut de professionnel déclaré « non-trader ». L'app est créée dans la Play Console (« Biclou : vélo en libre-service », français, gratuite). L'utilisateur exploite Biclou par sa micro-entreprise et le compte doit passer en compte d'organisation (bouton « Change account type », page About you, grisé tant que la démarche n'est pas lancée). La conversion demande un numéro D-U-N-S ou le SIRET, un domaine vérifié dans Google Search Console et un profil de paiement professionnel ; l'obligation du test fermé de la section 4.2 ne vise que les comptes personnels (GP 14151465). Hypothèse : un compte converti en organisation en est libéré. Le test fermé se mène en parallèle.
 
+Démarche lancée le 2026-12-14 :
+
+- La console demande un numéro D-U-N-S ; le SIRET seul ne suffit pas (fenêtre « What you'll need to change your account type »). Elle demande aussi un téléphone et une e-mail publics pour la fiche développeur, et un téléphone et une e-mail de contact pour Google, chacun vérifié par un code.
+- La micro-entreprise a déjà un D-U-N-S, trouvé dans la recherche UPIK de Dun & Bradstreet (`dnb.com/de-de/upik.html`) : même nom, même code postal et mêmes numéros de voie que le siège du SIRET au répertoire SIRENE (`recherche-entreprises.api.gouv.fr`). L'adresse connue de Dun & Bradstreet et du SIRENE diffère de celle du profil de paiement personnel.
+- Site `https://pokapow.fr` vérifié dans la console (« Website verified »), par la propriété Search Console du même compte Google.
+- Profil de paiement d'organisation créé avec ce D-U-N-S ; Google l'a rempli depuis Dun & Bradstreet et préviendra qu'il faut fournir un document officiel qui corresponde à ces informations (« you'll need to submit documents that match the business information shown here »). Type « A company or business », 1 à 10 salariés.
+- Reste à l'utilisateur : le contact pour Google et le téléphone et l'e-mail publics, avec leurs codes de vérification, puis le document officiel (avis de situation SIRENE, `avis-situation-sirene.insee.fr`). La démarche se reprend par « Change account type » (Developer account, About you), le profil de paiement y est déjà lié.
+
 - [ ] Frais : « There is a US$25 one-time registration fee » (GP 6112435).
 - [ ] Informations demandées : nom du développeur, nom légal, adresse légale, e-mail et téléphone de contact, e-mail du développeur, statut de professionnel. « You must verify your contact email address, contact phone number, and developer email address using a one-time password » (GP 13628312).
 - [ ] Pièce d'identité officielle si le profil de paiement Google n'est pas déjà vérifié (GP 10841920).
@@ -124,7 +132,11 @@ Nom retenu : « Biclou : vélo en libre-service ». Aucune app ne porte le nom B
 
 ### 4.5 Contenu de l'application
 
-Saisi le 2026-12-14 dans la Play Console : politique de confidentialité (`https://biclou-city.fr/confidentialite/`), pas de publicité, classification IARC (PEGI 3, ESRB Everyone, IARC 3+), pas d'identifiant publicitaire, ni app gouvernementale, ni fonction financière, ni fonction de santé. Fiche : catégorie Cartes et navigation, contact `support@biclou-city.fr`, site `https://biclou-city.fr`. Sécurité des données importée par le fichier CSV de Google (section 4.6) et enregistrée en brouillon. Restent les informations de connexion (section 4.7), puis le public cible, que la console ne laisse remplir qu'après elles.
+Saisi le 2026-12-14 dans la Play Console : politique de confidentialité (`https://biclou-city.fr/confidentialite/`), pas de publicité, classification IARC (PEGI 3, ESRB Everyone, IARC 3+), pas d'identifiant publicitaire, ni app gouvernementale, ni fonction financière, ni fonction de santé. Fiche : catégorie Cartes et navigation, contact `support@biclou-city.fr`, site `https://biclou-city.fr`. Sécurité des données importée par le fichier CSV de Google (section 4.6), relue et enregistrée le 2026-12-14. Informations de connexion (section 4.7) et public cible (16-17 ans et 18 ans et plus) enregistrés le 2026-12-14.
+
+Service au premier plan : l'envoi de la release en revue demande la déclaration de `FOREGROUND_SERVICE_SPECIAL_USE` (« You must let us know whether your app uses any Foreground Service permissions »), avec tâche « Other », une description et un lien vers une vidéo qui montre l'usage.
+
+Testeurs de la piste Alpha : liste d'adresses « Biclou testeurs » (une adresse au 2026-12-14), lien de retour `https://biclou-city.fr/support/`. La console propose les listes d'adresses ou les groupes Google, l'un ou l'autre. Le groupe `biclou-testeurs@googlegroups.com` (inscription libre) attend la validation d'un captcha à sa création.
 
 - [ ] Politique de confidentialité : « Even developers with apps that do not collect any user data must complete this form and provide a link to their privacy policy » (GP 10787469), plus un lien dans l'app (GP 10144311).
 - [ ] Classification IARC : « All apps must have a content rating from the IARC to be on Google Play » ; sans elle, « Apps without a content rating will be removed from the Play Store » (GP 9898843). Réponses prévues (hypothèse sur le résultat : PEGI 3) : ni violence, ni contenu sexuel, ni jeu d'argent, ni échange entre utilisateurs, ni partage de la position avec d'autres utilisateurs ; achats de services réels (tickets de vélo).
@@ -148,7 +160,7 @@ Flux mesurés dans le code au 2026-12-13 :
 | Autre contenu de l'utilisateur : message au service client, avis sur un vélo, signalement | opérateur | envoi par l'usager | collecté, facultatif, fonctionnement de l'app |
 | Position précise, arrondie à 4 décimales (environ 11 m) | FOSSGIS (OSRM) | itinéraire à pied depuis la position | collectée, facultative, fonctionnement de l'app, non partagée (action de l'usager) |
 | Historique de recherche dans l'app | komoot (Photon) | recherche d'adresse | collecté, facultatif, fonctionnement de l'app |
-| Carte bancaire | page Worldline de l'opérateur | saisie dans la page de paiement | non collectée : saisie hors du code de Biclou |
+| Carte bancaire (« User payment info ») | page Worldline de l'opérateur | saisie dans la page de paiement, ouverte dans une WebView de l'app (`lib/features/offers/checkout_screen.dart`) | collectée, facultative, fonctionnement de l'app : Google demande de déclarer « Any user data collected or transferred through a WebView which can be opened from your app » (formulaire Data safety, étape 3) |
 | Journal et crash | aucun | restent sur le téléphone ; l'usager peut les exporter lui-même | non collectés |
 
 - Chiffrement en transit : oui, aucun appel `http://` dans `lib/`.

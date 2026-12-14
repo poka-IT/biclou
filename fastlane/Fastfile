@@ -142,6 +142,9 @@ platform :android do
       package_name: APP_ID,
       track: track,
       release_status: status,
+      # Release name in the console; without it a draft kept the name of the
+      # draft it replaced (1.0.6 holding versionCode 8, 2026-12-14).
+      version_name: name,
       aab: File.join(ROOT, "build/app/outputs/bundle/release/app-release.aab"),
       metadata_path: ANDROID_METADATA,
       # The whole listing goes with the build; an unchanged image is not
