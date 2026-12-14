@@ -8,7 +8,7 @@ The interface is in French. "Compte" tab: profile, loyalty points, favourite sta
 The operator allows one signed-in device per account: please sign out ("Compte" > "Préférences" > "Se déconnecter") at the end of the review.
 
 WHAT CANNOT BE TESTED REMOTELY
-Releasing or booking a bike needs a valid ticket on the account and the user's presence at the station: the operator checks the distance to the dock (200 m in Toulouse). The demo account has no payment card, so no purchase can be completed.
+Releasing or booking a bike needs a valid ticket on the account and the user's presence at the station: the operator checks the distance to the dock (200 m in Toulouse). Please do not complete a purchase with the demo account: it would buy a real rental service.
 
 PURCHASES
 Tickets and passes are real-world bike rental services sold by the operator and paid with a bank card on the operator's payment page (Worldline). Guideline 3.1.3(e) applies.

@@ -59,6 +59,8 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Biclou utilise votre position pour montrer les stations proches, tracer l'itinéraire à pied jusqu'à la station et vérifier que vous êtes près de la borne avant de libérer un vélo.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Biclou utilise votre position seulement quand l'app est ouverte : stations proches, itinéraire à pied jusqu'à la station et vérification que vous êtes près de la borne avant de libérer un vélo.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

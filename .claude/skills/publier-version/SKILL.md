@@ -63,11 +63,11 @@ Vérifier la longueur : `wc -m fastlane/metadata/android/fr-FR/changelogs/<N>.tx
 
 `gh variable set <NOM> --env stores --repo poka-IT/biclou --body <valeur>`
 
-| Variable | Valeur actuelle | À changer quand |
+| Variable | Valeur au 2026-12-14 | À changer quand |
 | --- | --- | --- |
 | `PLAY_TRACK` | `alpha` (test fermé) | l'accès à la production est accordé : `production` |
 | `PLAY_RELEASE_STATUS` | `draft` | la première release est publiée dans la Play Console : `completed` |
-| `IOS_SUBMIT` | `false` | le compte de démonstration et le contact de revue sont saisis dans App Store Connect : supprimer la variable ou mettre `true` |
+| `IOS_SUBMIT` | absente (chaque version part en revue) | une version doit attendre dans App Store Connect sans revue : `false` |
 
 ## 8. Renouvellements
 

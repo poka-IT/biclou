@@ -1,0 +1,2 @@
+• Première version sur Google Play et l'App Store.
+• iPhone : toutes les connexions passent par la pile réseau d'iOS.
