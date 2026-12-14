@@ -1,0 +1,36 @@
+Biclou is an independent, unofficial app for the JCDecaux Cyclocity bike sharing services: vélôToulouse and the other cities of the network, listed below. It is neither published nor endorsed by JCDecaux or by the public authorities that run these services. You sign in with the account of your city's service: your subscriptions, tickets and points stay those of that account. The app is in French.
+
+THE MAP
+• Mechanical bikes, electric bikes and free docks at every station, refreshed every 20 seconds.
+• Filters: bikes, electric bikes, docks, stations with a bank card terminal.
+• Service status: offline or closed stations, announced closures, news.
+• Favourite stations.
+
+THE TRIP
+• Search for an address, a place or a station, or long press on the map. Biclou picks a start station that has bikes and an arrival station that has free docks, then draws the route through the streets, by bike and on foot.
+• During the trip, Biclou watches the arrival station. If it fills up, it suggests another station close to your destination.
+
+THE RENTAL
+• At the terminal, slide the button to release the bike. On a station's page, slide a bike's tile to release or book it.
+• Book a bike with your points, in the cities that offer it.
+• A bike for a friend: up to 5 bikes on your account, yours included, each with its own ticket.
+• Trip mode: duration, free docks around you, screen kept on if you wish, a trip notification when the app goes to the background.
+• At the end of the trip: duration, cost and points earned, then a rating for the bike or a fault report.
+
+THE ACCOUNT
+• Trip history, invoices and receipts, statistics by week, month or year.
+• Offers: tickets and passes sold in the app, paid with the bank card saved on the operator's payment page.
+• Loyalty points: balance, history, booking, a free trip for a friend.
+• Personal details, help, message to customer service.
+• Several cities signed in at the same time.
+• Light or dark theme.
+
+THE CITIES
+Toulouse, Amiens, Besançon, Brussels, Cergy-Pontoise, Dublin, Lillestrøm, Ljubljana, Lund, Luxembourg, Lyon, Maribor, Mulhouse (map only), Namur, Nancy, Seville, Toyama, Valencia (Spain) and Vilnius.
+
+YOUR DATA
+Biclou has no server and shows no ads. Your credentials go straight to the operator's sign-in service; your secret code stays encrypted on the phone. On the phone, your location is used to find nearby stations. For the walking route from your location, a position rounded to about ten metres is sent to the FOSSGIS OSRM routing service. Address search goes through Photon (komoot); map tiles come from CARTO or Esri, on OpenStreetMap data.
+
+FREE SOFTWARE
+Biclou's code is published under the GNU GPL version 3 or later: https://github.com/poka-IT/biclou
+Website, help and privacy policy: https://biclou-city.fr
