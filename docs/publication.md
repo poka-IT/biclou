@@ -13,7 +13,7 @@ Textes des fiches : `fastlane/metadata/android/fr-FR/` et `en-US/` (Google Play 
 3. Créer la clé d'envoi Android (section 3). Fait le 2026-12-13.
 4. Google Play : ouvrir le compte, publier la 1.0.6 en test fermé, tenir 12 testeurs pendant 14 jours, demander l'accès à la production (section 4). Compte, fiche, contenu de l'app (informations de connexion, public cible et sécurité des données compris), compte de service et liste de testeurs faits le 2026-12-14 ; la 1.0.7 (versionCode 8) est envoyée en revue sur la piste Alpha le même jour, avec la déclaration du service au premier plan et sa vidéo (section 4.5). Le passage du compte en organisation est lancé (section 4.1).
 5. App Store : adhérer au programme, signer, envoyer la version avec le compte de démonstration (section 5). Fiche, captures, confidentialité, classification, prix et signature faits le 2026-12-14 ; compte de démonstration et contact de revue posés le même jour (section 9.4), la 1.0.7 part en revue par la CI.
-6. F-Droid : recette écrite et essayée, fiche anglaise ajoutée, demande d'inclusion ouverte le 2026-12-14 sans attendre les six mois de développement public (section 6).
+6. F-Droid : recette écrite et essayée, fiche anglaise ajoutée, demande d'inclusion ouverte le 2026-12-14 sans attendre les six mois de développement public, fdroiddata!62313 (section 6.5).
 
 ## 2. À corriger dans l'app avant soumission
 
@@ -315,8 +315,9 @@ Personne en dehors de l'équipe F-Droid n'écrit dans fdroiddata : l'app entre p
 
 1. [x] Fiche `en-US`, `pubspec.lock` à jour, commit `ad7b20c` poussé sur GitHub (2026-12-14).
 2. [x] `fdroid rewritemeta` et `fdroid lint` sans avertissement ; étapes de la recette essayées (section 6.4). `fdroid build` demande la machine de construction Linux de F-Droid : la CI de la demande de fusion la remplace.
-3. [ ] Forker gitlab.com/fdroid/fdroiddata avec le compte gitlab.com de l'utilisateur, branche `legal.p2p.biclou`, y poser `metadata/legal.p2p.biclou.yml`.
-4. [ ] Ouvrir la demande de fusion « New app: Biclou » avec le modèle de fdroiddata, puis suivre son pipeline et ses rapports.
+3. [x] Fork public de gitlab.com/fdroid/fdroiddata sous le compte gitlab.com de l'utilisateur, branche `legal.p2p.biclou` non protégée, `metadata/legal.p2p.biclou.yml` identique à la copie de ce dépôt (2026-12-14).
+4. [x] Demande de fusion « New app: Biclou » ouverte le 2026-12-14 avec le modèle de fdroiddata : https://gitlab.com/fdroid/fdroiddata/-/merge_requests/62313 (modifications autorisées aux mainteneurs). Elle déclare les six mois non atteints, le correctif de `geolocator_android`, la signature par la clé de F-Droid et l'APK universel.
+5. [ ] Suivre son pipeline (`fdroid build` compris) et répondre aux relecteurs. Une modification de la recette se fait dans ce dépôt (`docs/fdroid/`) puis sur la branche du fork, les deux identiques.
 - Signature : F-Droid signe avec sa clé, et ce choix ne se change plus ensuite (« if you don't enable reproducible build then the apk will be signed with our key so you can't enable it later », modèle de demande de fusion). Signer avec notre clé exige un build reproductible (`Binaries`, `AllowedAPKSigningKeys`, f-droid.org/docs/Reproducible_Builds/) ; l'APK de la release GitHub embarque la clé CARTO et la localisation de Google, F-Droid ne peut pas le reproduire. Android refuse une mise à jour signée par une autre clé : passer d'une installation F-Droid à l'APK GitHub ou à Google Play demande de désinstaller.
 - Vérification des développeurs Android : « While you don't have to register your app in order to continue distributing them on open-source repositories, doing so will let your users continue with the same install experience they have today » ; l'empreinte SHA-256 de la clé de F-Droid s'ajoute à l'enregistrement (developer.android.com/developer-verification/guides/open-source-app-registration). Calendrier : extension mondiale « for all apps on certified Android devices in 2027 » (developer.android.com/developer-verification).
 
