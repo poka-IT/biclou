@@ -401,15 +401,16 @@ platform :ios do
       UI.important("build #{build} is already on App Store Connect: no new upload")
     end
 
+    # deliver takes the build from the IPA it sends, or by number when the
+    # build is already there; never both.
+    binary = ipa ? { ipa: ipa } : { build_number: build.to_s, skip_binary_upload: true }
     # "What's New" does not exist for the first version of an app.
     first_version = Spaceship::ConnectAPI::App.find(APP_ID).get_live_app_store_version.nil?
     upload_to_app_store(
+      **binary,
       api_key: api_key,
       app_identifier: APP_ID,
       app_version: name,
-      build_number: build.to_s,
-      ipa: ipa,
-      skip_binary_upload: ipa.nil?,
       metadata_path: IOS_METADATA,
       screenshots_path: IOS_SCREENSHOTS,
       skip_screenshots: true,
