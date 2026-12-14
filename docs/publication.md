@@ -350,5 +350,17 @@ Pour remplacer un secret : `gh secret set <NOM> --env stores --repo poka-IT/bicl
 | Variable | Valeur au 2026-12-14 | Rôle |
 | --- | --- | --- |
 | `PLAY_TRACK` | `alpha` | piste Google Play ; `alpha` est le test fermé. Passe à `production` une fois l'accès accordé |
-| `PLAY_RELEASE_STATUS` | `draft` | tant que l'app n'a jamais été publiée, l'API n'accepte que des brouillons (« Only releases with status draft may be created on draft app ») ; passe à `completed` après la première publication dans la console |
+| `PLAY_RELEASE_STATUS` | `draft` | la release part en brouillon, ce que l'API accepte pour une app jamais publiée (mesuré le 2026-12-14). Hypothèse, d'après les retours d'usage de fastlane supply : un autre statut y est refusé (« Only releases with status draft may be created on draft app »). Passe à `completed` après la première publication dans la console |
 | `IOS_SUBMIT` | `false` | la version reste dans App Store Connect sans partir en revue, faute de compte de démonstration ; à supprimer une fois le compte saisi |
+
+Secrets facultatifs du job `ios` : `REVIEW_FIRST_NAME`, `REVIEW_LAST_NAME`, `REVIEW_PHONE`, `REVIEW_EMAIL` (contact de l'équipe de revue d'Apple), `REVIEW_DEMO_USER`, `REVIEW_DEMO_PASSWORD` (compte de démonstration). Sur ce Mac, les mêmes valeurs se posent dans `fastlane/metadata/ios/review_information/` (`first_name.txt`, `last_name.txt`, `phone_number.txt`, `email_address.txt`, `demo_user.txt`, `demo_password.txt`), ignoré par git sauf `notes.txt`. App Store Connect refuse toute modification des informations de revue tant que le contact est incomplet (« You must provide a value for the attribute 'contactFirstName' », 2026-12-14) : sans contact, les voies iOS envoient le build sans toucher aux textes de la fiche.
+
+### 9.5 Premier passage, 2026-12-14
+
+Version 1.0.6 (build 7) :
+
+- `check` : 4 min. `android` : 8 min, dont 5 pour l'APK. `ios` : 4 à 7 min, dont 2 min 30 à 4 min pour l'IPA.
+- Release GitHub `v1.0.6` publiée par la CI avec `Biclou-1.0.6.apk`, signée par la clé d'envoi (certificat EF:A3:…:07:08 relu par `apksigner`), empreinte conforme aux notes.
+- Google Play : build 7 en brouillon sur la piste `alpha`, fiche, icône, bannière, 8 captures et notes envoyées par la CI.
+- App Store : IPA signée par la CI ; l'envoi s'est arrêté sur le contact de revue manquant (ci-dessus). Le build 7 est parti de ce Mac par la même voie, `bundle exec fastlane ios release submit:false`.
+- Incidents extérieurs du même jour : Maven Central a répondu `429 Too Many Requests` au build Android (le workflow garde depuis le cache Gradle) ; un job iOS est resté 15 minutes sans machine du parc `xcode-27`, puis annulé par GitHub. Les deux se relancent tels quels.
