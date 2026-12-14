@@ -174,7 +174,9 @@ platform :android do
     check_tag(name)
     token = ENV["GITHUB_TOKEN"].to_s
     token = Open3.capture2("gh", "auth", "token").first.chomp if token.empty?
-    if get_github_release(url: GITHUB_REPO, version: "v#{name}", api_token: token)
+    # Bearer: GitHub refuses the Actions token (ghs_) in the Basic header
+    # that `api_token` sends (404 on the release creation).
+    if get_github_release(url: GITHUB_REPO, version: "v#{name}", api_bearer: token)
       UI.important("the GitHub release v#{name} exists: nothing to publish")
       next
     end
@@ -223,7 +225,7 @@ platform :android do
     MARKDOWN
     set_github_release(
       repository_name: GITHUB_REPO,
-      api_token: token,
+      api_bearer: token,
       name: "Biclou #{name}",
       tag_name: "v#{name}",
       description: body,
