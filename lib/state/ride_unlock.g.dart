@@ -137,7 +137,7 @@ String _$unlockLockedUntilHash() => r'1fc288c613cb4e877d7880e12dcf47ba3cd6baf8';
 /// - Before sending, a [PendingWrite] is saved; if that fails, nothing is
 ///   sent. While the record exists, no other unlock of the account leaves.
 /// - `OK`: the dock released the bike; the trips are read to see the ride
-///   start (or, two minutes on, that the bike was not pulled).
+///   start (or, 95 s after the answer, that the bike was not pulled).
 /// - A certain failure clears the record.
 /// - An uncertain one keeps it, and the trips are read on the schedule of
 ///   [UnlockVerifier] until a verdict, never resending.
@@ -156,7 +156,7 @@ final unlockControllerProvider = UnlockControllerProvider._();
 /// - Before sending, a [PendingWrite] is saved; if that fails, nothing is
 ///   sent. While the record exists, no other unlock of the account leaves.
 /// - `OK`: the dock released the bike; the trips are read to see the ride
-///   start (or, two minutes on, that the bike was not pulled).
+///   start (or, 95 s after the answer, that the bike was not pulled).
 /// - A certain failure clears the record.
 /// - An uncertain one keeps it, and the trips are read on the schedule of
 ///   [UnlockVerifier] until a verdict, never resending.
@@ -173,7 +173,7 @@ final class UnlockControllerProvider
   /// - Before sending, a [PendingWrite] is saved; if that fails, nothing is
   ///   sent. While the record exists, no other unlock of the account leaves.
   /// - `OK`: the dock released the bike; the trips are read to see the ride
-  ///   start (or, two minutes on, that the bike was not pulled).
+  ///   start (or, 95 s after the answer, that the bike was not pulled).
   /// - A certain failure clears the record.
   /// - An uncertain one keeps it, and the trips are read on the schedule of
   ///   [UnlockVerifier] until a verdict, never resending.
@@ -209,7 +209,7 @@ final class UnlockControllerProvider
   }
 }
 
-String _$unlockControllerHash() => r'b67309dcab78776865ff960384f05751dd2295c0';
+String _$unlockControllerHash() => r'649b7c2eabc78cf7d74dd6d6285e48ac25dca147';
 
 /// The unlock of the signed-in account: sends once, then follows the
 /// outcome to a certainty (docs/api.md §4.3, §4.4, §6.1).
@@ -217,7 +217,7 @@ String _$unlockControllerHash() => r'b67309dcab78776865ff960384f05751dd2295c0';
 /// - Before sending, a [PendingWrite] is saved; if that fails, nothing is
 ///   sent. While the record exists, no other unlock of the account leaves.
 /// - `OK`: the dock released the bike; the trips are read to see the ride
-///   start (or, two minutes on, that the bike was not pulled).
+///   start (or, 95 s after the answer, that the bike was not pulled).
 /// - A certain failure clears the record.
 /// - An uncertain one keeps it, and the trips are read on the schedule of
 ///   [UnlockVerifier] until a verdict, never resending.
