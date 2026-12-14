@@ -301,6 +301,43 @@ ensure
   FileUtils.rm_f(File.join(Dir.tmpdir, "biclou-distribution.p12"))
 end
 
+# Reviewer contact and demo account: never in the public repository. Here
+# the ignored files of fastlane/metadata/ios/review_information/
+# (first_name.txt...), in CI the secrets REVIEW_*.
+REVIEW_SECRETS = {
+  first_name: "REVIEW_FIRST_NAME",
+  last_name: "REVIEW_LAST_NAME",
+  phone_number: "REVIEW_PHONE",
+  email_address: "REVIEW_EMAIL",
+  demo_user: "REVIEW_DEMO_USER",
+  demo_password: "REVIEW_DEMO_PASSWORD"
+}.freeze
+
+# The App Review information for deliver, or nil while the contact is
+# incomplete: App Store Connect refuses any change to it then ("You must
+# provide a value for the attribute 'contactFirstName'", 2026-12-14).
+def review_information
+  folder = File.join(IOS_METADATA, "review_information")
+  info = REVIEW_SECRETS.to_h do |key, secret|
+    path = File.join(folder, "#{key}.txt")
+    value = ENV[secret].to_s.strip
+    value = File.read(path).strip if value.empty? && File.exist?(path)
+    [key, value]
+  end
+  return nil unless %i[first_name last_name phone_number email_address].all? { |key| !info[key].empty? }
+  info.reject { |_, value| value.empty? }.merge(notes: File.read(File.join(folder, "notes.txt")).strip)
+end
+
+# deliver's options for the texts: all of them with the review information,
+# none without it (the version cannot go to review then anyway).
+def listing_options
+  review = review_information
+  return { app_review_information: review } if review
+  UI.important("no reviewer contact: the texts on App Store Connect stay as they are " \
+               "(fastlane/metadata/ios/review_information/ here, REVIEW_* secrets in CI)")
+  { skip_metadata: true }
+end
+
 # Stores a secret of the GitHub environment `stores`, read from stdin by gh.
 def github_secret(name, value)
   output, status = Open3.capture2e("gh", "secret", "set", name, "--env", "stores", "--repo", GITHUB_REPO,
@@ -408,6 +445,7 @@ platform :ios do
     first_version = Spaceship::ConnectAPI::App.find(APP_ID).get_live_app_store_version.nil?
     upload_to_app_store(
       **binary,
+      **listing_options,
       api_key: api_key,
       app_identifier: APP_ID,
       app_version: name,
@@ -427,6 +465,7 @@ platform :ios do
   desc "App Store listing only: texts and screenshots of fastlane/screenshots/ios"
   lane :metadata do
     upload_to_app_store(
+      **listing_options,
       api_key: asc_api_key,
       app_identifier: APP_ID,
       app_version: pubspec_version.first,

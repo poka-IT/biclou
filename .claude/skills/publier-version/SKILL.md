@@ -48,6 +48,7 @@ Vérifier la longueur : `wc -m fastlane/metadata/android/fr-FR/changelogs/<N>.tx
 
 - `gh run list --repo poka-IT/biclou --limit 3`, puis `gh run watch <id> --repo poka-IT/biclou --exit-status` en arrière-plan.
 - Durées relevées le 2026-12-14 : `check` 5 min, `android` 10 min, `ios` 20 à 30 min.
+- Causes extérieures relevées le 2026-12-14, à relancer telles quelles (`gh run rerun <id> --failed`, une fois le run terminé) : Maven Central qui répond `429 Too Many Requests` au build Android ; le job iOS annulé après 15 minutes d'attente avec « The job was not acquired by Runner of type hosted even after multiple attempts » (le parc `xcode-27` était saturé). Si ce parc reste indisponible, `runs-on: macos-26` avec `/Applications/Xcode_26.6.app` convient : App Store Connect accepte Xcode 26 jusqu'en avril 2027.
 - Échec : `gh api repos/poka-IT/biclou/actions/jobs/<job>/logs --allow-escape-sequences | sed 's/\x1b\[[0-9;]*m//g'` et chercher `[!]`. Corriger, commiter sur `main`, puis relancer : `gh run rerun <id> --failed` si le correctif est hors du dépôt (secret, variable, store), sinon déplacer le tag sur le commit corrigé (`git push origin :refs/tags/vx.y.z`, `git tag -d`, recréer, pousser) tant qu'aucune release GitHub n'existe pour lui.
 
 ## 6. Après la CI
