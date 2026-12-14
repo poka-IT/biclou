@@ -1,6 +1,6 @@
 # Publication de Biclou : Google Play, App Store, F-Droid
 
-État au 2026-12-13. Identifiant Android et iOS : `legal.p2p.biclou`. Dernière version publiée sur GitHub : 1.0.5, `versionCode` 6 (2026-12-13). Les stores recevront la version en cours au moment de l'envoi.
+État au 2026-12-14. Identifiant Android et iOS : `legal.p2p.biclou`. Première version envoyée aux stores : 1.0.6, `versionCode` et build 7 (2026-12-14). Depuis cette version, un tag `v<version>` publie tout par la CI (section 9, et la compétence `.claude/skills/publier-version/`).
 
 Chaque règle cite sa source et la date de lecture. Une affirmation sans source est écrite « hypothèse ». Notation : `GP n` désigne la page `https://support.google.com/googleplay/android-developer/answer/n?hl=en` ; toutes les pages citées ont été lues le 2026-12-13.
 
@@ -10,9 +10,9 @@ Textes des fiches : `fastlane/metadata/android/fr-FR/` (Google Play et F-Droid),
 
 1. Corriger dans l'app les points de la section 2 (suppression de compte, lien vers la politique de confidentialité, dépendances non libres). Fait le 2026-12-13, sauf `geolocator`, corrigé à la construction F-Droid.
 2. Mettre en ligne sur `https://biclou-city.fr` : `/confidentialite`, `/mentions-legales`, `/support` avec un moyen de contact, et `/suppression-compte` qui explique la suppression du compte. Pages écrites et en ligne le 2026-12-13. Le site a son propre dépôt depuis le 2026-12-13, privé, cloné à côté de celui-ci (`../biclou-website`) ; sa mise en ligne est décrite dans son README.
-3. Créer la clé d'envoi Android (section 3).
-4. Google Play : ouvrir le compte, publier la 1.0.5 en test fermé, tenir 12 testeurs pendant 14 jours, demander l'accès à la production (section 4).
-5. App Store : adhérer au programme, signer dans Xcode, envoyer la 1.0.5 avec le compte de démonstration (section 5).
+3. Créer la clé d'envoi Android (section 3). Fait le 2026-12-13.
+4. Google Play : ouvrir le compte, publier la 1.0.6 en test fermé, tenir 12 testeurs pendant 14 jours, demander l'accès à la production (section 4). Compte, fiche, contenu de l'app et compte de service faits le 2026-12-14 ; restent les testeurs, le compte de démonstration et le passage du compte en organisation (section 4.1).
+5. App Store : adhérer au programme, signer, envoyer la 1.0.6 avec le compte de démonstration (section 5). Fiche, captures, confidentialité, classification, prix et signature faits le 2026-12-14 ; restent le compte de démonstration et le contact de revue (section 5.6).
 6. F-Droid : étiqueter la version publiée (`v1.0.5` existe), pousser les métadonnées, puis ouvrir la demande d'inclusion quand le dépôt a trois mois d'existence publique (section 6).
 
 ## 2. À corriger dans l'app avant soumission
@@ -73,13 +73,15 @@ BICLOU_UPLOAD_KEY_PASSWORD="$(security find-generic-password -s biclou-upload-ke
 EF:A3:DE:25:B8:E0:83:50:FB:9C:63:73:9C:34:A8:55:45:62:99:47:5A:A5:FA:BA:14:55:0F:54:24:FA:07:08
 ```
 
-Elle signe aussi les APK publiées dans les releases GitHub, dès la 1.0.2 : une mise à jour installée par-dessus doit porter la même clé, sinon Android la refuse et il faut désinstaller. Une APK de Google Play, signée par la clé de Google, ne pourra pas remplacer une APK de GitHub, ni l'inverse (hypothèse, à vérifier à l'inscription de l'app sur la Play Console : l'option de fournir sa propre clé de signature).
+Elle signe aussi les APK publiées dans les releases GitHub, dès la 1.0.2 : une mise à jour installée par-dessus doit porter la même clé, sinon Android la refuse et il faut désinstaller. Sur Google Play, l'app est inscrite le 2026-12-14 à la signature par une clé gérée par Google (choix de l'utilisateur) : l'APK de Google Play et celle de GitHub portent deux signatures différentes et ne se remplacent pas l'une l'autre. La release GitHub le dit à l'usager.
 
 Sauvegarder le fichier `.jks` et son mot de passe ailleurs que sur ce Mac. Une clé d'envoi perdue se remplace : « If compromised or lost, Google can reset it for you » (GP 9842756). Une nouvelle app est inscrite d'office à la signature par Google : « Your app will be automatically enrolled in quantum-ready, hybrid signing with Google-generated keys » (GP 9842756).
 
 ## 4. Google Play, compte personnel
 
 ### 4.1 Compte
+
+État au 2026-12-14 : compte personnel ouvert, statut de professionnel déclaré « non-trader ». L'app est créée dans la Play Console (« Biclou : vélo en libre-service », français, gratuite). L'utilisateur exploite Biclou par sa micro-entreprise et le compte doit passer en compte d'organisation (bouton « Change account type », page About you, grisé tant que la démarche n'est pas lancée). La conversion demande un numéro D-U-N-S ou le SIRET, un domaine vérifié dans Google Search Console et un profil de paiement professionnel ; l'obligation du test fermé de la section 4.2 ne vise que les comptes personnels (GP 14151465). Hypothèse : un compte converti en organisation en est libéré. Le test fermé se mène en parallèle.
 
 - [ ] Frais : « There is a US$25 one-time registration fee » (GP 6112435).
 - [ ] Informations demandées : nom du développeur, nom légal, adresse légale, e-mail et téléphone de contact, e-mail du développeur, statut de professionnel. « You must verify your contact email address, contact phone number, and developer email address using a one-time password » (GP 13628312).
@@ -108,15 +110,21 @@ Sauvegarder le fichier `.jks` et son mot de passe ailleurs que sur ce Mac. Une c
 | --- | --- | --- | --- |
 | Nom | `title.txt` | 30 (GP 9859152) | 30 |
 | Description courte | `short_description.txt` | 80 (GP 9859152) | 74 |
-| Description complète | `full_description.txt` | 4 000 (GP 9859152) | 3 127 |
-| Notes de version | `changelogs/6.txt` | 500 (GP 9859348) | 429 |
+| Description complète | `full_description.txt` | 4 000 (GP 9859152) | 3 147 |
+| Notes de version | `changelogs/7.txt` | 500 (GP 9859348) | 207 |
 | Icône | `images/icon.png` | PNG 32 bits avec alpha, 512 × 512, 1 024 Ko au plus (GP 9866151) | RGBA, 213 Ko, écrite par `tool/brand/make_icons.py` |
 | Bannière | `images/featureGraphic.png` | JPEG ou PNG 24 bits sans alpha, 1 024 × 500 (GP 9866151) | RGB |
-| Captures | `images/phoneScreenshots/` | de 2 à 8 (GP 9866151) | 8 JPEG 1 080 × 2 400, écrites par `tool/screenshots/capture.sh` |
+| Captures | `images/phoneScreenshots/` | de 2 à 8, rapport 2:1 au plus (GP 9866151) | 8 JPEG 1 080 × 1 920 légendées par `tool/screenshots/frame.py` |
 
-Pour la première version, copier les textes à la main dans la Play Console. Ensuite, `fastlane supply` lit le même dossier (docs.fastlane.tools/actions/supply/ ; le champ `full_description` est confirmé dans le code de fastlane, `supply/lib/supply.rb`).
+Les captures brutes de l'émulateur font 1 080 × 2 400, un rapport de 2,22 que Google Play refuse. `tool/screenshots/frame.py` pose chaque écran sous une légende, sur le fond sombre de l'app, au format 1 080 × 1 920 ; `capture.sh` l'appelle à la fin. Les légendes et l'ordre sont dans `frame.py`.
+
+`fastlane supply` lit ce dossier (docs.fastlane.tools/actions/supply/). La voie `android release` envoie la fiche entière avec chaque build ; une image inchangée n'est pas renvoyée. supply refuse de toucher à la fiche tant qu'aucune release n'existe sur la piste (« Could not find release for version code », mesuré le 2026-12-14) : la première fiche part avec le premier build.
+
+Nom retenu : « Biclou : vélo en libre-service ». Aucune app ne porte le nom Biclou sur Google Play ni sur l'App Store (recherche du 2026-12-14). « Bicloo », nom proche, était la marque du vélo en libre-service de Nantes, retirée en 2023 ; Nantes est sortie des textes des fiches pour ne pas jouer sur cette proximité.
 
 ### 4.5 Contenu de l'application
+
+Saisi le 2026-12-14 dans la Play Console : politique de confidentialité (`https://biclou-city.fr/confidentialite/`), pas de publicité, classification IARC (PEGI 3, ESRB Everyone, IARC 3+), pas d'identifiant publicitaire, ni app gouvernementale, ni fonction financière, ni fonction de santé. Fiche : catégorie Cartes et navigation, contact `support@biclou-city.fr`, site `https://biclou-city.fr`. Sécurité des données importée par le fichier CSV de Google (section 4.6) et enregistrée en brouillon. Restent les informations de connexion (section 4.7), puis le public cible, que la console ne laisse remplir qu'après elles.
 
 - [ ] Politique de confidentialité : « Even developers with apps that do not collect any user data must complete this form and provide a link to their privacy policy » (GP 10787469), plus un lien dans l'app (GP 10144311).
 - [ ] Classification IARC : « All apps must have a content rating from the IARC to be on Google Play » ; sans elle, « Apps without a content rating will be removed from the Play Store » (GP 9898843). Réponses prévues (hypothèse sur le résultat : PEGI 3) : ni violence, ni contenu sexuel, ni jeu d'argent, ni échange entre utilisateurs, ni partage de la position avec d'autres utilisateurs ; achats de services réels (tickets de vélo).
@@ -169,50 +177,55 @@ Mesures déjà prises dans les textes : nom et icône propres à Biclou, aucun l
 
 ### 5.1 Compte
 
-- [ ] « The Apple Developer Program is 99 USD per membership year. Prices may vary by region and are listed in local currency during the enrollment process » (developer.apple.com/programs/enroll/). Prix en euros : non vérifié.
+État au 2026-12-14 : adhésion active (compte individuel), statut DSA « non-trader », accès à l'API App Store Connect ouvert, clé d'équipe « Biclou CI fastlane » au rôle Gestionnaire d'apps (section 9). L'identifiant de bundle `legal.p2p.biclou` est enregistré par l'API, et la fiche « Biclou : vélo en libre-service » (français, UGS `biclou`) est créée dans App Store Connect.
+
+- [x] « The Apple Developer Program is 99 USD per membership year. Prices may vary by region and are listed in local currency during the enrollment process » (developer.apple.com/programs/enroll/). Prix en euros : non vérifié.
 - [ ] « you'll need an Apple Account with two-factor authentication turned on and be the legal age of majority in your region. Make sure to use your legal name in the first and last name fields of your Apple Account » (même page).
 - [ ] Nom du vendeur : « Your personal legal name is needed so that you can enter into contracts with Apple. Your name will be displayed as the seller name of your apps on the App Store » (même page).
 - [ ] Statut de professionnel (DSA) : « if you're a hobbyist and you developed your app with no intention of commercializing it, you may not be considered a trader ». Déclaré professionnel, adresse, téléphone et e-mail sont publiés sur la fiche dans l'Union européenne ; déclaré non professionnel, la fiche indique que le droit de la consommation ne s'applique pas (developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements).
 
 ### 5.2 Xcode et build
 
-- [ ] Identifiant du bundle : `legal.p2p.biclou` (`ios/Runner.xcodeproj/project.pbxproj`, cible Runner). L'enregistrer dans Certificates, Identifiers & Profiles, ou laisser Xcode le faire en signature automatique.
-- [ ] `DEVELOPMENT_TEAM` est absent du projet : choisir l'équipe dans Xcode, cible Runner, Signing & Capabilities. Xcode l'écrit alors dans `project.pbxproj`.
-- [ ] Build : `fvm flutter build ipa --release --dart-define-from-file=keys.json`, puis envoi par Xcode (Organizer) ou Transporter.
-- [ ] Manifeste de confidentialité : « Starting May 1, 2024, apps that don't describe their use of required reason API in their privacy manifest file aren't accepted by App Store Connect » (developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) ; Flutter figure dans la liste des SDK concernés (developer.apple.com/support/third-party-SDK-requirements/). Dix des onze greffons iOS résolus livrent un `PrivacyInfo.xcprivacy` ; `path_provider_foundation` 2.6.0 n'en a pas (relevé dans le cache pub). Le manifeste du moteur Flutter iOS n'a pas pu être vérifié (artefacts iOS absents de ce Mac). Hypothèse : si App Store Connect signale une raison manquante à l'envoi, ajouter `ios/Runner/PrivacyInfo.xcprivacy`.
-- [ ] Chiffrement : sans `ITSAppUsesNonExemptEncryption` dans `Info.plist`, App Store Connect pose la question à chaque envoi. Apple : « Set the value to NO if your app… only uses forms of encryption that are exempt » et « Typically, the use of encryption that's built into the operating system, for example, when your app makes HTTPS connections using URLSession, is exempt from export documentation upload requirements » (developer.apple.com/documentation/security/complying-with-encryption-export-regulations). Depuis le 2026-12-14, sur iOS, toutes les requêtes HTTPS de Biclou passent par URLSession (`lib/platform/url_session.dart`, docs/api.md §4.5) : API, Keycloak, géocodage, itinéraires, tuiles de carte et images des actualités ; les pages de connexion et de paiement passent par WKWebView. Android garde Dio sur `dart:io`, dont la pile TLS est embarquée dans le moteur Flutter. Sur iOS, l'app n'utilise donc que le chiffrement du système, le cas que cite Apple, et `ITSAppUsesNonExemptEncryption` peut valoir `false`. Le moteur Flutter embarque toujours BoringSSL (324 chemins `third_party/boringssl` dans le `Flutter.framework` d'une construction pour simulateur, 2026-12-14) ; aucune requête de Biclou ne passe par lui sur iOS. Pour la France : « The import and export of encryption apps distributed in France are also controlled by the French Government » (developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance).
+- [x] Identifiant du bundle : `legal.p2p.biclou` (`ios/Runner.xcodeproj/project.pbxproj`, cible Runner), enregistré le 2026-12-14 par l'API.
+- [x] iPhone seul : `TARGETED_DEVICE_FAMILY = 1` depuis le 2026-12-14, ce qui dispense des captures iPad.
+- [x] Signature : `DEVELOPMENT_TEAM` reste absent du projet, et l'identifiant de l'équipe hors du dépôt public. La voie `ios release` (ou `ios signed_ipa`) écrit pour la durée du build `ios/Flutter/Signing.xcconfig`, ignoré par git et inclus par `Release.xcconfig` : signature manuelle, certificat Apple Distribution, profil « Biclou App Store », équipe lue dans le profil. Le certificat est importé dans un trousseau temporaire, supprimé après le build. Vérifié le 2026-12-14 : IPA signée de 27,8 Mo.
+- [x] Build : `bundle exec fastlane ios release` (section 9), qui appelle `flutter build ipa` avec des options d'export générées. Sur ce Mac, l'export par Xcode échouait (« Copy failed », « rsync error: syntax or usage error ») parce que le `rsync` 3 de Homebrew passait devant celui du système ; la voie place `/usr/bin/rsync` en tête du PATH pour le build.
+- [x] Manifeste de confidentialité : « Starting May 1, 2024, apps that don't describe their use of required reason API in their privacy manifest file aren't accepted by App Store Connect » (developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) ; Flutter figure dans la liste des SDK concernés (developer.apple.com/support/third-party-SDK-requirements/). Relevé dans l'archive signée du 2026-12-14 : `Flutter.framework` et dix greffons livrent un `PrivacyInfo.xcprivacy`.
+- [x] Chiffrement : `ITSAppUsesNonExemptEncryption` vaut `false` dans `Info.plist` depuis le 2026-12-14. Sans elle, App Store Connect pose la question à chaque envoi. Apple : « Set the value to NO if your app… only uses forms of encryption that are exempt » et « Typically, the use of encryption that's built into the operating system, for example, when your app makes HTTPS connections using URLSession, is exempt from export documentation upload requirements » (developer.apple.com/documentation/security/complying-with-encryption-export-regulations). Depuis le 2026-12-14, sur iOS, toutes les requêtes HTTPS de Biclou passent par URLSession (`lib/platform/url_session.dart`, docs/api.md §4.5) : API, Keycloak, géocodage, itinéraires, tuiles de carte et images des actualités ; les pages de connexion et de paiement passent par WKWebView. Android garde Dio sur `dart:io`, dont la pile TLS est embarquée dans le moteur Flutter. Sur iOS, l'app n'utilise donc que le chiffrement du système, le cas que cite Apple, et `ITSAppUsesNonExemptEncryption` peut valoir `false`. Le moteur Flutter embarque toujours BoringSSL (324 chemins `third_party/boringssl` dans le `Flutter.framework` d'une construction pour simulateur, 2026-12-14) ; aucune requête de Biclou ne passe par lui sur iOS. Pour la France : « The import and export of encryption apps distributed in France are also controlled by the French Government » (developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance).
 
 ### 5.3 Fiche (`fastlane deliver`)
 
-`deliver` lit par défaut `fastlane/metadata/<langue>/`, où le dossier `android/` de `supply` passerait pour une langue. `fastlane/Deliverfile` fixe donc `metadata_path("./fastlane/metadata/ios")` et `screenshots_path("./fastlane/screenshots/ios")` ; lancer `fastlane deliver` depuis la racine du dépôt. Format des fichiers : docs.fastlane.tools/actions/deliver/.
+`deliver` lit par défaut `fastlane/metadata/<langue>/`, où le dossier `android/` de `supply` passerait pour une langue. `fastlane/Deliverfile` et les voies fixent donc `fastlane/metadata/ios` et `fastlane/screenshots/ios`. Format des fichiers : docs.fastlane.tools/actions/deliver/. Fiche et captures envoyées le 2026-12-14 par `bundle exec fastlane ios metadata`.
 
 | Champ | Fichier | Limite (source) | Longueur |
 | --- | --- | --- | --- |
 | Nom | `name.txt` | 30 (developer.apple.com/help/app-store-connect/reference/app-information/app-information) | 30 |
-| Sous-titre | `subtitle.txt` | 30 (même page) | 29 |
+| Sous-titre | `subtitle.txt` | 30 (même page) | 27 |
 | Texte promotionnel | `promotional_text.txt` | 170 (developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information) | 141 |
-| Description | `description.txt` | 4 000 (même page) | 3 127, identique à Google Play |
+| Description | `description.txt` | 4 000 (même page) | 3 147, identique à Google Play |
+| Copyright, catégories | `copyright.txt`, `primary_category.txt`, `secondary_category.txt` (hors dossier de langue) | | « 2026 Biclou », Navigation, Voyages |
 | Mots-clés | `keywords.txt` | 100 octets (même page) | 97 octets |
 | URL d'assistance, marketing, confidentialité | `support_url.txt`, `marketing_url.txt`, `privacy_url.txt` | | |
 
 - Mots-clés : « Names of other apps or companies aren't allowed » (page platform-version-information) : seulement des noms de villes et des mots courants. Le nom de l'app est déjà indexé.
 - URL d'assistance : « This URL must lead to actual contact information (legal address, email address, telephone number), as may be required by local law » (même page). La page `/support` doit donner au moins une adresse de contact.
-- Notes de version : « This property isn't available for the first version of the app » (même page). La première version envoyée n'aura donc pas de `release_notes.txt`. Texte prêt pour la version suivante, à reprendre du dernier fichier de `fastlane/metadata/android/fr-FR/changelogs/` (`6.txt` pour la 1.0.5).
-- Copyright, obligatoire : « 2026 <votre nom> » (même page).
-- Captures obligatoires : iPhone à Dynamic Island taille moyenne (1206 × 2622 ou 1179 × 2556) et, si l'app tourne sur iPad, iPad 13 pouces (2064 × 2752 ou 2048 × 2732), sans transparence (developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications). Le projet déclare `TARGETED_DEVICE_FAMILY = "1,2"` (iPhone et iPad) : soit fournir les captures iPad, soit passer à `1` (iPhone seul).
-- Catégorie proposée : Navigation, puis Voyages (hypothèse : choix éditorial).
-- Classification par âge : hypothèse 4+ si la vue web de connexion est limitée aux pages de l'opérateur (section 2). Limitée depuis le 2026-12-13 aux pages de l'opérateur et de ses fournisseurs d'identité.
+- Notes de version : « This property isn't available for the first version of the app » (même page). La voie `ios release` n'envoie donc pas de notes tant qu'aucune version n'est en vente ; ensuite elle reprend `fastlane/metadata/android/fr-FR/changelogs/<build>.txt`.
+- Copyright, obligatoire (même page) : « 2026 Biclou », pour garder le nom de l'utilisateur hors du dépôt public.
+- Captures obligatoires : iPhone à Dynamic Island taille moyenne (1206 × 2622 ou 1179 × 2556), sans transparence (developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications). L'app est iPhone seul (section 5.2). `tool/screenshots/capture_ios.sh` capture sur le simulateur « iPhone 18 Pro » (1206 × 2622), puis `tool/screenshots/frame.py ios` écrit les 8 images légendées en 1206 × 2622 et 1320 × 2868 dans `fastlane/screenshots/ios/fr-FR/`.
+- Prix et disponibilité, saisis le 2026-12-14 : gratuite, 174 pays ou régions. La Chine continentale est retirée : elle exige un numéro de dépôt ICP et deux évaluations de conformité, et aucune ville de Biclou n'y est. Distribution sur Mac et Apple Vision Pro désactivée.
+- Classification par âge, saisie le 2026-12-14 : toutes les réponses à « non » ou « aucun », classification calculée 4+. La vue web de connexion est limitée aux pages de l'opérateur et de ses fournisseurs d'identité (section 2).
+- Droits sur le contenu, saisis le 2026-12-14 : l'app affiche du contenu de tiers et en a les droits (données ouvertes de JCDecaux, OpenStreetMap sous ODbL, tuiles CARTO par sa clé, compte de l'usager). Hypothèse juridique, liée au risque 5.2.2 de la section 5.5.
 
 ### 5.4 Confidentialité de l'app (App Privacy)
 
 Définition : collecter, c'est « transmitting data off the device in a way that allows you and/or your third-party partners to access it for a period longer than what is necessary to service the transmitted request in real time » ; les partenaires sont « analytics tools, advertising networks, third-party SDKs, or other external vendors whose code you've added to your app ». Pour un paiement saisi hors de l'app : « it is not collected and does not need to be disclosed » (developer.apple.com/app-store/app-privacy-details/).
 
-Lecture proposée (Apple ne traite pas le cas d'un client de service tiers) : les données envoyées à l'opérateur ne sont accessibles ni à vous ni à un partenaire au sens d'Apple, donc non collectées. À déclarer par prudence :
+Lecture retenue (Apple ne traite pas le cas d'un client de service tiers) : les données envoyées à l'opérateur ne sont accessibles ni à l'éditeur de Biclou ni à un partenaire au sens d'Apple, donc non collectées. Réponses publiées le 2026-12-14 :
 
 - Position précise : fonctionnement de l'app, non liée à l'identité, sans pistage (itinéraires OSRM).
 - Historique de recherche : fonctionnement de l'app, non lié à l'identité, sans pistage (Photon).
 
-Variante prudente : déclarer aussi coordonnées, identifiants, achats et contenu de l'utilisateur, liés à l'identité, fonctionnement de l'app.
+Variante plus large, non retenue : déclarer aussi coordonnées, identifiants, achats et contenu de l'utilisateur, liés à l'identité, fonctionnement de l'app. Google Play a une définition plus large de la collecte ; la section 4.6 y déclare ces données.
 
 ### 5.5 Règles de l'App Review à risque
 
@@ -293,3 +306,49 @@ Brouillon : `docs/fdroid/legal.p2p.biclou.yml`, calqué sur la recette Flutter d
 
 - SPDX : `GPL-3.0-or-later`, cohérent avec `LICENSE` et `CONTRIBUTING.md` de `origin/main` (commit 55f9c8c).
 - La FSF a jugé la distribution de code GPL par l'App Store contraire à la licence, à propos de GNU Go sous GPLv2 : « Apple imposes numerous legal restrictions on use and distribution of GNU Go through the iTunes Store Terms of Service, which is forbidden by section 6 of GPLv2 » (fsf.org/news/2010-05-app-store-compliance, 2010). Hypothèse juridique : seul titulaire des droits, vous pouvez publier votre propre code sur l'App Store ; une contribution extérieure fusionnée sous GPL crée le risque. Avant d'en accepter, ajouter à `CONTRIBUTING.md` une permission additionnelle pour l'App Store (section 7 de la GPLv3) ou un accord de contribution.
+
+## 9. Publication automatique
+
+Mise en place le 2026-12-14. La marche à suivre pour une version est la compétence `.claude/skills/publier-version/SKILL.md`.
+
+### 9.1 Chaîne
+
+Un tag `v<version>` poussé lance `.github/workflows/release.yml` :
+
+1. `check` (Ubuntu) : le tag nomme la version de `pubspec.yaml`, puis `flutter analyze` et `flutter test`.
+2. `android` (Ubuntu, JDK 21) : `fastlane android github` (release GitHub avec l'APK signée et les notes de `fastlane/release_notes/<version>.md`), puis `fastlane android release` (App Bundle sur Google Play avec les notes de `changelogs/<versionCode>.txt` et la fiche).
+3. `ios` (image `xcode-27`, Xcode 27.2) : `fastlane ios release` (IPA signée sur App Store Connect, fiche, soumission à la revue).
+
+Flutter suit `.fvmrc`, Ruby `.ruby-version` (4.0.6), fastlane `Gemfile.lock` (plateformes `arm64-darwin` et `x86_64-linux` comprises). Les actions sont épinglées par empreinte de commit, le jeton du dépôt n'a que les droits de chaque job (`permissions: {}` en tête), et `actions/checkout` ne garde pas le jeton (`persist-credentials: false`). Chaque voie saute ce qui est déjà publié (release GitHub existante, `versionCode` déjà sur une piste de Google Play, build déjà sur App Store Connect) : un run se relance sans doublon.
+
+Protection : les secrets vivent dans l'environnement GitHub `stores`, que seuls les tags `v*` peuvent atteindre ; le ruleset « Release tags » réserve la création, le déplacement et la suppression des tags `v*` aux administrateurs du dépôt.
+
+### 9.2 Secrets de l'environnement `stores`
+
+Aucune valeur n'est écrite dans le dépôt. Les voies lancées sur ce Mac lisent les mêmes secrets dans `~/.config/biclou/` (dossier en 0700, fichiers en 0600) et dans le trousseau.
+
+| Secret | Contenu | Sur ce Mac |
+| --- | --- | --- |
+| `CARTO_KEY` | clé des tuiles CARTO (section 7) | `keys.json` |
+| `BICLOU_UPLOAD_KEYSTORE_BASE64` | clé d'envoi Android, fichier `.jks` en base64 (section 3) | `~/Documents/biclou-keys/biclou-upload.jks`, chemin dans `android/key.properties` |
+| `BICLOU_UPLOAD_KEY_PASSWORD` | son mot de passe | trousseau, service `biclou-upload-key`, compte `upload` |
+| `SUPPLY_JSON_KEY_DATA` | clé JSON du compte de service Google Play | `~/.config/biclou/play-service-account.json` |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | clé d'équipe App Store Connect « Biclou CI fastlane », rôle Gestionnaire d'apps | `~/.config/biclou/asc_api_key.json` et le `.p8` |
+| `IOS_P12_BASE64` | certificat Apple Distribution et sa clé privée, `.p12` en base64 | `~/.config/biclou/ios-signing/distribution.p12` |
+| `IOS_P12_PASSWORD` | mot de passe du `.p12` | trousseau, service `biclou-ios-p12`, compte `biclou` |
+
+Pour remplacer un secret : `gh secret set <NOM> --env stores --repo poka-IT/biclou < <fichier>` (ou depuis une commande qui l'écrit sur la sortie standard), jamais avec la valeur sur la ligne de commande.
+
+### 9.3 Comptes techniques
+
+- Google Cloud : projet `biclou-play`, API Google Play Android Developer activée, compte de service `biclou-fastlane`, sans rôle Google Cloud. Il est invité dans la Play Console (Utilisateurs et autorisations) sur l'app Biclou seule, avec : voir les informations de l'app, modifier les brouillons, publier en production et sur les pistes de test, gérer les pistes de test et les testeurs, gérer la présence sur le store. Vérifié le 2026-12-14 par `validate_play_store_json_key` et `google_play_track_version_codes`.
+- App Store Connect : clé d'équipe au rôle Gestionnaire d'apps. Ce rôle suffit pour l'identifiant de bundle, les certificats et les profils (mesuré le 2026-12-14 : création de l'identifiant, du certificat et du profil par l'API) ; la clé n'a pas le rôle Admin.
+- Certificat Apple Distribution créé le 2026-12-14 par `bundle exec fastlane ios certificates`, expire le 2027-12-14. Profil « Biclou App Store » (IOS_APP_STORE). Renouvellement avant l'échéance : `bundle exec fastlane ios certificates renew:true`, qui remet aussi à jour `IOS_P12_BASE64` et `IOS_P12_PASSWORD`.
+
+### 9.4 Variables de l'environnement `stores`
+
+| Variable | Valeur au 2026-12-14 | Rôle |
+| --- | --- | --- |
+| `PLAY_TRACK` | `alpha` | piste Google Play ; `alpha` est le test fermé. Passe à `production` une fois l'accès accordé |
+| `PLAY_RELEASE_STATUS` | `draft` | tant que l'app n'a jamais été publiée, l'API n'accepte que des brouillons (« Only releases with status draft may be created on draft app ») ; passe à `completed` après la première publication dans la console |
+| `IOS_SUBMIT` | `false` | la version reste dans App Store Connect sans partir en revue, faute de compte de démonstration ; à supprimer une fois le compte saisi |

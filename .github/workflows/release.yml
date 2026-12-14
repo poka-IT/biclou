@@ -65,6 +65,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Maven Central answers 429 to the shared runners at times
+          # (2026-12-14): the Gradle caches spare most downloads.
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle*
+            android/app/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
       - name: Flutter version
         id: fvm
         run: echo "flutter=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
