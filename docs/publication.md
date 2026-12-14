@@ -4,7 +4,7 @@
 
 Chaque règle cite sa source et la date de lecture. Une affirmation sans source est écrite « hypothèse ». Notation : `GP n` désigne la page `https://support.google.com/googleplay/android-developer/answer/n?hl=en` ; toutes les pages citées ont été lues le 2026-12-13.
 
-Textes des fiches : `fastlane/metadata/android/fr-FR/` (Google Play et F-Droid), `fastlane/metadata/ios/fr-FR/` (App Store). Brouillon F-Droid : `docs/fdroid/legal.p2p.biclou.yml`.
+Textes des fiches : `fastlane/metadata/android/fr-FR/` et `en-US/` (Google Play et F-Droid), `fastlane/metadata/ios/fr-FR/` (App Store). Recette F-Droid : `docs/fdroid/legal.p2p.biclou.yml`, copie de celle proposée à fdroiddata (section 6.4).
 
 ## 1. Ordre des opérations
 
@@ -13,7 +13,7 @@ Textes des fiches : `fastlane/metadata/android/fr-FR/` (Google Play et F-Droid),
 3. Créer la clé d'envoi Android (section 3). Fait le 2026-12-13.
 4. Google Play : ouvrir le compte, publier la 1.0.6 en test fermé, tenir 12 testeurs pendant 14 jours, demander l'accès à la production (section 4). Compte, fiche, contenu de l'app (informations de connexion, public cible et sécurité des données compris), compte de service et liste de testeurs faits le 2026-12-14 ; la 1.0.7 (versionCode 8) est envoyée en revue sur la piste Alpha le même jour, avec la déclaration du service au premier plan et sa vidéo (section 4.5). Le passage du compte en organisation est lancé (section 4.1).
 5. App Store : adhérer au programme, signer, envoyer la version avec le compte de démonstration (section 5). Fiche, captures, confidentialité, classification, prix et signature faits le 2026-12-14 ; compte de démonstration et contact de revue posés le même jour (section 9.4), la 1.0.7 part en revue par la CI.
-6. F-Droid : étiqueter la version publiée (`v1.0.5` existe), pousser les métadonnées, puis ouvrir la demande d'inclusion quand le dépôt a trois mois d'existence publique (section 6).
+6. F-Droid : recette écrite et essayée, fiche anglaise ajoutée, demande d'inclusion ouverte le 2026-12-14 sans attendre les six mois de développement public (section 6).
 
 ## 2. À corriger dans l'app avant soumission
 
@@ -268,14 +268,14 @@ Source : developer.apple.com/app-store/review/guidelines/.
 - « All applications in the repository must be Free, Libre and Open Source Software (FLOSS) » (f-droid.org/docs/Inclusion_Policy/).
 - « The implementation of proprietary tracking or advertising libraries and analytics tools such as Google Play Services and Firebase and Crashlytics and proprietary ad/tracking SDKs are strictly forbidden in all applications. Upstream developers must implement either a FLOSS alternative or a build flavour that does not require these dependencies » (même page).
 - « The Android SDK, Flutter SDK and Hermes have permission to use official prebuilt binaries until Debian provides alternative solutions » (même page).
-- « The application should have been actively developed for at least 3 months in public, unless: The application has been proven to have some users. The author has been maintaining other apps on F-Droid » (même page). Le dépôt GitHub public date du 2026-12-12 (API GitHub, relevé du 2026-12-13) : demande possible vers le 2027-03-12.
+- « The application should have been actively developed for at least 6 months in public, unless: » l'app a des usagers prouvés, son auteur maintient déjà une app sur F-Droid, ou elle sert un événement (même page, relue avec curl le 2026-12-14 ; le relevé du 2026-12-13 disait « 3 months »). Le modèle de demande de fusion de fdroiddata le redit : « We require the app the be actively maintained for at least 6 month in public ». Le dépôt GitHub public date du 2026-12-12 (API GitHub) : six mois le 2027-06-12. Aucune exception ne s'applique au 2026-12-14 : 21 téléchargements d'APK sur les releases GitHub, et la recherche « duniter » de search.f-droid.org ne renvoie que Ğ1nkgo, d'un autre auteur. La demande est ouverte quand même, sur décision de l'utilisateur (2026-12-14) : la CI de fdroiddata compile la recette, et les relecteurs peuvent la garder en attente jusqu'en juin 2027.
 - Licence : `GPL-3.0-or-later`. `fdroid lint` refuse l'identifiant nu `GPL-3.0` (Build Metadata Reference) ; `CONTRIBUTING.md` de `origin/main` dit « la GNU GPL version 3 ou ultérieure », d'où `-or-later`.
 
 ### 6.2 Anti-fonctionnalités
 
 Source : f-droid.org/docs/Anti-Features/ et `config/antiFeatures.yml` de fdroiddata.
 
-- `NonFreeNet` (« promotes or depends entirely on a proprietary network service ») : s'applique, API et connexion Cyclocity, tuiles CARTO et Esri.
+- `NonFreeNet` (« promotes or depends entirely on a proprietary network service ») : s'applique, API et connexion Cyclocity, tuiles Esri. La construction F-Droid n'a pas la clé CARTO (un secret, absent d'une recette publique) : sa carte prend Esri.
 - `TetheredNet` (« depends entirely on a service which is impossible (or not easy) to replace », non appliqué s'il existe « a simple configuration option that allows pointing the app to a running instance of an alternative, publicly available, self-hostable server solution ») : s'applique, le service Cyclocity ne s'auto-héberge pas, et les adresses de Photon et d'OSRM sont des constantes sans réglage.
 - `Tracking` : hypothèse, ne s'applique pas. L'app n'embarque aucun outil de mesure ; les tuiles de carte se chargent à l'affichage de la carte, et 5 des 94 raisons `Tracking` de fdroiddata seulement citent des cartes ou des tuiles (relevé du 2026-12-13).
 - `NonFreeAssets`, `NonFreeDep`, `NoSourceSince` : ne s'appliquent pas (polices sous OFL).
@@ -294,22 +294,30 @@ Recommandation : retirer `mobile_scanner` dans l'app (fait le 2026-12-13), et ap
 
 ### 6.4 Recette fdroiddata
 
-Brouillon : `docs/fdroid/legal.p2p.biclou.yml`, calqué sur la recette Flutter de `io.github.jbinder.sprawlrun` (gitlab.com/fdroid/fdroiddata, lue le 2026-12-13) :
+Recette : `docs/fdroid/legal.p2p.biclou.yml`, copie exacte de celle proposée à fdroiddata (passée par `fdroid rewritemeta`, puis `fdroid lint` sans avertissement, fdroidserver 2.4.6, 2026-12-14). Calquée sur la recette Flutter de `io.github.jbinder.sprawlrun` (lue le 2026-12-13) et sur le correctif de `geolocator_android` de `app.alextran.immich` (lue le 2026-12-14) :
 
 - Flutter : srclib `flutter@stable`, puis `git checkout` de la version lue dans `.fvmrc` (3.50.2) ; 34 recettes procèdent ainsi, aucune n'appelle `fvm`.
 - `pub get --enforce-lockfile` : `pubspec.lock` doit être à jour dans le commit étiqueté.
-- Un seul APK universel (`app-release.apk`, `versionCode` 3), qui correspond tel quel à `changelogs/3.txt`. Variante par ABI : Flutter 3.50.2 donne `ABI × 1000 + versionCode` (arm 1, arm64 2, x86_64 4), d'où `VercodeOperation` `%c + 1000`, `%c + 2000`, `%c + 4000` ; la lecture des notes de version par F-Droid dans ce cas n'est pas vérifiée.
-- `AutoUpdateMode: Version`, `UpdateCheckMode: Tags` : une étiquette par version publiée (« Each official release commit… should have a tag », f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/). `commit` prend le hash complet.
-- Catégories : `Navigation`, `Public Transport` (existantes dans `config/categories.yml`).
-- Textes : F-Droid lit `fastlane/metadata/android/<langue>/` « from the latest release » (f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/). Description courte : 80 caractères au plus, sans point final (même page). « en-US is the F-Droid fallback language » : prévoir une traduction anglaise.
+- `geolocator_android` : la recette retire `play-services-location` de son `build.gradle`, supprime `FusedLocationClient.java`, fait rendre `LocationManagerClient` à `GeolocationManager.createLocationClient`, puis échoue si une référence à `com.google.android.gms` reste dans le greffon. Une mise à jour de `geolocator_android` qui déplace ce code fait donc échouer la construction F-Droid, sans passer en silence.
+- Signature : la recette retire la ligne `signingConfig = ` de `android/app/build.gradle.kts`, F-Droid attend un APK non signé.
+- Premier build : `versionName` 1.0.7, `versionCode` 8, commit `ad7b20c` (fiche `en-US` ajoutée ; code de l'app identique à `v1.0.7`, `git diff --stat v1.0.7..ad7b20c` vide sur `lib`, `android`, `pubspec.*`). F-Droid lit les textes dans le commit construit : le tag `v1.0.7` n'a pas la fiche anglaise, et un tag `v1.0.8` aurait ouvert une version iOS pendant la revue de la 1.0.7.
+- Un seul APK universel. `fdroidserver` (`update.py`) prend les notes de version dans `changelogs/<versionCode>.txt` d'un build de la recette ou dans `default.txt` : l'APK universel garde le `versionCode` de Google Play et son `8.txt`. Variante par ABI mesurée le 2026-12-14 : l'APK arm64 de Flutter 3.50.2 porte `versionCode` 2008 et pèse 26,3 Mo, contre 70,9 Mo pour l'APK universel ; elle demanderait des notes `1008.txt`, `2008.txt`, `4008.txt`.
+- `AutoUpdateMode: Version`, `UpdateCheckMode: Tags ^v[\d.]+$` : une étiquette par version publiée (« Each official release commit… should have a tag », f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/). `commit` prend le hash complet.
+- Catégorie : `Public Transport` seule. Le modèle de demande de fusion demande d'éviter les catégories larges.
+- `AuthorName: poka`. Le modèle l'exige et accepte un pseudonyme.
+- Textes : F-Droid lit `fastlane/metadata/android/<langue>/` « from the latest release » (f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/). Le modèle de demande de fusion exige `en-US` : fiche anglaise ajoutée le 2026-12-14, publiée aussi sur Google Play (`fastlane android metadata`, même jour). Description courte : 80 caractères au plus, sans point final.
+
+Essai de la recette le 2026-12-14 sur une copie du commit `ad7b20c` : `pub get` sur ce Mac, étapes de correctif de la recette extraites par le lecteur de métadonnées de fdroidserver et jouées dans Debian (`debian:trixie-slim`, `bash -e -u -o pipefail`), puis `flutter build apk --release`. Résultat : APK non signé (`apksigner` : « Missing META-INF/MANIFEST.MF »), aucune chaîne `com/google/android/gms` dans les `classes*.dex` ni dans le manifeste, contre 2 et 2 dans `Biclou-1.0.7.apk` de la release GitHub. Le scanner de fdroidserver ne relève rien dans les sources de Biclou ; ses alertes portent sur `.pub-cache`, que la recette supprime (`scandelete`).
 
 ### 6.5 Demande d'inclusion
 
-1. [ ] Étiqueter la version publiée sur son commit (`v1.0.5` existe depuis le 2026-12-13), avec `fastlane/metadata/android/` et `pubspec.lock` à jour, et pousser sur GitHub.
-2. [ ] Forker gitlab.com/fdroid/fdroiddata, créer une branche `legal.p2p.biclou`, y poser `metadata/legal.p2p.biclou.yml` complété.
-3. [ ] `fdroid readmeta`, `fdroid rewritemeta legal.p2p.biclou`, `fdroid lint legal.p2p.biclou` (sans avertissement), `fdroid build -v -l legal.p2p.biclou` (gitlab.com/fdroid/fdroiddata/-/blob/master/CONTRIBUTING.md).
-4. [ ] Vérifier que le pipeline CI de la branche passe, puis ouvrir la demande de fusion. Autre voie pour une première contribution : un ticket « Request For Packaging » (même page).
-- Signature par votre clé (facultatif) : `Binaries` et `AllowedAPKSigningKeys` exigent un build reproductible ; « F-Droid will never attempt to publish APKs signed by F-Droid » dans ce cas (f-droid.org/docs/Reproducible_Builds/). Un APK construit avec `keys.json` ne peut pas correspondre au build de F-Droid.
+Personne en dehors de l'équipe F-Droid n'écrit dans fdroiddata : l'app entre par une demande de fusion, relue par ses empaqueteurs. Une fois fusionnée, le robot `checkupdates` lit les tags du dépôt chaque jour et ajoute lui-même chaque nouvelle version (f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/) : un tag `v<version>` poussé par la compétence `publier-version` suffit.
+
+1. [x] Fiche `en-US`, `pubspec.lock` à jour, commit `ad7b20c` poussé sur GitHub (2026-12-14).
+2. [x] `fdroid rewritemeta` et `fdroid lint` sans avertissement ; étapes de la recette essayées (section 6.4). `fdroid build` demande la machine de construction Linux de F-Droid : la CI de la demande de fusion la remplace.
+3. [ ] Forker gitlab.com/fdroid/fdroiddata avec le compte gitlab.com de l'utilisateur, branche `legal.p2p.biclou`, y poser `metadata/legal.p2p.biclou.yml`.
+4. [ ] Ouvrir la demande de fusion « New app: Biclou » avec le modèle de fdroiddata, puis suivre son pipeline et ses rapports.
+- Signature : F-Droid signe avec sa clé, et ce choix ne se change plus ensuite (« if you don't enable reproducible build then the apk will be signed with our key so you can't enable it later », modèle de demande de fusion). Signer avec notre clé exige un build reproductible (`Binaries`, `AllowedAPKSigningKeys`, f-droid.org/docs/Reproducible_Builds/) ; l'APK de la release GitHub embarque la clé CARTO et la localisation de Google, F-Droid ne peut pas le reproduire. Android refuse une mise à jour signée par une autre clé : passer d'une installation F-Droid à l'APK GitHub ou à Google Play demande de désinstaller.
 - Vérification des développeurs Android : « While you don't have to register your app in order to continue distributing them on open-source repositories, doing so will let your users continue with the same install experience they have today » ; l'empreinte SHA-256 de la clé de F-Droid s'ajoute à l'enregistrement (developer.android.com/developer-verification/guides/open-source-app-registration). Calendrier : extension mondiale « for all apps on certified Android devices in 2027 » (developer.android.com/developer-verification).
 
 ## 7. Clé CARTO
@@ -366,7 +374,7 @@ Pour remplacer un secret : `gh secret set <NOM> --env stores --repo poka-IT/bicl
 | Variable | Valeur au 2026-12-14 | Rôle |
 | --- | --- | --- |
 | `PLAY_TRACK` | `alpha` | piste Google Play ; `alpha` est le test fermé. Passe à `production` une fois l'accès accordé |
-| `PLAY_RELEASE_STATUS` | `draft` | la release part en brouillon, ce que l'API accepte pour une app jamais publiée (mesuré le 2026-12-14). Hypothèse, d'après les retours d'usage de fastlane supply : un autre statut y est refusé (« Only releases with status draft may be created on draft app »). Passe à `completed` après la première publication dans la console |
+| `PLAY_RELEASE_STATUS` | `completed` depuis la première publication (2026-12-14) | `completed` publie la release sur la piste. `draft` la laisse en brouillon, seul statut que l'API accepte pour une app jamais publiée (mesuré le 2026-12-14 ; hypothèse, d'après les retours d'usage de fastlane supply : « Only releases with status draft may be created on draft app ») |
 | `IOS_SUBMIT` | absente depuis la 1.0.7 | `false` garde la version dans App Store Connect sans l'envoyer en revue (cas de la 1.0.6, faute de compte de démonstration) ; absente, chaque version part en revue |
 
 Secrets facultatifs du job `ios`, posés le 2026-12-14 (contact repris des coordonnées de contact du compte Google Play, au choix de l'utilisateur) : `REVIEW_FIRST_NAME`, `REVIEW_LAST_NAME`, `REVIEW_PHONE`, `REVIEW_EMAIL` (contact de l'équipe de revue d'Apple), `REVIEW_DEMO_USER`, `REVIEW_DEMO_PASSWORD` (compte de démonstration). Sur ce Mac, les mêmes valeurs se posent dans `fastlane/metadata/ios/review_information/` (`first_name.txt`, `last_name.txt`, `phone_number.txt`, `email_address.txt`, `demo_user.txt`, `demo_password.txt`), ignoré par git sauf `notes.txt`. App Store Connect refuse toute modification des informations de revue tant que le contact est incomplet (« You must provide a value for the attribute 'contactFirstName' », 2026-12-14) : sans contact, les voies iOS envoient le build sans toucher aux textes de la fiche.

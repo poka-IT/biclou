@@ -1,20 +1,19 @@
-# Draft of metadata/legal.p2p.biclou.yml for gitlab.com/fdroid/fdroiddata.
-# Prerequisites and sources: docs/publication.md, section F-Droid.
-# Replace the <...> values, then check with `fdroid lint legal.p2p.biclou`,
-# `fdroid rewritemeta legal.p2p.biclou` and `fdroid build -v -l legal.p2p.biclou`.
-
 AntiFeatures:
   NonFreeNet:
-    en-US: Depends on the proprietary JCDecaux Cyclocity API and sign-in service; map tiles from CARTO or Esri.
-    fr-FR: Dépend de l'API et du service de connexion propriétaires de JCDecaux Cyclocity ; fonds de carte CARTO ou Esri.
+    en-US: Depends on the proprietary JCDecaux Cyclocity API and sign-in service;
+      map tiles from Esri.
+    fr-FR: Dépend de l'API et du service de connexion propriétaires de JCDecaux Cyclocity
+      ; fonds de carte Esri.
   TetheredNet:
-    en-US: The Cyclocity service cannot be self-hosted; the geocoding (Photon) and routing (OSRM by FOSSGIS) servers cannot be changed in the app.
-    fr-FR: Le service Cyclocity ne peut pas être auto-hébergé ; les serveurs de recherche d'adresses (Photon) et d'itinéraires (OSRM de FOSSGIS) ne se changent pas dans l'application.
+    en-US: The Cyclocity service cannot be self-hosted; the geocoding (Photon) and
+      routing (OSRM by FOSSGIS) servers cannot be changed in the app.
+    fr-FR: Le service Cyclocity ne peut pas être auto-hébergé ; les serveurs de recherche
+      d'adresses (Photon) et d'itinéraires (OSRM de FOSSGIS) ne se changent pas dans
+      l'application.
 Categories:
-  - Navigation
   - Public Transport
 License: GPL-3.0-or-later
-AuthorName: <nom public de l'auteur>
+AuthorName: poka
 WebSite: https://biclou-city.fr
 SourceCode: https://github.com/poka-IT/biclou
 IssueTracker: https://github.com/poka-IT/biclou/issues
@@ -26,9 +25,9 @@ RepoType: git
 Repo: https://github.com/poka-IT/biclou.git
 
 Builds:
-  - versionName: 1.0.2
-    versionCode: 3
-    commit: <hash complet du commit tagué v1.0.2>
+  - versionName: 1.0.7
+    versionCode: 8
+    commit: ad7b20c17aa817bf807eb1bc89bd05913ddf14f6
     output: build/app/outputs/flutter-apk/app-release.apk
     srclibs:
       - flutter@stable
@@ -42,18 +41,16 @@ Builds:
       - $$flutter$$/bin/flutter config --no-analytics
       - $$flutter$$/bin/flutter config --no-cli-animations
       - $$flutter$$/bin/flutter pub get --enforce-lockfile
-      - GEO=$(dirname $PUB_CACHE/hosted/pub.dev/geolocator_android-*/android/build.gradle)
-      - GM=$GEO/src/main/java/com/baseflow/geolocator/location/GeolocationManager.java
-      - rm $GEO/src/main/java/com/baseflow/geolocator/location/FusedLocationClient.java
-      - sed -i '/play-services-location/d' $GEO/build.gradle
-      - sed -i '/^import com\.google\.android\.gms\./d' $GM
-      - sed -i 's|return isGooglePlayServicesAvailable(context)|return new LocationManagerClient(context,
-        locationOptions);|' $GM
-      - sed -i '/new FusedLocationClient(context, locationOptions)/d' $GM
-      - sed -i '/^ *[:].*new LocationManagerClient/d' $GM
-      - sed -i '/private boolean isGooglePlayServicesAvailable/,/^  }$/d' $GM
-      - if grep -rq 'com\.google\.android\.gms' $GEO; then echo 'GMS still referenced
+      - sed -i -e '/signingConfig = /d' android/app/build.gradle.kts
+      - pushd $PUB_CACHE/hosted/pub.dev/geolocator_android-*/android
+      - sed -i -e '/gms/d' build.gradle
+      - rm src/main/java/com/baseflow/geolocator/location/FusedLocationClient.java
+      - sed -i -e '/if (forceAndroidLocationManager) {/,/^  }/c return new LocationManagerClient(context,
+        locationOptions);}' -e '/isGooglePlayServicesAvailable/,/^  }/d' -e '/gms/d'
+        src/main/java/com/baseflow/geolocator/location/GeolocationManager.java
+      - if grep -rq 'com\.google\.android\.gms' .; then echo 'GMS still referenced
         in geolocator_android'; exit 1; fi
+      - popd
     scandelete:
       - .pub-cache
     build:
@@ -62,7 +59,7 @@ Builds:
     ndk: 28.2.13676358
 
 AutoUpdateMode: Version
-UpdateCheckMode: Tags
+UpdateCheckMode: Tags ^v[\d.]+$
 UpdateCheckData: pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
-CurrentVersion: 1.0.2
-CurrentVersionCode: 3
+CurrentVersion: 1.0.7
+CurrentVersionCode: 8

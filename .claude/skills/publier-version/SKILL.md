@@ -54,8 +54,9 @@ Vérifier la longueur : `wc -m fastlane/metadata/android/fr-FR/changelogs/<N>.tx
 ## 6. Après la CI
 
 - `gh release download vx.y.z -p '*.apk' -D ~/Downloads` : l'APK de la release, nommée `Biclou-x.y.z.apk`.
-- Google Play : la release est sur la piste `PLAY_TRACK`. Tant que l'app est un brouillon, `PLAY_RELEASE_STATUS` vaut `draft` : la release se termine à la main dans la Play Console (Tests, piste, « Examiner la release »).
-- App Store : avec `IOS_SUBMIT` à `false`, la version attend dans App Store Connect ; sinon elle part en revue et sort d'elle-même une fois acceptée.
+- Google Play : la release est publiée sur la piste `PLAY_TRACK` (`PLAY_RELEASE_STATUS` vaut `completed` depuis la première publication, 2026-12-14) et passe par la revue de Google.
+- App Store : avec `IOS_SUBMIT` à `false`, la version attend dans App Store Connect ; sinon elle part en revue et sort d'elle-même une fois acceptée. Un tag poussé pendant qu'une version iOS attend sa revue fait échouer le job `ios` (hypothèse : App Store Connect n'ouvre pas de nouvelle version tant que la précédente est « Waiting for Review ») : attendre la décision d'Apple avant de taguer.
+- F-Droid, une fois la demande d'inclusion fusionnée (`docs/publication.md` §6.5) : le robot de F-Droid lit le tag, construit et publie seul en quelques jours. Ses notes viennent de `changelogs/<N>.txt` du commit tagué.
 - Le site biclou-city.fr suit seul la dernière release GitHub. Ses captures et ses pages changent seulement dans les cas que liste `AGENTS.md` (section « Site biclou-city.fr »).
 - Dire à l'utilisateur, en français : le numéro, les notes, l'état de chaque store, le lien de la release.
 
@@ -66,7 +67,7 @@ Vérifier la longueur : `wc -m fastlane/metadata/android/fr-FR/changelogs/<N>.tx
 | Variable | Valeur au 2026-12-14 | À changer quand |
 | --- | --- | --- |
 | `PLAY_TRACK` | `alpha` (test fermé) | l'accès à la production est accordé : `production` |
-| `PLAY_RELEASE_STATUS` | `draft` | la première release est publiée dans la Play Console : `completed` |
+| `PLAY_RELEASE_STATUS` | `completed` | une release doit attendre en brouillon dans la Play Console : `draft` |
 | `IOS_SUBMIT` | absente (chaque version part en revue) | une version doit attendre dans App Store Connect sans revue : `false` |
 
 ## 8. Renouvellements
