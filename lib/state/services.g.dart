@@ -89,7 +89,7 @@ final class KeycloakClientProvider
   }
 }
 
-String _$keycloakClientHash() => r'c0b4cae408416e241649cd8b424f4d1d3d5767a3';
+String _$keycloakClientHash() => r'85b513ec4b70c28e5c9177c350d6cb0c356fc775';
 
 @ProviderFor(identityStore)
 final identityStoreProvider = IdentityStoreProvider._();
@@ -171,7 +171,7 @@ final class ApiClientProvider
   }
 }
 
-String _$apiClientHash() => r'afbaa9bd90af4766db5ab2d5056928946c512663';
+String _$apiClientHash() => r'6a47ab96f31c384076d56ab5e8fb14a7501d4b4e';
 
 @ProviderFor(stationsApi)
 final stationsApiProvider = StationsApiProvider._();
@@ -302,7 +302,59 @@ final class GeocoderProvider
   }
 }
 
-String _$geocoderHash() => r'd3adb94e273b5f60d803d1ff6b0e54a5da520eac';
+String _$geocoderHash() => r'0b8fe3889ce1d82a461a669b6cda2ae27f4beebe';
+
+/// The package:http client of the map tiles and of the pictures of the
+/// news, where flutter_map and an image provider want one.
+// keepAlive: one connection pool for the whole process.
+
+@ProviderFor(webClient)
+final webClientProvider = WebClientProvider._();
+
+/// The package:http client of the map tiles and of the pictures of the
+/// news, where flutter_map and an image provider want one.
+// keepAlive: one connection pool for the whole process.
+
+final class WebClientProvider
+    extends $FunctionalProvider<http.Client, http.Client, http.Client>
+    with $Provider<http.Client> {
+  /// The package:http client of the map tiles and of the pictures of the
+  /// news, where flutter_map and an image provider want one.
+  // keepAlive: one connection pool for the whole process.
+  WebClientProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'webClientProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$webClientHash();
+
+  @$internal
+  @override
+  $ProviderElement<http.Client> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  http.Client create(Ref ref) {
+    return webClient(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(http.Client value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<http.Client>(value),
+    );
+  }
+}
+
+String _$webClientHash() => r'ceba878df9db4fcb3e58197351fdf4d58007358a';
 
 /// Contract-level content (events, news, FAQ, offers...).
 

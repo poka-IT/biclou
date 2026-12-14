@@ -14,8 +14,10 @@ part 'routing.g.dart';
 // keepAlive: service singleton, owns its connections and the server's pace
 // of one request a second.
 @Riverpod(keepAlive: true)
-StreetRouter streetRouter(Ref ref) =>
-    StreetRouter(userAgent: 'Biclou/${ref.watch(appEnvironmentProvider).appVersion}');
+StreetRouter streetRouter(Ref ref) => StreetRouter(
+  userAgent: 'Biclou/${ref.watch(appEnvironmentProvider).appVersion}',
+  adapter: ref.watch(httpStackProvider).adapter(),
+);
 
 /// One leg of a trip: walked or ridden between two points.
 typedef RouteLeg = ({TravelMode mode, LatLng from, LatLng to});

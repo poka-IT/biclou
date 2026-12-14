@@ -65,6 +65,11 @@ dependencies:
   meta: ^1.19.0
   wakelock_plus: ^1.8.0
   flutter_local_notifications: ^23.0.4
+  # iOS only: every HTTPS request through URLSession, the system's
+  # encryption (lib/platform/url_session.dart). Its build hook compiles
+  # nothing for Android. objective_c reads the domain of its NSError.
+  cupertino_http: ^3.3.0
+  objective_c: ^9.6.4
 
 dev_dependencies:
   flutter_test:

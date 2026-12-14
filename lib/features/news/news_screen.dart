@@ -12,9 +12,11 @@ import '../../domain/closings.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/city.dart';
 import '../../state/news.dart';
+import '../../state/services.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/failure_view.dart';
+import '../../ui/widgets/http_image.dart';
 import '../../ui/widgets/layout.dart';
 
 /// Station closings (in force, then announced) and, when the contract
@@ -242,7 +244,7 @@ class _NewsSection extends ConsumerWidget {
   }
 }
 
-class _NewsCard extends StatelessWidget {
+class _NewsCard extends ConsumerWidget {
   const _NewsCard({required this.item});
 
   final NewsItem item;
@@ -259,22 +261,23 @@ class _NewsCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final description = plainText(item.description);
     final link = item.link;
     final image = item.imageUrl;
+    final picture = image != null && image.startsWith('https://') ? Uri.tryParse(image) : null;
     return AppCard(
       padding: EdgeInsets.zero,
       onTap: link == null ? null : () => _open(link),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (image != null && image.startsWith('https://'))
+          if (picture != null)
             AspectRatio(
               aspectRatio: 2,
-              child: Image.network(
-                image,
+              child: Image(
+                image: HttpImage(picture, ref.watch(webClientProvider)),
                 fit: BoxFit.cover,
                 excludeFromSemantics: true,
                 errorBuilder: (_, _, _) => ColoredBox(color: Palette.field),

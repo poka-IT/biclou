@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 
 import '../../core/error/error_codes.dart';
 import '../../core/error/failure.dart';
+import '../http/url_loading.dart';
 
 /// How the Cyclocity API and the networks between us and it fail, as pure
 /// functions (docs/api.md §3.2, §4.2, §4.4, docs/diagnostics.md). [ApiClient] applies
@@ -105,6 +106,10 @@ final class TransportFailure {
 /// Classifies a transport error from Dio.
 TransportFailure classifyTransport(DioException e) {
   final err = e.error;
+  // URLSession on iOS: its code says more than the Dio type around it.
+  if (err is UrlLoadingError && e.type != DioExceptionType.cancel) {
+    return classifyUrlLoadingError(err);
+  }
   switch (e.type) {
     case DioExceptionType.cancel:
       return const TransportFailure(FailureKind.cancelled, 'dio.cancel', maybeSent: false);
@@ -159,4 +164,73 @@ TransportFailure classifyTransport(DioException e) {
       }
       return TransportFailure(FailureKind.unexpected, 'dio.${e.type.name}', maybeSent: true);
   }
+}
+
+/// Classifies a failure of URLSession (iOS) with the meanings dart:io's
+/// errors have in [classifyTransport]: nothing sent before a connection
+/// opens, a refused connection (`-1004`) and a lost one (`-1005`) retried
+/// by a read, a lost one maybe sent. The code is `url.<NSURLError name>`.
+///
+/// One difference: URLSession has a single idle timer for connecting and
+/// waiting (`urlSessionIdleTimeout`), so a timeout (`-1001`) does not say
+/// whether the request left. It is classified as maybe sent: a write that
+/// timed out is uncertain and settled by a read back (docs/api.md §4.4).
+TransportFailure classifyUrlLoadingError(UrlLoadingError e) {
+  if (e.domain == UrlLoadingError.posixDomain) return _classifyErrno(e.code);
+  if (e.domain != UrlLoadingError.urlDomain && e.domain != UrlLoadingError.cfNetworkDomain) {
+    return TransportFailure(FailureKind.unexpected, 'url.${e.domain}.${e.code}', maybeSent: true);
+  }
+  TransportFailure before(FailureKind kind, String name, {bool retryable = false}) =>
+      TransportFailure(kind, 'url.$name', maybeSent: false, retryable: retryable);
+  TransportFailure after(FailureKind kind, String name, {bool retryable = false}) =>
+      TransportFailure(kind, 'url.$name', maybeSent: true, retryable: retryable);
+  return switch (e.code) {
+    -999 => before(FailureKind.cancelled, 'cancelled'),
+    -1000 => before(FailureKind.unexpected, 'badURL'),
+    -1001 => after(FailureKind.timeout, 'timedOut'),
+    -1002 => before(FailureKind.unexpected, 'unsupportedURL'),
+    -1003 => before(FailureKind.offline, 'cannotFindHost'),
+    -1004 => before(FailureKind.serviceDown, 'cannotConnectToHost', retryable: true),
+    -1005 => after(FailureKind.connectionLost, 'networkConnectionLost', retryable: true),
+    -1006 => before(FailureKind.offline, 'dnsLookupFailed'),
+    -1007 => after(FailureKind.unexpected, 'httpTooManyRedirects'),
+    -1009 => before(FailureKind.offline, 'notConnectedToInternet'),
+    -1011 => after(FailureKind.badResponse, 'badServerResponse'),
+    -1014 => after(FailureKind.badResponse, 'zeroByteResource'),
+    -1015 => after(FailureKind.badResponse, 'cannotDecodeRawData'),
+    -1016 => after(FailureKind.badResponse, 'cannotDecodeContentData'),
+    -1017 => after(FailureKind.badResponse, 'cannotParseResponse'),
+    -1018 => before(FailureKind.offline, 'internationalRoamingOff'),
+    -1019 => before(FailureKind.offline, 'callIsActive'),
+    -1020 => before(FailureKind.offline, 'dataNotAllowed'),
+    -1022 => before(FailureKind.insecureNetwork, 'appTransportSecurityRequiresSecureConnection'),
+    -1200 => before(FailureKind.insecureNetwork, 'secureConnectionFailed'),
+    -1201 => before(FailureKind.insecureNetwork, 'serverCertificateHasBadDate'),
+    -1202 => before(FailureKind.insecureNetwork, 'serverCertificateUntrusted'),
+    -1203 => before(FailureKind.insecureNetwork, 'serverCertificateHasUnknownRoot'),
+    -1204 => before(FailureKind.insecureNetwork, 'serverCertificateNotYetValid'),
+    -1205 => before(FailureKind.insecureNetwork, 'clientCertificateRejected'),
+    -1206 => before(FailureKind.insecureNetwork, 'clientCertificateRequired'),
+    final code => after(FailureKind.unexpected, '$code'),
+  };
+}
+
+/// A socket's `errno` (Darwin values), as [classifyTransport] reads the
+/// text of a `SocketException`.
+TransportFailure _classifyErrno(int errno) {
+  final code = 'url.posix.$errno';
+  return switch (errno) {
+    // ECONNREFUSED
+    61 => TransportFailure(FailureKind.serviceDown, code, maybeSent: false, retryable: true),
+    // EPIPE, ECONNABORTED, ECONNRESET, ENOTCONN
+    32 ||
+    53 ||
+    54 ||
+    57 => TransportFailure(FailureKind.connectionLost, code, maybeSent: true, retryable: true),
+    // ENETDOWN, ENETUNREACH, EHOSTUNREACH
+    50 || 51 || 65 => TransportFailure(FailureKind.offline, code, maybeSent: false),
+    // ETIMEDOUT
+    60 => TransportFailure(FailureKind.timeout, code, maybeSent: true),
+    _ => TransportFailure(FailureKind.unexpected, code, maybeSent: true),
+  };
 }

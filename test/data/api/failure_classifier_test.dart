@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:biclou/core/error/error_codes.dart';
 import 'package:biclou/core/error/failure.dart';
 import 'package:biclou/data/api/failure_classifier.dart';
+import 'package:biclou/data/http/url_loading.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -345,6 +346,191 @@ void main() {
         classifyTransport(dio(DioExceptionType.transformTimeout)).kind,
         FailureKind.badResponse,
       );
+    });
+
+    test('an error of URLSession (iOS) is classified by its code, whatever the Dio type', () {
+      expectTransport(
+        classifyTransport(
+          dio(
+            DioExceptionType.connectionError,
+            const UrlLoadingError(UrlLoadingError.urlDomain, -1004, 'Could not connect'),
+          ),
+        ),
+        kind: FailureKind.serviceDown,
+        code: 'url.cannotConnectToHost',
+        maybeSent: false,
+        retryable: true,
+      );
+      expect(
+        classifyTransport(
+          dio(
+            DioExceptionType.receiveTimeout,
+            const UrlLoadingError(UrlLoadingError.urlDomain, -1001),
+          ),
+        ).code,
+        'url.timedOut',
+      );
+    });
+
+    test('a cancel stays a cancel, even with a URLSession error attached', () {
+      expect(
+        classifyTransport(
+          dio(DioExceptionType.cancel, const UrlLoadingError(UrlLoadingError.urlDomain, -1005)),
+        ).kind,
+        FailureKind.cancelled,
+      );
+    });
+  });
+
+  group('classifyUrlLoadingError', () {
+    void expectUrl(
+      int code, {
+      required FailureKind kind,
+      required String name,
+      required bool maybeSent,
+      bool retryable = false,
+      String domain = UrlLoadingError.urlDomain,
+    }) {
+      final t = classifyUrlLoadingError(UrlLoadingError(domain, code));
+      expect(t.kind, kind, reason: '$code kind');
+      expect(t.code, 'url.$name', reason: '$code code');
+      expect(t.maybeSent, maybeSent, reason: '$code maybeSent');
+      expect(t.retryable, retryable, reason: '$code retryable');
+    }
+
+    test('a timeout is never retried and, its phase unknown, may have been sent', () {
+      // URLSession has a single idle timer for connecting and waiting
+      // (measured on a black hole address and on a slow answer, both
+      // -1001, macOS 27.2, 2026-12-14): a write that timed out stays
+      // uncertain.
+      expectUrl(-1001, kind: FailureKind.timeout, name: 'timedOut', maybeSent: true);
+    });
+
+    test('no network, no name, no data allowed: nothing left the phone', () {
+      expectUrl(-1009, kind: FailureKind.offline, name: 'notConnectedToInternet', maybeSent: false);
+      expectUrl(-1003, kind: FailureKind.offline, name: 'cannotFindHost', maybeSent: false);
+      expectUrl(-1006, kind: FailureKind.offline, name: 'dnsLookupFailed', maybeSent: false);
+      expectUrl(
+        -1018,
+        kind: FailureKind.offline,
+        name: 'internationalRoamingOff',
+        maybeSent: false,
+      );
+      expectUrl(-1019, kind: FailureKind.offline, name: 'callIsActive', maybeSent: false);
+      expectUrl(-1020, kind: FailureKind.offline, name: 'dataNotAllowed', maybeSent: false);
+    });
+
+    test('a connection that could not open is the refused one of dart:io: retried, certain', () {
+      expectUrl(
+        -1004,
+        kind: FailureKind.serviceDown,
+        name: 'cannotConnectToHost',
+        maybeSent: false,
+        retryable: true,
+      );
+    });
+
+    test('a lost connection is the reset one of dart:io: retried, may have been sent', () {
+      expectUrl(
+        -1005,
+        kind: FailureKind.connectionLost,
+        name: 'networkConnectionLost',
+        maybeSent: true,
+        retryable: true,
+      );
+    });
+
+    test('a refused TLS session or certificate is an insecure network, before sending', () {
+      for (final (code, name) in const [
+        (-1200, 'secureConnectionFailed'),
+        (-1201, 'serverCertificateHasBadDate'),
+        (-1202, 'serverCertificateUntrusted'),
+        (-1203, 'serverCertificateHasUnknownRoot'),
+        (-1204, 'serverCertificateNotYetValid'),
+        (-1205, 'clientCertificateRejected'),
+        (-1206, 'clientCertificateRequired'),
+        (-1022, 'appTransportSecurityRequiresSecureConnection'),
+      ]) {
+        expectUrl(code, kind: FailureKind.insecureNetwork, name: name, maybeSent: false);
+      }
+    });
+
+    test('an unreadable answer came after the request', () {
+      for (final (code, name) in const [
+        (-1011, 'badServerResponse'),
+        (-1014, 'zeroByteResource'),
+        (-1015, 'cannotDecodeRawData'),
+        (-1016, 'cannotDecodeContentData'),
+        (-1017, 'cannotParseResponse'),
+      ]) {
+        expectUrl(code, kind: FailureKind.badResponse, name: name, maybeSent: true);
+      }
+    });
+
+    test('a cancelled task sent nothing that counts', () {
+      expectUrl(-999, kind: FailureKind.cancelled, name: 'cancelled', maybeSent: false);
+    });
+
+    test('a URL the system refuses never left', () {
+      expectUrl(-1000, kind: FailureKind.unexpected, name: 'badURL', maybeSent: false);
+      expectUrl(-1002, kind: FailureKind.unexpected, name: 'unsupportedURL', maybeSent: false);
+    });
+
+    test('anything else is unexpected and may have been sent', () {
+      expectUrl(-1007, kind: FailureKind.unexpected, name: 'httpTooManyRedirects', maybeSent: true);
+      expectUrl(-1234, kind: FailureKind.unexpected, name: '-1234', maybeSent: true);
+    });
+
+    test('CFNetwork reports the same codes in its own domain', () {
+      expectUrl(
+        -1005,
+        domain: UrlLoadingError.cfNetworkDomain,
+        kind: FailureKind.connectionLost,
+        name: 'networkConnectionLost',
+        maybeSent: true,
+        retryable: true,
+      );
+    });
+
+    test('POSIX socket errors read as dart:io reads them', () {
+      const posix = UrlLoadingError.posixDomain;
+      expectUrl(
+        61,
+        domain: posix,
+        kind: FailureKind.serviceDown,
+        name: 'posix.61',
+        maybeSent: false,
+        retryable: true,
+      );
+      for (final errno in const [32, 53, 54, 57]) {
+        expectUrl(
+          errno,
+          domain: posix,
+          kind: FailureKind.connectionLost,
+          name: 'posix.$errno',
+          maybeSent: true,
+          retryable: true,
+        );
+      }
+      for (final errno in const [50, 51, 65]) {
+        expectUrl(
+          errno,
+          domain: posix,
+          kind: FailureKind.offline,
+          name: 'posix.$errno',
+          maybeSent: false,
+        );
+      }
+      expectUrl(60, domain: posix, kind: FailureKind.timeout, name: 'posix.60', maybeSent: true);
+      expectUrl(1, domain: posix, kind: FailureKind.unexpected, name: 'posix.1', maybeSent: true);
+    });
+
+    test('an unknown domain is unexpected and may have been sent', () {
+      final t = classifyUrlLoadingError(const UrlLoadingError('OtherDomain', 7));
+      expect(t.kind, FailureKind.unexpected);
+      expect(t.code, 'url.OtherDomain.7');
+      expect(t.maybeSent, isTrue);
+      expect(t.retryable, isFalse);
     });
   });
 }

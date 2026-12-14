@@ -98,19 +98,26 @@ class ApiClient {
   /// connection, closed after the answer (docs/api.md §4.3: a keep-alive
   /// connection reused by a write loses POSTs). When only [dio] is given
   /// (tests), writes share it.
+  ///
+  /// [adapter] makes the adapter of every [Dio] this client creates: one
+  /// for the reads, one per write (URLSession on iOS, dart:io elsewhere).
   ApiClient({
     required this._userAgent,
     required this.clientTokens,
     required this.identity,
     Dio? dio,
     Dio Function()? writeTransport,
+    HttpClientAdapter Function()? adapter,
     Sleep? sleep,
-  }) : _dio = dio ?? Dio(),
-       _writeTransport = writeTransport ?? (dio != null ? (() => dio) : Dio.new),
+  }) : _dio = dio ?? _newDio(adapter),
+       _writeTransport = writeTransport ?? (dio != null ? (() => dio) : (() => _newDio(adapter))),
        _closeWriteTransport = writeTransport == null && dio == null,
        _sleep = sleep ?? Future<void>.delayed {
     _configure(_dio);
   }
+
+  static Dio _newDio(HttpClientAdapter Function()? adapter) =>
+      adapter == null ? Dio() : (Dio()..httpClientAdapter = adapter());
 
   final String _userAgent;
   final Dio _dio;

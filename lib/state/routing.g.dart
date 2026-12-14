@@ -61,7 +61,7 @@ final class StreetRouterProvider
   }
 }
 
-String _$streetRouterHash() => r'38b520c3f31ffcbb4f299f7329f62a567eecf82a';
+String _$streetRouterHash() => r'd78662a2c1643891d89a539efdee8312a9c5114b';
 
 /// The street route of [leg]. A failure is not kept: the next screen that
 /// asks tries again. Callers draw the straight line meanwhile.

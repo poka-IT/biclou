@@ -42,13 +42,18 @@ final class StreetRoute {
 ///
 /// Not `final`: tests and the app substitute fakes with `implements`.
 class StreetRouter {
+  /// [adapter] carries the requests when no [dio] is given (URLSession on
+  /// iOS, dart:io elsewhere).
   StreetRouter({
     required this.userAgent,
     Dio? dio,
+    HttpClientAdapter? adapter,
     this.baseUrl = defaultBaseUrl,
     RateLimiter? limiter,
   }) : _dio = dio ?? Dio(BaseOptions(connectTimeout: timeout, receiveTimeout: timeout)),
-       _limiter = limiter ?? RateLimiter(max: 1, window: const Duration(seconds: 1));
+       _limiter = limiter ?? RateLimiter(max: 1, window: const Duration(seconds: 1)) {
+    if (dio == null && adapter != null) _dio.httpClientAdapter = adapter;
+  }
 
   static const defaultBaseUrl = 'https://routing.openstreetmap.de';
 

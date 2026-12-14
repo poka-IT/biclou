@@ -118,6 +118,9 @@ final class FakeAdapter implements HttpClientAdapter {
   final Responder respond;
   final requests = <Recorded>[];
 
+  /// How many times the owner closed it.
+  int closes = 0;
+
   Recorded get last => requests.last;
 
   @override
@@ -149,7 +152,7 @@ final class FakeAdapter implements HttpClientAdapter {
   }
 
   @override
-  void close({bool force = false}) {}
+  void close({bool force = false}) => closes++;
 }
 
 final class _Identity implements IdentitySource {

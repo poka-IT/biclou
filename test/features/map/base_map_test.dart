@@ -30,7 +30,10 @@ void main() {
     late String credit;
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appEnvironmentProvider.overrideWithValue(env)],
+        overrides: [
+          appEnvironmentProvider.overrideWithValue(env),
+          httpStackProvider.overrideWithValue(HttpStack.io),
+        ],
         child: MaterialApp(
           theme: ThemeData(brightness: brightness),
           localizationsDelegates: L10n.localizationsDelegates,

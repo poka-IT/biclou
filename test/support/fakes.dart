@@ -242,6 +242,8 @@ List<Override> testOverrides({
   RideAlerts? alerts,
 }) => [
   appEnvironmentProvider.overrideWithValue(testEnvironment()),
+  // dart:io, as on Android: the services tests read are faked above it.
+  httpStackProvider.overrideWithValue(HttpStack.io),
   preferencesProvider.overrideWithValue(prefs ?? MemoryKeyValueStore()),
   secretStoreProvider.overrideWithValue(secrets ?? MemorySecretStore()),
   locationSourceProvider.overrideWithValue(location ?? FakeLocationSource()),

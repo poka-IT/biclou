@@ -26,8 +26,16 @@ import 'place.dart';
 ///
 /// Not `final`: tests and the app substitute fakes with `implements`.
 class Geocoder {
-  Geocoder({required this.userAgent, Dio? dio, this.baseUrl = defaultBaseUrl})
-    : _dio = dio ?? Dio(BaseOptions(connectTimeout: timeout, receiveTimeout: timeout));
+  /// [adapter] carries the requests when no [dio] is given (URLSession on
+  /// iOS, dart:io elsewhere).
+  Geocoder({
+    required this.userAgent,
+    Dio? dio,
+    HttpClientAdapter? adapter,
+    this.baseUrl = defaultBaseUrl,
+  }) : _dio = dio ?? Dio(BaseOptions(connectTimeout: timeout, receiveTimeout: timeout)) {
+    if (dio == null && adapter != null) _dio.httpClientAdapter = adapter;
+  }
 
   static const defaultBaseUrl = 'https://photon.komoot.io';
 

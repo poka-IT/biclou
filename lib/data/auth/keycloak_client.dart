@@ -74,7 +74,10 @@ final class AuthorizationRequest {
 /// the device form if one comes, and stop at the redirect that carries the
 /// authorization code, which is then exchanged with PKCE.
 class KeycloakClient {
-  KeycloakClient({required String userAgent, Dio? dio}) : _dio = dio ?? Dio() {
+  /// [adapter] carries the requests when no [dio] is given (URLSession on
+  /// iOS, dart:io elsewhere).
+  KeycloakClient({required String userAgent, Dio? dio, HttpClientAdapter? adapter})
+    : _dio = dio ?? (adapter == null ? Dio() : (Dio()..httpClientAdapter = adapter)) {
     _dio.options
       // Every request on a connection of its own. A kept-alive connection
       // reused for a POST loses it (docs/api.md §4.3), and dart:io hands the

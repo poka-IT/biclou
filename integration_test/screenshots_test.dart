@@ -89,6 +89,8 @@ void _screenshots() {
       ProviderScope(
         overrides: [
           appEnvironmentProvider.overrideWithValue(await _environment()),
+          // The map tiles come from the network, over dart:io.
+          httpStackProvider.overrideWithValue(HttpStack.io),
           preferencesProvider.overrideWithValue(
             MemoryKeyValueStore({PrefKeys.city: 'toulouse', PrefKeys.theme: 'dark'}),
           ),
@@ -107,8 +109,7 @@ void _screenshots() {
           ),
           accountApiProvider.overrideWithValue(api),
           cityAccountApiProvider.overrideWith(
-            (ref, contract) =>
-                contract == api.contract ? api : DemoAccountApi(contract: contract),
+            (ref, contract) => contract == api.contract ? api : DemoAccountApi(contract: contract),
           ),
           stationsProvider.overrideWith(
             (ref, _) => StationsView(
@@ -128,9 +129,7 @@ void _screenshots() {
           stationBikesProvider.overrideWith((ref, key) async => demoBikes(key.station)),
           rideRewardsRulesProvider.overrideWith((ref, _) async => demoRewardRules),
           rideDefectGroupsProvider.overrideWith((ref, _) async => const []),
-          rideOffersProvider.overrideWith(
-            (ref, _) async => {for (final o in demoOffers) o.id: o},
-          ),
+          rideOffersProvider.overrideWith((ref, _) async => {for (final o in demoOffers) o.id: o}),
         ],
         retry: (_, _) => null,
         child: const BiclouApp(),

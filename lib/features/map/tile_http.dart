@@ -3,6 +3,18 @@ import 'dart:io';
 
 import 'package:http/http.dart';
 import 'package:http/retry.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../../state/services.dart';
+
+part 'tile_http.g.dart';
+
+/// One client for every tile layer of the app, on the app's HTTP stack
+/// (URLSession on iOS): a request gives up and is sent again instead of
+/// hanging on a dead connection ([tileHttpClient]).
+// keepAlive: one client, hence one connection pool, for every map.
+@Riverpod(keepAlive: true)
+Client tileClient(Ref ref) => tileHttpClient(inner: ref.watch(webClientProvider));
 
 /// The HTTP client of the map tiles.
 ///

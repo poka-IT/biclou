@@ -417,7 +417,7 @@ Règles de Vélo'v+ (VP §3.1, §6 point 7) :
 - sur un 401 : jeter le jeton client, en reprendre un, refaire la lecture une fois ; un second 401 sur une route de compte signifie une session expirée ;
 - une seule lecture en vol par clé ; aucun échec mis en cache ; la dernière liste de stations reste servie quand le rafraîchissement échoue.
 
-**Dans Biclou** (`ApiClient.read`, `classifyTransport`) : 3 tentatives, reprises sur 502, 503, 504, connexion refusée et connexion coupée ; aucune reprise après un délai dépassé, comme Vélo'v+ ; attentes de 400 puis 1 200 ms ; sur un 401, ou un 403 HTML de route de compte, un renouvellement (jeton client jeté, identité rafraîchie pour une route de compte) puis une reprise ; délais de 8 s (connexion) et 12 s (réception) (`ApiConfig`).
+**Dans Biclou** (`ApiClient.read`, `classifyTransport`) : 3 tentatives, reprises sur 502, 503, 504, connexion refusée et connexion coupée ; aucune reprise après un délai dépassé, comme Vélo'v+ ; attentes de 400 puis 1 200 ms ; sur un 401, ou un 403 HTML de route de compte, un renouvellement (jeton client jeté, identité rafraîchie pour une route de compte) puis une reprise ; délais de 8 s (connexion) et 12 s (réception) (`ApiConfig`). Sur iOS, un seul délai d'inactivité de 12 s couvre la connexion et la réception (§4.5, transport iOS).
 
 ### 4.3 Écritures
 
@@ -436,7 +436,7 @@ Règles de Vélo'v+ (VP §2.6, §3.2 point 3, §3.3) :
 | Échec avant l'envoi (lecture préalable, jeton) | refus certain, « rien n'a été envoyé » | certain |
 | 2xx lisible | succès (W exige en plus l'écho documenté) | succès |
 | 2xx illisible ou HTML | incertain | incertain |
-| Aucune réponse, délai dépassé | incertain | selon l'étape : **délai de connexion, connexion refusée, nom introuvable, réseau injoignable, TLS refusé, autre `SocketException` certains** ; délai d'envoi ou de réception, connexion coupée, erreur inconnue incertains |
+| Aucune réponse, délai dépassé | incertain | selon l'étape : **délai de connexion, connexion refusée, nom introuvable, réseau injoignable, TLS refusé, autre `SocketException` certains** ; délai d'envoi ou de réception, connexion coupée, erreur inconnue incertains. Sur iOS (URLSession, §4.5) : **connexion impossible (`-1004`), nom introuvable (`-1003`), pas de réseau (`-1009`, `-1020`), TLS refusé (`-1200` à `-1206`) certains** ; tout délai dépassé (`-1001`), connexion perdue (`-1005`), code inconnu incertains |
 | 5xx | incertain | incertain |
 | Page de passerelle | incertain | incertain |
 | 4xx avec code | certain | certain |
@@ -477,13 +477,21 @@ Dans Biclou : registre `writes.pending` pour le déverrouillage et la réservati
 | 401 : renouveler une fois | VP §3.1 | `_renewAuth` : jeton client toujours jeté, identité rafraîchie en plus pour `Auth.account` ; même traitement pour le 403 HTML d'une route de compte. Une lecture peut garder l'identité (`renewIdentity: false`) : seule la relecture d'une suppression de compte s'en sert (§6.6) | aucun |
 | 2xx HTML refusé | VP §3.2 point 5 | `captivePortal` (lecture : échec ; écriture : incertain) | aucun |
 | Écriture : aucune redirection | VP §2.6 | `followRedirects: false` | aucun |
-| Écriture : connexion neuve | VP §3.2 point 3 | un `Dio`, donc un `HttpClient`, neuf par écriture, fermé après la réponse (`writeTransport`) | aucun |
+| Écriture : connexion neuve | VP §3.2 point 3 | un `Dio`, donc un `HttpClient`, neuf par écriture, fermé après la réponse (`writeTransport`) ; sur iOS, une session URLSession neuve, invalidée après la réponse | aucun |
 | Écriture : jamais renvoyée | VP §2.6 | renvoyée après un 401 seulement si sa route est déclarée `idempotent: true` | aucun pour les écritures non idempotentes |
 | Écriture : classement | VP §3.3 | §4.4 | 429 et échecs avant connexion classés certains |
 | Délai d'écriture | VP §3.1 | 30 s d'envoi et de réception | aucun |
 | Journal | VP §1.2 (I) | une ligne par échange : statut, durée, tentative, `Bloot-Error-Code`, en-têtes de trace, corps des écritures hors multipart | noms, téléphone, date de naissance, adresse postale et commentaires masqués par clé (`lib/core/log/redact.dart`) |
 
 **Connexion neuve.** dio 5.11.1 (`io_adapter.dart`) appelle `httpClient.openUrl` (vers la ligne 80) avant de fixer `request.persistentConnection` (ligne 140), et `_ConnectionTarget.connect` de dart:io (SDK 3.14.2, `sdk/lib/_http/http_impl.dart`, lignes 2653 à 2665) prend une connexion inactive du pool quand il en existe une (SD, lecture des sources). `persistentConnection: false` ne fait donc que fermer la connexion après la réponse. Biclou crée un `HttpClient` par écriture et le ferme après la réponse (recommandation de VP §6 point 8).
+
+**Transport iOS.** Depuis le 2026-12-14, sur iOS, toute requête HTTPS de l'app passe par URLSession, pour que l'app n'utilise que le chiffrement du système (docs/publication.md §5.2) : `UrlSessionAdapter` sous Dio et `urlSessionClient` pour les tuiles et les images des actualités (`lib/platform/url_session.dart`, paquet `cupertino_http` 3.3.0), branchés par `httpStackProvider` (`lib/state/environment.dart`). Android garde dart:io. Les sessions sont éphémères, sans cookie stocké ni envoyé par le système et sans cache d'URL. Une requête sans connexion persistante (écritures, Keycloak) a sa propre session, invalidée après la réponse : sur macOS 27.2, trois lectures sont parties du même port client et trois écritures de trois ports différents (2026-12-14). Les redirections sont suivies pour GET et HEAD seulement, comme dart:io. Mesures sur macOS 27.2 (CFNetwork 3896, 2026-12-14, `cupertino_http` contre un serveur local) ; hypothèse : iOS, dont le système de chargement d'URL est le même, se comporte de même :
+
+- URLSession n'a qu'un minuteur d'inactivité pour la connexion, l'attente de la réponse et les silences du corps (`-1001` au terme du minuteur sur une adresse sans réponse, une réponse lente et un corps envoyé goutte à goutte). Biclou le règle sur le plus long délai de la requête (`urlSessionIdleTimeout`) : 12 s pour une lecture, 30 s pour une écriture. La connexion n'a donc plus son délai propre de 8 s, et un délai dépassé ne dit pas si la requête est partie : une écriture est alors incertaine (§4.4). L'en-tête de la réponse est en outre attendu au plus connexion, envoi et réception additionnés (`answerDeadline`), la borne de dart:io.
+- URLSession ajoute `Accept: */*`, `Accept-Language` d'après les langues du système et `Accept-Encoding` à une requête qui n'en porte pas, et `Content-Type: application/x-www-form-urlencoded` à un POST avec corps sans type. Toute requête de Biclou avec corps nomme son type.
+- Un GET sans corps part sans `Content-Length`, comme avec dart:io ; un DELETE sans corps part avec `Content-Length: 0`, que dart:io n'envoie pas.
+- Foundation joint les lignes `Set-Cookie` d'une réponse par des virgules ; `headerValues` les sépare de nouveau pour la connexion à Keycloak.
+- Codes relevés : `-1004` port fermé, `-1003` nom inconnu, `-1005` connexion coupée en cours de réponse, `-1202` certificat refusé. `classifyUrlLoadingError` (`lib/data/api/failure_classifier.dart`) leur donne le sens des erreurs de dart:io : `-1004` comme une connexion refusée, `-1005` comme une connexion coupée, toutes deux reprises par une lecture.
 
 ### 4.6 La forme de chaque requête : catalogue, références, scan en direct
 

@@ -9,12 +9,6 @@ import 'tile_http.dart';
 const _package = 'legal.p2p.biclou';
 const _esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas';
 
-/// One client for every tile layer of the app, kept for its lifetime: a
-/// request gives up and is sent again instead of hanging on a dead
-/// connection ([tileHttpClient]). A tile that failed anyway is dropped once
-/// out of view, so it is asked again when the map comes back to it.
-final _tileClient = tileHttpClient();
-
 /// The background of every map, in the theme in use (docs/api.md §11.2).
 ///
 /// CARTO when the build carries a key: since 25 September 2026 CARTO
@@ -34,8 +28,13 @@ final _tileClient = tileHttpClient();
 /// dark grey canvas and its labels, as served, detailed up to zoom 16 in
 /// Toulouse and enlarged beyond (zoom 17 answers "Map data not yet
 /// available").
+///
+/// Every layer shares one client ([tileClientProvider]). A tile that
+/// failed anyway is dropped once out of view, so it is asked again when the
+/// map comes back to it.
 List<Widget> baseMapLayers(BuildContext context, WidgetRef ref) {
   final key = ref.watch(appEnvironmentProvider).cartoKey;
+  final tileClient = ref.watch(tileClientProvider);
   final dark = Theme.of(context).brightness == Brightness.dark;
   if (key == null) {
     final canvas = dark ? 'World_Dark_Gray' : 'World_Light_Gray';
@@ -46,7 +45,7 @@ List<Widget> baseMapLayers(BuildContext context, WidgetRef ref) {
           urlTemplate: '$_esri/${canvas}_$layer/MapServer/tile/{z}/{y}/{x}',
           userAgentPackageName: _package,
           maxNativeZoom: 16,
-          tileProvider: NetworkTileProvider(httpClient: _tileClient),
+          tileProvider: NetworkTileProvider(httpClient: tileClient),
           evictErrorTileStrategy: EvictErrorTileStrategy.notVisibleRespectMargin,
         ),
     ];
@@ -57,7 +56,7 @@ List<Widget> baseMapLayers(BuildContext context, WidgetRef ref) {
     retinaMode: RetinaMode.isHighDensity(context),
     userAgentPackageName: _package,
     maxNativeZoom: 18,
-    tileProvider: NetworkTileProvider(httpClient: _tileClient),
+    tileProvider: NetworkTileProvider(httpClient: tileClient),
     evictErrorTileStrategy: EvictErrorTileStrategy.notVisibleRespectMargin,
   );
   return [

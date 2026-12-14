@@ -58,6 +58,13 @@ void main() {
       expect(await geocoder.search('  ', centre: _toulouse), isEmpty);
       expect(adapter.requests, isEmpty);
     });
+
+    test('on the adapter it is given, with its own timeouts', () async {
+      final given = FakeAdapter((r) => respond(r));
+      await Geocoder(userAgent: 'Biclou/1.2.3', adapter: given).search('x', centre: _toulouse);
+      expect(given.last.options.connectTimeout, Geocoder.timeout);
+      expect(given.last.options.receiveTimeout, Geocoder.timeout);
+    });
   });
 
   group('places', () {

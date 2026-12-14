@@ -547,6 +547,37 @@ void main() {
       );
     });
 
+    test('with an adapter factory, reads share one adapter, each write a new one, closed '
+        'after the answer', () async {
+      final made = <FakeAdapter>[];
+      final client = ApiClient(
+        userAgent: 'test',
+        clientTokens: ClientTokenStore(
+          dio: Dio()
+            ..httpClientAdapter = FakeAdapter((_) => FakeResponse.json({'accessToken': 'c'})),
+          load: () async => null,
+          save: (_) async {},
+        ),
+        identity: _Identity(),
+        adapter: () {
+          final a = FakeAdapter((_) => FakeResponse.json(null));
+          made.add(a);
+          return a;
+        },
+      );
+      await client.read(_get('/a'), parse: (_) => null);
+      await client.read(_get('/b'), parse: (_) => null);
+      await client.write(_write('POST', '$_acc/c'));
+      await client.write(_write('POST', '$_acc/d'));
+      expect(made.map((a) => a.requests.map((r) => r.path).toList()), [
+        ['/a', '/b'],
+        ['$_acc/c'],
+        ['$_acc/d'],
+      ]);
+      expect(made.map((a) => a.closes), [0, 1, 1]);
+      expect(made[1].last.options.persistentConnection, isFalse);
+    });
+
     test('a coded refusal certainly did not apply', () async {
       final h = _Harness(
         (_) => FakeResponse.error(400, 'trips.exception.invalid.customer.maxBikesRented'),

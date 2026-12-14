@@ -124,6 +124,16 @@ void main() {
       expect(r.query['alternatives'], ['false']);
     });
 
+    test('on the adapter it is given, with its own timeouts', () async {
+      final given = FakeAdapter((r) => respond(r));
+      await StreetRouter(
+        userAgent: 'Biclou/1.2.3',
+        adapter: given,
+      ).route(_capitole, _jeanJaures, TravelMode.bike);
+      expect(given.last.options.connectTimeout, StreetRouter.timeout);
+      expect(given.last.options.receiveTimeout, StreetRouter.timeout);
+    });
+
     test('a walk asks the foot profile', () async {
       final route = await router.route(_capitole, _pomme, TravelMode.foot);
       expect(adapter.last.path, startsWith('/routed-foot/route/v1/driving/'));

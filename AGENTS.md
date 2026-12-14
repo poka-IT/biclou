@@ -43,7 +43,8 @@ Règles :
 
 - `core`, `data` et `domain` n'importent ni Flutter ni plugin. Paquets permis : `dio`, `clock`, `collection`, `latlong2`, `crypto`, `html`, `xml`, `intl`, `meta`, `path`.
 - Une règle métier est une fonction pure de `domain` (ou une méthode de service de `data`), testée seule. Un provider la branche, un widget l'affiche. Aucun calcul métier dans un widget ni dans un `build` de provider au-delà de l'appel.
-- `state` ne connaît pas les plugins. Les cinq coutures de `lib/state/environment.dart` (`appEnvironment`, `preferences`, `secretStore`, `locationSource`, `screenWake`) lèvent une erreur sans override ; `lib/main.dart` y branche les adaptateurs de `lib/platform`, les tests y branchent des faux.
+- `state` ne connaît pas les plugins. Les coutures de `lib/state/environment.dart` (`appEnvironment`, `httpStack`, `preferences`, `secretStore`, `locationSource`, `screenWake`, `rideAlerts`) lèvent une erreur sans override ; `lib/main.dart` y branche les adaptateurs de `lib/platform`, les tests y branchent des faux.
+- Toute connexion HTTP de l'app prend son adaptateur Dio ou son client `package:http` dans `httpStackProvider` : URLSession sur iOS, seul chiffrement du système (docs/api.md §4.5, docs/publication.md §5.2), dart:io sur Android. Un provider qui construit un service HTTP lui passe cet adaptateur ; un écran n'utilise ni `Image.network` ni `HttpClient` (`HttpImage` de `lib/ui/widgets/http_image.dart` pour une image distante).
 - Les classes de service ne sont pas `final` : un test les remplace avec `implements`. Les modèles et les valeurs le sont.
 - Le temps se lit par `clock.now()` (package `clock`) dans `core`, `data`, `domain` et `state`. Une fonction qui dépend de l'heure peut aussi la recevoir en argument (`isActiveAt(now)`).
 - Une clé de préférence se déclare dans `lib/core/pref_keys.dart`, nulle part ailleurs.

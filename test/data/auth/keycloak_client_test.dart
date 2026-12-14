@@ -623,6 +623,16 @@ void main() {
       accountId: 'acc-1',
     );
 
+    test('on the adapter it is given, each request on a connection of its own', () async {
+      final given = FakeAdapter(
+        (_) => FakeResponse.json({'access_token': 'new', 'expires_in': 1800}),
+      );
+      await KeycloakClient(userAgent: 'biclou-test', adapter: given).refresh(current);
+      expect(given.last.method, 'POST');
+      expect(given.last.options.persistentConnection, isFalse);
+      expect(given.last.options.followRedirects, isFalse);
+    });
+
     test('refresh posts the refresh token and keeps the session fields', () async {
       final kc = _Keycloak({
         _tokenRoute: (_) => FakeResponse.json({

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/pref_keys.dart';
@@ -28,8 +29,10 @@ DiskCache diskCache(Ref ref) =>
 
 // keepAlive: service singleton.
 @Riverpod(keepAlive: true)
-KeycloakClient keycloakClient(Ref ref) =>
-    KeycloakClient(userAgent: ref.watch(appEnvironmentProvider).userAgent);
+KeycloakClient keycloakClient(Ref ref) => KeycloakClient(
+  userAgent: ref.watch(appEnvironmentProvider).userAgent,
+  adapter: ref.watch(httpStackProvider).adapter(),
+);
 
 // keepAlive: holds the session for the whole process.
 @Riverpod(keepAlive: true)
@@ -45,11 +48,14 @@ IdentityStore identityStore(Ref ref) => IdentityStore(
 ApiClient apiClient(Ref ref) {
   final env = ref.watch(appEnvironmentProvider);
   final prefs = ref.watch(preferencesProvider);
+  final stack = ref.watch(httpStackProvider);
   return ApiClient(
     userAgent: env.userAgent,
     identity: ref.watch(identityStoreProvider),
+    adapter: stack.adapter,
     clientTokens: ClientTokenStore(
-      dio: Dio(BaseOptions(headers: {'User-Agent': env.userAgent})),
+      dio: Dio(BaseOptions(headers: {'User-Agent': env.userAgent}))
+        ..httpClientAdapter = stack.adapter(),
       load: () async => prefs.getString(PrefKeys.clientToken),
       save: (v) =>
           v == null ? prefs.remove(PrefKeys.clientToken) : prefs.setString(PrefKeys.clientToken, v),
@@ -74,8 +80,16 @@ SignInService signInService(Ref ref) => SignInService(
 /// Photon, identified as `Biclou/<version>` and nothing more.
 // keepAlive: service singleton, owns its HTTP connections.
 @Riverpod(keepAlive: true)
-Geocoder geocoder(Ref ref) =>
-    Geocoder(userAgent: 'Biclou/${ref.watch(appEnvironmentProvider).appVersion}');
+Geocoder geocoder(Ref ref) => Geocoder(
+  userAgent: 'Biclou/${ref.watch(appEnvironmentProvider).appVersion}',
+  adapter: ref.watch(httpStackProvider).adapter(),
+);
+
+/// The package:http client of the map tiles and of the pictures of the
+/// news, where flutter_map and an image provider want one.
+// keepAlive: one connection pool for the whole process.
+@Riverpod(keepAlive: true)
+http.Client webClient(Ref ref) => ref.watch(httpStackProvider).client();
 
 /// Contract-level content (events, news, FAQ, offers...).
 @riverpod

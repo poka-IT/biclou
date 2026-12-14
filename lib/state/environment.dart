@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:dio/dio.dart' show HttpClientAdapter;
+import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/geo.dart';
@@ -47,6 +49,30 @@ final class AppEnvironment {
   final String? cartoKey;
 }
 
+/// How the app opens HTTP connections. dart:io on Android and in tests;
+/// URLSession on iOS (lib/platform/url_session.dart), so that every HTTPS
+/// request there uses the operating system's encryption (docs/api.md §4.5,
+/// docs/publication.md §5.2).
+final class HttpStack {
+  const HttpStack({required this.name, required this.adapter, required this.client});
+
+  /// dart:io's: Dio's default adapter and package:http's default client.
+  static const io = HttpStack(
+    name: 'dart:io',
+    adapter: HttpClientAdapter.new,
+    client: http.Client.new,
+  );
+
+  /// Written to the journal at start.
+  final String name;
+
+  /// A new Dio adapter, with connections of its own.
+  final HttpClientAdapter Function() adapter;
+
+  /// A new package:http client, with connections of its own.
+  final http.Client Function() client;
+}
+
 // The providers below are the seams between the app and the platform.
 // main() overrides them with the plugin adapters of lib/platform; tests
 // override them with in-memory fakes. None has a default on purpose: a
@@ -56,6 +82,11 @@ final class AppEnvironment {
 @Riverpod(keepAlive: true)
 AppEnvironment appEnvironment(Ref ref) =>
     throw UnimplementedError('override appEnvironmentProvider');
+
+/// The HTTP stack (URLSession on iOS, dart:io elsewhere).
+// keepAlive: process-wide constant.
+@Riverpod(keepAlive: true)
+HttpStack httpStack(Ref ref) => throw UnimplementedError('override httpStackProvider');
 
 /// Preferences (shared_preferences in the app).
 // keepAlive: process-wide service.

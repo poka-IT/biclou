@@ -50,6 +50,55 @@ final class AppEnvironmentProvider
 
 String _$appEnvironmentHash() => r'acbc8b75e20f2b412ee7f7f922b9d3ea7c1a9294';
 
+/// The HTTP stack (URLSession on iOS, dart:io elsewhere).
+// keepAlive: process-wide constant.
+
+@ProviderFor(httpStack)
+final httpStackProvider = HttpStackProvider._();
+
+/// The HTTP stack (URLSession on iOS, dart:io elsewhere).
+// keepAlive: process-wide constant.
+
+final class HttpStackProvider
+    extends $FunctionalProvider<HttpStack, HttpStack, HttpStack>
+    with $Provider<HttpStack> {
+  /// The HTTP stack (URLSession on iOS, dart:io elsewhere).
+  // keepAlive: process-wide constant.
+  HttpStackProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'httpStackProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$httpStackHash();
+
+  @$internal
+  @override
+  $ProviderElement<HttpStack> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  HttpStack create(Ref ref) {
+    return httpStack(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(HttpStack value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<HttpStack>(value),
+    );
+  }
+}
+
+String _$httpStackHash() => r'07fd268125cc9dd0fe5e23ebc583c35287d928ea';
+
 /// Preferences (shared_preferences in the app).
 // keepAlive: process-wide service.
 
