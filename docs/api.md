@@ -881,6 +881,7 @@ Content-Type: application/json; charset=UTF-8
 ### 6.4 Noter le vélo et signaler un défaut
 
 - L'invitation à noter vient du champ `isRated: false` du dernier trajet, pendant 3 h après sa fin ; aucune notification push ne la porte (DC §5.6 ; VP §2.9).
+- **Dans Biclou** : `rideRatingInvitationProvider` la montre sur la carte. Sa croix ou un glissement la ferme pour ce trajet (`PrefKeys.ratingDismissed`) ; le trajet suivant invite de nouveau. La fin des 3 h la retire par une minuterie, et de nouveau au retour au premier plan : le 2026-12-16, une invitation était encore affichée 16 min après la fin de sa fenêtre.
 - « Je recommande » :
 
   ```http

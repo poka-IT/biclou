@@ -17,6 +17,18 @@ void main() {
       expect(MapFilter.terminal.countFor(s), 5);
     });
 
+    test('electric only: every bike the pin counts is electric', () {
+      final electricOnly = station(5, electrical: 2);
+      expect(MapFilter.bikes.electricOnly(electricOnly), isTrue);
+      expect(MapFilter.terminal.electricOnly(electricOnly), isTrue);
+      expect(MapFilter.electric.electricOnly(electricOnly), isTrue);
+      expect(MapFilter.bikes.electricOnly(s), isFalse);
+      expect(MapFilter.bikes.electricOnly(station(6, mechanical: 1)), isFalse);
+      expect(MapFilter.bikes.electricOnly(station(7)), isFalse);
+      expect(MapFilter.electric.electricOnly(station(8, mechanical: 3)), isFalse);
+      expect(MapFilter.docks.electricOnly(electricOnly), isFalse);
+    });
+
     test('the terminal filter shows only stations with a payment terminal', () {
       expect(MapFilter.terminal.shows(s), isTrue);
       expect(MapFilter.terminal.shows(station(2)), isFalse);

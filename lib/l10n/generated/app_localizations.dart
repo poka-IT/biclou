@@ -2828,6 +2828,12 @@ abstract class L10n {
   /// **'Trajet terminé à {time}'**
   String rideBannerRateBody(String time);
 
+  /// No description provided for @rideBannerRateDismiss.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne pas noter ce vélo'**
+  String get rideBannerRateDismiss;
+
   /// No description provided for @rideBannerElsewhereRiding.
   ///
   /// In fr, this message translates to:

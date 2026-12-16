@@ -84,12 +84,13 @@ bool canRate(Trip t, DateTime now) {
 }
 
 /// The trip to invite a rating for: the last trip of [history] (newest
-/// first), when [canRate]. No push notification carries this invitation.
-Trip? ratingInvitation(List<Trip> history, DateTime now) {
+/// first), when [canRate] and unless it is the [dismissed] one. No push
+/// notification carries this invitation.
+Trip? ratingInvitation(List<Trip> history, DateTime now, {String? dismissed}) {
   final last = history
       .sortedBy<DateTime>((t) => t.endedAt ?? t.startedAt ?? DateTime.utc(0))
       .lastOrNull;
-  return last != null && canRate(last, now) ? last : null;
+  return last != null && last.id != dismissed && canRate(last, now) ? last : null;
 }
 
 // ---------------------------------------------------------------------------

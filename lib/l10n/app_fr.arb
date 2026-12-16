@@ -603,6 +603,7 @@
   "@rideBannerRate": {"placeholders": {"bike": {"type": "int"}}},
   "rideBannerRateBody": "Trajet terminé à {time}",
   "@rideBannerRateBody": {"placeholders": {"time": {"type": "String"}}},
+  "rideBannerRateDismiss": "Ne pas noter ce vélo",
   "rideBannerElsewhereRiding": "Trajet en cours à {city}",
   "@rideBannerElsewhereRiding": {"placeholders": {"city": {"type": "String"}}},
   "rideBannerElsewhereBooked": "Vélo réservé à {city}",

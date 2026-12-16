@@ -578,23 +578,24 @@ final class RideOffersFamily extends $Family
   String toString() => r'rideOffersProvider';
 }
 
-/// The last trip when it can still be rated (docs/api.md §6.4), else null.
-/// Read once, again when a followed ride ends, and dropped when the
-/// 3-hour window closes.
+/// The last trip when it can still be rated (docs/api.md §6.4) and its
+/// invitation was not closed on the map ([dismiss]), else null. Read once,
+/// again when a followed ride ends, and dropped when the 3-hour window
+/// closes.
 
-@ProviderFor(rideRatingInvitation)
+@ProviderFor(RideRatingInvitation)
 final rideRatingInvitationProvider = RideRatingInvitationProvider._();
 
-/// The last trip when it can still be rated (docs/api.md §6.4), else null.
-/// Read once, again when a followed ride ends, and dropped when the
-/// 3-hour window closes.
-
+/// The last trip when it can still be rated (docs/api.md §6.4) and its
+/// invitation was not closed on the map ([dismiss]), else null. Read once,
+/// again when a followed ride ends, and dropped when the 3-hour window
+/// closes.
 final class RideRatingInvitationProvider
-    extends $FunctionalProvider<AsyncValue<Trip?>, Trip?, FutureOr<Trip?>>
-    with $FutureModifier<Trip?>, $FutureProvider<Trip?> {
-  /// The last trip when it can still be rated (docs/api.md §6.4), else null.
-  /// Read once, again when a followed ride ends, and dropped when the
-  /// 3-hour window closes.
+    extends $AsyncNotifierProvider<RideRatingInvitation, Trip?> {
+  /// The last trip when it can still be rated (docs/api.md §6.4) and its
+  /// invitation was not closed on the map ([dismiss]), else null. Read once,
+  /// again when a followed ride ends, and dropped when the 3-hour window
+  /// closes.
   RideRatingInvitationProvider._()
     : super(
         from: null,
@@ -611,17 +612,34 @@ final class RideRatingInvitationProvider
 
   @$internal
   @override
-  $FutureProviderElement<Trip?> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<Trip?> create(Ref ref) {
-    return rideRatingInvitation(ref);
-  }
+  RideRatingInvitation create() => RideRatingInvitation();
 }
 
 String _$rideRatingInvitationHash() =>
-    r'1d74b22c4b1268f4412227615fbfe45727cd13c1';
+    r'7e645bf374a6afbe3caf046eabed56de878bbc78';
+
+/// The last trip when it can still be rated (docs/api.md §6.4) and its
+/// invitation was not closed on the map ([dismiss]), else null. Read once,
+/// again when a followed ride ends, and dropped when the 3-hour window
+/// closes.
+
+abstract class _$RideRatingInvitation extends $AsyncNotifier<Trip?> {
+  FutureOr<Trip?> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<Trip?>, Trip?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<Trip?>, Trip?>,
+              AsyncValue<Trip?>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
 
 /// A trip that just left `trips/ongoing`, looked up in the history: read
 /// every [rideEndHistoryRetry] until it appears, for [rideEndHistoryWait]

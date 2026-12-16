@@ -20,6 +20,10 @@ Color filterColor(MapFilter f) => switch (f) {
   MapFilter.docks => Palette.docks,
 };
 
+/// The colour of a station's pin: the filter's, the electric one when
+/// every bike it counts is electric.
+Color pinColor(MapFilter f, Station s) => f.electricOnly(s) ? Palette.electric : filterColor(f);
+
 /// Station pins, as count bubbles when zoomed in and dots when zoomed out.
 class StationMarkersLayer extends StatelessWidget {
   const StationMarkersLayer({
@@ -120,7 +124,7 @@ class StationBubble extends StatelessWidget {
         ? Palette.ink
         : !usable
         ? Palette.muted
-        : filterColor(filter);
+        : pinColor(filter, station);
     final label = unavailable ? '' : '$count';
     return Semantics(
       button: true,
@@ -223,7 +227,7 @@ class _Dot extends StatelessWidget {
           width: usable ? 11 : 8,
           height: usable ? 11 : 8,
           decoration: BoxDecoration(
-            color: usable ? filterColor(filter) : Palette.muted.withValues(alpha: 0.6),
+            color: usable ? pinColor(filter, station) : Palette.muted.withValues(alpha: 0.6),
             shape: BoxShape.circle,
             border: Border.all(color: Palette.background, width: 1.5),
           ),

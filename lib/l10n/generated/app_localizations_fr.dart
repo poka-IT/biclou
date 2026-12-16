@@ -1863,6 +1863,9 @@ class L10nFr extends L10n {
   }
 
   @override
+  String get rideBannerRateDismiss => 'Ne pas noter ce vélo';
+
+  @override
   String rideBannerElsewhereRiding(String city) {
     return 'Trajet en cours à $city';
   }

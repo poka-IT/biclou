@@ -2,9 +2,11 @@ import 'package:biclou/core/kv_store.dart';
 import 'package:biclou/data/account/models/booking.dart';
 import 'package:biclou/data/account/models/trip.dart';
 import 'package:biclou/state/account.dart';
+import 'package:biclou/state/app_lifecycle.dart';
 import 'package:biclou/state/environment.dart';
 import 'package:biclou/state/ride.dart';
 import 'package:biclou/state/session.dart';
+import 'package:clock/clock.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,5 +104,66 @@ void main() {
       c.dispose();
       async.flushTimers();
     }, initialTime: t0);
+  });
+
+  Trip unrated(DateTime end) =>
+      Trip(id: 'last', status: TripStatus.finished, isRated: false, bikeNumber: 7, endedAt: end);
+
+  test('rideRatingInvitation: the window closed while in the background, its timer late: '
+      'dropped on the way back to the front', () async {
+    var now = t0;
+    await withClock(Clock(() => now), () async {
+      final api = FakeRideApi()..finished = [unrated(t0.subtract(const Duration(hours: 1)))];
+      final c = rideContainer(api);
+      addTearDown(c.dispose);
+      final sub = c.listen(rideRatingInvitationProvider, (_, _) {});
+      addTearDown(sub.close);
+      expect((await c.read(rideRatingInvitationProvider.future))!.id, 'last');
+
+      c.read(appForegroundProvider.notifier).set(false);
+      now = t0.add(const Duration(hours: 2, minutes: 16));
+      c.read(appForegroundProvider.notifier).set(true);
+      expect(await c.read(rideRatingInvitationProvider.future), isNull);
+    });
+  });
+
+  test('rideRatingInvitation: back in front within the window, no read', () async {
+    var now = t0;
+    await withClock(Clock(() => now), () async {
+      final api = FakeRideApi()..finished = [unrated(t0.subtract(const Duration(hours: 1)))];
+      final c = rideContainer(api);
+      addTearDown(c.dispose);
+      final sub = c.listen(rideRatingInvitationProvider, (_, _) {});
+      addTearDown(sub.close);
+      await c.read(rideRatingInvitationProvider.future);
+
+      c.read(appForegroundProvider.notifier).set(false);
+      now = t0.add(const Duration(minutes: 30));
+      c.read(appForegroundProvider.notifier).set(true);
+      expect((await c.read(rideRatingInvitationProvider.future))!.id, 'last');
+      expect(api.finishedReads, 1);
+    });
+  });
+
+  test('rideRatingInvitation: dismissed, gone at once and after a new read', () async {
+    final prefs = MemoryKeyValueStore();
+    final api = FakeRideApi()..finished = [unrated(clock.now().subtract(const Duration(hours: 1)))];
+    final c = rideContainer(api, prefs: prefs);
+    addTearDown(c.dispose);
+    final sub = c.listen(rideRatingInvitationProvider, (_, _) {});
+    addTearDown(sub.close);
+    expect((await c.read(rideRatingInvitationProvider.future))!.id, 'last');
+
+    c.read(rideRatingInvitationProvider.notifier).dismiss();
+    expect(c.read(rideRatingInvitationProvider).value, isNull);
+    expect(api.finishedReads, 1);
+
+    c.invalidate(rideRatingInvitationProvider);
+    expect(await c.read(rideRatingInvitationProvider.future), isNull);
+    expect(api.finishedReads, 2);
+
+    final next = rideContainer(api, prefs: prefs);
+    addTearDown(next.dispose);
+    expect(await next.read(rideRatingInvitationProvider.future), isNull);
   });
 }

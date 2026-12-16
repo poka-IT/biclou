@@ -25,6 +25,9 @@ abstract final class PrefKeys {
   /// A ticket purchase whose outcome is not settled yet (docs/api.md §4.4).
   static const pendingPurchase = 'pay.pendingPurchase';
 
+  /// Id of the trip whose rating invitation was closed on the map.
+  static const ratingDismissed = 'ride.ratingDismissed';
+
   static const all = {
     clientToken,
     city,
@@ -40,5 +43,6 @@ abstract final class PrefKeys {
     pendingPurchase,
     rideScreenOn,
     preferredBike,
+    ratingDismissed,
   };
 }

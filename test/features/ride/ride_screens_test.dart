@@ -1,3 +1,4 @@
+import 'package:biclou/core/pref_keys.dart';
 import 'package:biclou/data/account/models/booking.dart';
 import 'package:biclou/data/account/models/common.dart';
 import 'package:biclou/data/account/models/rewards.dart';
@@ -11,6 +12,7 @@ import 'package:biclou/features/ride/ride_end_map.dart';
 import 'package:biclou/features/ride/ride_screen.dart';
 import 'package:biclou/state/city.dart';
 import 'package:biclou/state/city_activity.dart';
+import 'package:biclou/state/environment.dart';
 import 'package:biclou/state/plan.dart';
 import 'package:biclou/state/ride_alerts.dart';
 import 'package:biclou/ui/widgets/layout.dart';
@@ -216,6 +218,51 @@ void main() {
     testWidgets('signed out: nothing', (tester) async {
       await pumpRide(tester, location: '/banner', extra: [bannerRoute]);
       expect(find.byType(TintedBanner), findsNothing);
+    });
+
+    group('the rating invitation', () {
+      FakeRideApi unrated() => FakeRideApi()
+        ..finished = [
+          Trip(
+            id: 'trip-9',
+            status: TripStatus.finished,
+            bikeNumber: 20186,
+            isRated: false,
+            endedAt: clock.now().subtract(const Duration(minutes: 30)),
+          ),
+        ];
+
+      testWidgets('closes by its cross, for this trip', (tester) async {
+        await pumpRide(tester, location: '/banner', api: unrated(), extra: [bannerRoute]);
+        expect(find.text('Notez le vélo 20186'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Ne pas noter ce vélo'));
+        await tester.pump();
+        expect(find.text('Notez le vélo 20186'), findsNothing);
+        final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+        expect(container.read(preferencesProvider).getString(PrefKeys.ratingDismissed), 'trip-9');
+      });
+
+      testWidgets('goes away when swiped', (tester) async {
+        await pumpRide(tester, location: '/banner', api: unrated(), extra: [bannerRoute]);
+        await tester.drag(find.text('Notez le vélo 20186'), const Offset(-600, 0));
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(find.text('Notez le vélo 20186'), findsNothing);
+        expect(find.byType(Dismissible), findsNothing);
+      });
+
+      testWidgets('closed for a trip: back after a restart, still closed', (tester) async {
+        await pumpRide(
+          tester,
+          location: '/banner',
+          api: unrated(),
+          extra: [bannerRoute],
+          prefs: {PrefKeys.ratingDismissed: 'trip-9'},
+        );
+        expect(find.text('Notez le vélo 20186'), findsNothing);
+      });
     });
 
     group('another signed-in city', () {

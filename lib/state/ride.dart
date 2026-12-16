@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/log/log.dart';
+import '../core/pref_keys.dart';
 import '../data/account/models/booking.dart';
 import '../data/account/models/defect.dart';
 import '../data/account/models/offer.dart';
@@ -14,6 +15,7 @@ import '../domain/ride.dart';
 import '../domain/ride_alerts.dart';
 import 'account.dart';
 import 'app_lifecycle.dart';
+import 'environment.dart';
 import 'services.dart';
 
 part 'ride.g.dart';
@@ -113,25 +115,47 @@ Future<Map<int, Offer>> rideOffers(Ref ref, String contract) async {
   return {for (final o in offers) o.id: o};
 }
 
-/// The last trip when it can still be rated (docs/api.md §6.4), else null.
-/// Read once, again when a followed ride ends, and dropped when the
-/// 3-hour window closes.
+/// The last trip when it can still be rated (docs/api.md §6.4) and its
+/// invitation was not closed on the map ([dismiss]), else null. Read once,
+/// again when a followed ride ends, and dropped when the 3-hour window
+/// closes: by a timer, and on the way back to the front, since the timer
+/// may not have fired out of the front (an invitation still shown 16 min
+/// after its window, 2026-12-16).
 @riverpod
-Future<Trip?> rideRatingInvitation(Ref ref) async {
-  final api = ref.watch(accountApiProvider);
-  if (api == null) return null;
-  ref.listen(currentRideProvider, (previous, next) {
-    if (previous?.value != null && next.hasValue && next.value == null) ref.invalidateSelf();
-  });
-  final trips = await api.trips(statuses: const {TripStatus.finished}, page: 0, size: 5);
-  final now = clock.now();
-  final trip = ratingInvitation(trips, now);
-  final end = trip?.endedAt;
-  if (end != null && ref.mounted) {
-    final timer = Timer(end.add(TripRating.window).difference(now), ref.invalidateSelf);
-    ref.onDispose(timer.cancel);
+class RideRatingInvitation extends _$RideRatingInvitation {
+  @override
+  Future<Trip?> build() async {
+    final api = ref.watch(accountApiProvider);
+    if (api == null) return null;
+    final prefs = ref.watch(preferencesProvider);
+    ref.listen(currentRideProvider, (previous, next) {
+      if (previous?.value != null && next.hasValue && next.value == null) ref.invalidateSelf();
+    });
+    DateTime? closes;
+    ref.listen(appForegroundProvider, (_, front) {
+      final at = closes;
+      if (front && at != null && !clock.now().isBefore(at)) ref.invalidateSelf();
+    });
+    final trips = await api.trips(statuses: const {TripStatus.finished}, page: 0, size: 5);
+    final now = clock.now();
+    final trip = ratingInvitation(trips, now, dismissed: prefs.getString(PrefKeys.ratingDismissed));
+    final end = trip?.endedAt;
+    if (end != null && ref.mounted) {
+      closes = end.add(TripRating.window);
+      final timer = Timer(closes.difference(now), ref.invalidateSelf);
+      ref.onDispose(timer.cancel);
+    }
+    return trip;
   }
-  return trip;
+
+  /// No more invitation for this trip; the next trip invites again.
+  void dismiss() {
+    final trip = state.value;
+    if (trip == null) return;
+    state = const AsyncData(null);
+    ref.read(preferencesProvider).setString(PrefKeys.ratingDismissed, trip.id).ignore();
+    log.i('ride', 'rating invitation dismissed', {'trip': trip.id});
+  }
 }
 
 /// A trip that just left `trips/ongoing`, looked up in the history: read

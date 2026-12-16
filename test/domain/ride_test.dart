@@ -104,6 +104,18 @@ void main() {
       expect(ratingInvitation([before], now)!.id, 'before');
       expect(ratingInvitation(const [], now), isNull);
     });
+
+    test('none for the trip dismissed from the map; the next trip invites again', () {
+      final last = Trip(
+        id: 'last',
+        status: TripStatus.finished,
+        isRated: false,
+        endedAt: now.subtract(const Duration(minutes: 3)),
+        bikeNumber: 1,
+      );
+      expect(ratingInvitation([last], now, dismissed: 'last'), isNull);
+      expect(ratingInvitation([last], now, dismissed: 'before')!.id, 'last');
+    });
   });
 
   group('assessBooking (docs/api.md §6.2)', () {

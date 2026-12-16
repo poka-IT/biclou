@@ -15,6 +15,11 @@ enum MapFilter {
 
   bool shows(Station s) => this != MapFilter.terminal || s.paymentTerminal;
 
+  /// Every bike the pin counts is electric: the pin takes the electric
+  /// colour, whatever the filter.
+  bool electricOnly(Station s) =>
+      this != MapFilter.docks && countFor(s) > 0 && countFor(s) == s.electrical;
+
   /// Whether the station is useful for this filter right now.
   bool usable(Station s) => switch (this) {
     MapFilter.docks => s.canReturn && s.stands > 0,

@@ -21,7 +21,8 @@ import 'elsewhere_banner.dart';
 
 /// One line on the map for what the account has going on, by priority: an
 /// unlock not yet settled, the ride in progress, a booking (being verified,
-/// then running), then the last trip waiting for a rating. Signed out or
+/// then running), then the last trip waiting for a rating, which the user
+/// may close. Signed out or
 /// idle here: what another signed-in city has going on
 /// ([ElsewhereBanner]), else nothing. Each banner opens its screen.
 ///
@@ -107,11 +108,25 @@ class RideBanner extends ConsumerWidget {
     final toRate = ref.watch(rideRatingInvitationProvider).value;
     if (toRate != null && toRate.bikeNumber != null) {
       final ended = toRate.endedAt;
-      return TintedBanner(
-        icon: LucideIcons.star,
-        title: l.rideBannerRate(toRate.bikeNumber!),
-        subtitle: ended == null ? null : l.rideBannerRateBody(Fmt.time(ended)),
-        onTap: () => context.push('/ride/end/${toRate.id}'),
+      void dismiss() => ref.read(rideRatingInvitationProvider.notifier).dismiss();
+      // Closed by its cross or swiped away, for this trip only.
+      return Dismissible(
+        key: ValueKey('ride.rating.${toRate.id}'),
+        onDismissed: (_) => dismiss(),
+        child: TintedBanner(
+          icon: LucideIcons.star,
+          title: l.rideBannerRate(toRate.bikeNumber!),
+          subtitle: ended == null ? null : l.rideBannerRateBody(Fmt.time(ended)),
+          trailing: IconButton(
+            key: const Key('ride.rating.dismiss'),
+            onPressed: dismiss,
+            tooltip: l.rideBannerRateDismiss,
+            constraints: const BoxConstraints.tightFor(width: Space.touch, height: Space.touch),
+            padding: EdgeInsets.zero,
+            icon: Icon(LucideIcons.x, size: 20, color: Palette.text2),
+          ),
+          onTap: () => context.push('/ride/end/${toRate.id}'),
+        ),
       );
     }
     return const ElsewhereBanner();
