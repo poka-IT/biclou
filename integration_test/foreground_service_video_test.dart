@@ -13,11 +13,16 @@
 //
 // Out of the front the app draws nothing: Flutter stops scheduling frames
 // once the app is paused. The fully live frame policy asks the engine for
-// a frame after each one and would go on drawing; the raster thread then
-// crashed when the ride ended (SIGSEGV after "call to OpenGL ES API with
-// no current context", 2026-12-14). So the background runs on `onlyPumps`
-// and plain timers, never `tester.pump`, which would wait for a frame, and
-// the test ends with the app back in front.
+// a frame after each one and would go on drawing. So the background runs
+// on `onlyPumps` and plain timers, never `tester.pump`, which would wait
+// for a frame, and the test ends with the app back in front.
+//
+// With frames drawn in the background, the end screen the ride screen
+// opens at the dock crashed the raster thread (SIGSEGV after "call to
+// OpenGL ES API with no current context", 2026-12-14, again 2026-12-16):
+// its page transition took a snapshot with no surface. The transitions
+// no longer snapshot (lib/ui/theme/theme.dart); the same run, frames kept
+// in the background, then ended without a crash (2026-12-16).
 
 import 'package:biclou/app/app.dart';
 import 'package:biclou/app/router.dart';

@@ -55,7 +55,8 @@ void main() {
   tearDown(() async {
     log
       ..console = null
-      ..verbose = false;
+      ..verbose = false
+      ..writeThrough = false;
     await dir.delete(recursive: true);
   });
 
@@ -103,6 +104,21 @@ void main() {
       expect(_tagged(dir, 'timer'), isEmpty);
       await Future<void>.delayed(const Duration(milliseconds: 1300));
       expect(_tagged(dir, 'timer').single['msg'], 'later');
+    });
+
+    test('write-through: every kept line reaches the file at once', () {
+      log
+        ..writeThrough = true
+        ..i('through', 'now')
+        ..d('through', 'debug stays in memory');
+      expect(_tagged(dir, 'through').map((l) => l['msg']), ['now']);
+    });
+
+    test('turning write-through on writes the pending lines', () {
+      log.i('pending', 'before');
+      expect(_tagged(dir, 'pending'), isEmpty);
+      log.writeThrough = true;
+      expect(_tagged(dir, 'pending').single['msg'], 'before');
     });
 
     test('debug lines stay in memory unless verbose', () {

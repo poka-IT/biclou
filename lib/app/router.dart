@@ -14,6 +14,7 @@ import '../features/offers/routes.dart';
 import '../features/plan/routes.dart';
 import '../features/ride/routes.dart';
 import '../state/city.dart';
+import '../ui/shown_location.dart';
 import 'shell.dart';
 
 part 'router.g.dart';
@@ -70,7 +71,7 @@ GoRouter router(Ref ref) {
     ],
   );
   router.routerDelegate.addListener(() {
-    log.i('nav', router.routerDelegate.currentConfiguration.uri.toString());
+    log.i('nav', shownLocation(router).toString());
   });
   ref.onDispose(router.dispose);
   return router;

@@ -8,8 +8,10 @@ Code : `lib/core/log/log.dart` (journal), `lib/core/log/redact.dart` (masquage),
 
 - Un fichier JSONL par jour : `biclou-AAAA-MM-JJ.jsonl`, puis `biclou-AAAA-MM-JJ.2.jsonl` au-delà de 5 Mo.
 - Rotation : 25 Mo au total, 14 jours au plus. Les plus anciens partent au démarrage.
-- Écriture différée d'une seconde ; une erreur est écrite tout de suite.
+- Écriture différée d'une seconde au premier plan ; une erreur est écrite tout de suite. Hors du premier plan, chaque ligne est écrite tout de suite (`writeThrough`, branché sur le cycle de vie dans `lib/app/app.dart`) : le système peut y tuer le processus sans prévenir. Le 2026-12-16, une course finie en arrière-plan n'a rien laissé au journal après la dernière écriture.
 - Un crash (`log.fatal`, erreur non rattrapée de Flutter, de la plateforme ou de l'isolat) écrit `last_crash.json` de façon synchrone : l'entrée fatale et les 300 lignes qui la précèdent. Au démarrage suivant, le fichier est renommé `crash-<horodatage>.json` et le journal note `previous run crashed`.
+- Un crash natif (signal dans `libflutter.so`, exception Java) tue le processus sans passer par Dart : pas de `last_crash.json`, le journal s'arrête et une nouvelle session (`app start`) reprend au lancement suivant. Seul le logcat de l'appareil (`adb logcat -b crash`) en garde la pile.
+- `nav` note l'adresse de la page au sommet, page poussée comprise (`shownLocation`, `lib/ui/shown_location.dart`). Avant la version 1.0.8, une page poussée (`/ride`, `/ride/end/…`) était notée sous l'adresse de base, `/map` le plus souvent.
 - Masqués avant écriture : jetons (`Taknv1`, `Bearer`, JWT), mots de passe et codes, cookies, `device_id`, paramètres OAuth (`code`, `state`, `nonce`), IBAN, adresses e-mail (`a***@domaine`). Les positions sont arrondies à environ 100 m.
 
 ## Format d'une ligne

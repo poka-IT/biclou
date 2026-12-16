@@ -95,6 +95,19 @@ final class AppLog {
   /// Keeps and echoes debug entries (debug builds).
   bool verbose = false;
 
+  /// Writes each kept line to the file at once instead of within a second;
+  /// turning it on writes the pending lines. Set while the app is out of
+  /// the front: the system may kill the process there, and a native crash
+  /// leaves no time to flush (2026-12-16: a ride ended in the background,
+  /// and nothing reached the file after the last flush).
+  bool get writeThrough => _writeThrough;
+  set writeThrough(bool on) {
+    _writeThrough = on;
+    if (on) _flushSync();
+  }
+
+  bool _writeThrough = false;
+
   Directory? get directory => _dir;
   List<LogEntry> get recent => List.unmodifiable(_recent);
   Stream<LogEntry> get entries => _listeners.stream;
@@ -178,7 +191,7 @@ final class AppLog {
     }
     if (level != LogLevel.debug || verbose) {
       _pending.add(entry.toLine());
-      if (level.index >= LogLevel.error.index) {
+      if (_writeThrough || level.index >= LogLevel.error.index) {
         _flushSync();
       } else {
         _flushTimer ??= Timer(const Duration(seconds: 1), _flushSync);

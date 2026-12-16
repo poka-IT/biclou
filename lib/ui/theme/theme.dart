@@ -238,7 +238,12 @@ ThemeData buildTheme() {
     ),
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        // The pages themselves animate, never a snapshot of them: a
+        // snapshot taken with no surface (a route pushed while the app is
+        // in the background, the ride screen opening the end of a ride)
+        // crashes the raster thread on Impeller GLES (SIGSEGV, stack
+        // through `CreateSnapshotSurface`, 2026-12-14).
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(allowSnapshotting: false),
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
       },
     ),

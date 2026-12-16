@@ -26,6 +26,7 @@ import '../../state/location.dart';
 import '../../state/news.dart';
 import '../../state/planner.dart';
 import '../../state/stations.dart';
+import '../../ui/shown_location.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/failure_view.dart';
@@ -138,7 +139,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
       // Only while the link is still what shows: a screen pushed since
       // then must stay.
       final router = GoRouter.of(context);
-      final shown = router.routerDelegate.currentConfiguration.uri;
+      final shown = shownLocation(router);
       if (shown.path == '/map' && shown.queryParameters.containsKey('station')) {
         router.go('/map');
       }
