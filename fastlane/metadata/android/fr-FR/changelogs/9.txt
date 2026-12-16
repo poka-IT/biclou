@@ -1,0 +1,2 @@
+• Android : l'app ne se ferme plus quand le vélo est raccroché alors qu'elle est en arrière-plan.
+• L'écran de fin de course ne s'ouvre plus en double.

@@ -1,0 +1,2 @@
+• Android: the app no longer closes when the bike is docked while it runs in the background.
+• The end of ride screen no longer opens twice.
