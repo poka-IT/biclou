@@ -1,0 +1,2 @@
+• The end of a ride shows sooner: the app checks every 5 s while open, every 10 s otherwise.
+• Android: with the phone in a pocket, the "bike docked" notification no longer waits for the screen to come back on. The app stays awake for the first hour of the ride.

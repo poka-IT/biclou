@@ -1,0 +1,2 @@
+• La fin du trajet s'affiche plus vite : l'app vérifie toutes les 5 s quand elle est ouverte, toutes les 10 s sinon.
+• Android : téléphone en poche, la notification « vélo bien raccroché » n'attend plus que l'écran se rallume. L'app reste éveillée pendant la première heure du trajet.
