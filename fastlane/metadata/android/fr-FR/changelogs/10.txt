@@ -1,0 +1,3 @@
+• Le bandeau « Notez le vélo » se ferme d'une croix ou d'un glissement de doigt.
+• Il disparaît 3 h après la fin du trajet, même quand l'app est restée en arrière-plan.
+• Carte : les stations qui n'ont que des vélos électriques s'affichent en jaune.

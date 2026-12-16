@@ -1,0 +1,3 @@
+• The "Notez le vélo" (rate the bike) banner closes with its cross or a swipe.
+• It goes away 3 hours after the trip ends, even when the app stayed in the background.
+• Map: stations with electric bikes only show in yellow.
