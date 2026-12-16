@@ -341,6 +341,29 @@ def listing_options
   { skip_metadata: true }
 end
 
+# Takes out of review a version of another number than [name]: the new one
+# replaces it. deliver renames the version being edited to [name]
+# (`ensure_version!`) before its own `reject_if_possible` withdraws it, so a
+# version still waiting for review would be renamed in review.
+def withdraw_from_review(name)
+  app = Spaceship::ConnectAPI::App.find(APP_ID)
+  platform = Spaceship::ConnectAPI::Platform::IOS
+  pending = app.get_edit_app_store_version(platform: platform)
+  return if pending.nil? || pending.version_string == name
+
+  submission = app.get_in_progress_review_submissions(platform: platform).find(&:includes_app_store_version?)
+  return if submission.nil?
+
+  UI.important("#{pending.version_string} is in review: withdrawn, #{name} takes its place")
+  submission.cancel_submission
+  loop do
+    break unless app.get_in_progress_review_submissions(platform: platform).any? { |s| s.id == submission.id }
+
+    UI.message("waiting for #{pending.version_string} to leave the review")
+    sleep(15)
+  end
+end
+
 # Stores a secret of the GitHub environment `stores`, read from stdin by gh.
 def github_secret(name, value)
   output, status = Open3.capture2e("gh", "secret", "set", name, "--env", "stores", "--repo", GITHUB_REPO,
@@ -440,6 +463,8 @@ platform :ios do
     else
       UI.important("build #{build} is already on App Store Connect: no new upload")
     end
+
+    withdraw_from_review(name) if submit
 
     # deliver takes the build from the IPA it sends, or by number when the
     # build is already there; never both.

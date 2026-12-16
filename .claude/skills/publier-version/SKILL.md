@@ -55,7 +55,7 @@ Vérifier la longueur : `wc -m fastlane/metadata/android/fr-FR/changelogs/<N>.tx
 
 - `gh release download vx.y.z -p '*.apk' -D ~/Downloads` : l'APK de la release, nommée `Biclou-x.y.z.apk`.
 - Google Play : la release est publiée sur la piste `PLAY_TRACK` (`PLAY_RELEASE_STATUS` vaut `completed` depuis la première publication, 2026-12-14) et passe par la revue de Google.
-- App Store : avec `IOS_SUBMIT` à `false`, la version attend dans App Store Connect ; sinon elle part en revue et sort d'elle-même une fois acceptée. Un tag poussé pendant qu'une version iOS attend sa revue fait échouer le job `ios` (hypothèse : App Store Connect n'ouvre pas de nouvelle version tant que la précédente est « Waiting for Review ») : attendre la décision d'Apple avant de taguer.
+- App Store : avec `IOS_SUBMIT` à `false`, la version attend dans App Store Connect ; sinon elle part en revue et sort d'elle-même une fois acceptée. Une version précédente encore en revue en est retirée par la voie (`withdraw_from_review` du `Fastfile`) et la nouvelle prend sa place : un tag n'attend pas la décision d'Apple (`docs/publication.md` §9.1).
 - F-Droid, une fois la demande d'inclusion fusionnée (`docs/publication.md` §6.5) : le robot de F-Droid lit le tag, construit et publie seul en quelques jours. Ses notes viennent de `changelogs/<N>.txt` du commit tagué.
 - Le site biclou-city.fr suit seul la dernière release GitHub. Ses captures et ses pages changent seulement dans les cas que liste `AGENTS.md` (section « Site biclou-city.fr »).
 - Dire à l'utilisateur, en français : le numéro, les notes, l'état de chaque store, le lien de la release.

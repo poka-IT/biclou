@@ -343,7 +343,7 @@ Un tag `v<version>` poussé lance `.github/workflows/release.yml` :
 
 1. `check` (Ubuntu) : le tag nomme la version de `pubspec.yaml`, puis `flutter analyze` et `flutter test`.
 2. `android` (Ubuntu, JDK 21) : `fastlane android github` (release GitHub avec l'APK signée et les notes de `fastlane/release_notes/<version>.md`), puis `fastlane android release` (App Bundle sur Google Play avec les notes de `changelogs/<versionCode>.txt` et la fiche).
-3. `ios` (image `xcode-27`, Xcode 27.2) : `fastlane ios release` (IPA signée sur App Store Connect, fiche, soumission à la revue).
+3. `ios` (image `xcode-27`, Xcode 27.2) : `fastlane ios release` (IPA signée sur App Store Connect, fiche, soumission à la revue). Une version précédente encore en revue en est retirée d'abord (`withdraw_from_review`), et la nouvelle prend sa place : deliver renomme la version en cours d'édition (`ensure_version!`, fastlane 2.243.0, `deliver/lib/deliver/runner.rb:78`) avant que son `reject_if_possible` la retire de la revue (ligne 82). Relevé le 2026-12-16 : la 1.0.8 en `WAITING_FOR_REVIEW` était la version en cours d'édition au moment de pousser la 1.0.9.
 
 Flutter suit `.fvmrc`, Ruby `.ruby-version` (4.0.6), fastlane `Gemfile.lock` (plateformes `arm64-darwin` et `x86_64-linux` comprises). Les actions sont épinglées par empreinte de commit, le jeton du dépôt n'a que les droits de chaque job (`permissions: {}` en tête), et `actions/checkout` ne garde pas le jeton (`persist-credentials: false`). Chaque voie saute ce qui est déjà publié (release GitHub existante, `versionCode` déjà sur une piste de Google Play, build déjà sur App Store Connect) : un run se relance sans doublon.
 
