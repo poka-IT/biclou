@@ -105,3 +105,13 @@ Chaque échec porte un genre (`FailureKind`, `lib/core/error/failure.dart`) qui 
 | `badResponse`, `unexpected` | bug probable de Biclou | réponse illisible, exception inattendue (pile jointe) |
 
 Les codes métier sont listés dans `lib/core/error/error_codes.dart` et expliqués dans `docs/api.md` §7.6. Les règles de reprise et de classement des écritures sont dans `docs/api.md` §4.
+
+## Symboliser un crash natif
+
+Un crash dans `libflutter.so` laisse au logcat (`adb logcat -b crash`) une pile d'adresses. Pour la lire :
+
+1. Révision du moteur : `fvm flutter --version --machine`, champ `engineRevision`.
+2. Symboles du moteur : `https://storage.googleapis.com/flutter_infra_release/flutter/<révision>/<variante>/symbols.zip`, variante `android-arm64` pour un build de débogage (`flutter run`, `flutter drive`), `android-arm64-release` pour un APK de production. Le `Build ID` de la pile doit être celui du `libflutter.so` de l'archive (`llvm-readelf -n`).
+3. Chaque adresse `pc` passe par `llvm-symbolizer --obj=libflutter.so <adresse>` (NDK, `toolchains/llvm/prebuilt/darwin-x86_64/bin/`).
+
+Exemple, 2026-12-16 : la pile du crash de fin de course en arrière-plan menait de `display_list_deferred_image_gpu_impeller.cc` (une image de `toImageSync`) à `CreateSnapshotSurface` puis à Impeller GLES sans contexte courant. Les transitions de page en étaient la source (`lib/ui/theme/theme.dart`).
