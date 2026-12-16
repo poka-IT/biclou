@@ -16,7 +16,7 @@ import 'ride_support.dart';
 void main() {
   final t0 = DateTime.utc(2026, 12, 12, 9);
 
-  test('currentRide: every 10 s during a ride, every 60 s otherwise', () {
+  test('currentRide: every 5 s during a ride, every 60 s otherwise', () {
     final api = FakeRideApi();
     fakeAsync((async) {
       final c = rideContainer(api);
@@ -30,7 +30,9 @@ void main() {
       async.elapse(const Duration(seconds: 1));
       expect(api.ongoingReads, 2);
       expect(c.read(currentRideProvider).value!.id, 't');
-      async.elapse(const Duration(seconds: 10));
+      async.elapse(const Duration(seconds: 4));
+      expect(api.ongoingReads, 2);
+      async.elapse(const Duration(seconds: 1));
       expect(api.ongoingReads, 3);
       sub.close();
       c.dispose();

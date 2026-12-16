@@ -418,6 +418,9 @@ final class SwitchRideAlerts implements RideAlerts {
   Future<void> clearRiding() => _to('clear').clearRiding();
 
   @override
+  Future<void> keepAwake(Duration? span) => _to('awake').keepAwake(span);
+
+  @override
   Future<void> showDocked(DockedAlert alert) => _to('docked').showDocked(alert);
 
   @override

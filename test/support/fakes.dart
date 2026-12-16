@@ -201,6 +201,12 @@ final class FakeRideAlerts implements RideAlerts {
     riding = null;
   }
 
+  /// The span of each [keepAwake] call, in order (not in [calls]).
+  final awake = <Duration?>[];
+
+  @override
+  Future<void> keepAwake(Duration? span) async => awake.add(span);
+
   @override
   Future<void> showDocked(DockedAlert alert) async {
     calls.add('docked');

@@ -14,6 +14,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- The service keeps the process alive; with the screen off the
+         processor still sleeps. During the first hour of a ride, out of the
+         front, a partial wake lock keeps the reads going, so that a docked
+         bike buzzes at once (MainActivity.kt, lib/domain/ride_alerts.dart
+         rideWakeUntil). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:label="Biclou"

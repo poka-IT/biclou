@@ -17,9 +17,10 @@ import 'unlock.dart';
 // ---------------------------------------------------------------------------
 // The ride in progress (docs/api.md §6.3)
 
-/// Poll pace of `trips/ongoing` during a ride. The official app reads every
-/// 5 to 10 s, velov-plus every 20 s.
-const ridePollPeriod = Duration(seconds: 10);
+/// Poll pace of `trips/ongoing` during a ride, in front: the docked bike is
+/// seen 2.5 s after the server closes the trip, on average. The official
+/// app reads every 5 to 10 s, velov-plus every 20 s (docs/api.md §6.3).
+const ridePollPeriod = Duration(seconds: 5);
 
 /// Poll pace when no ride is known (a screen shows the ride banner).
 const idlePollPeriod = Duration(seconds: 60);

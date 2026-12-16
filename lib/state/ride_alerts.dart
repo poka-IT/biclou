@@ -87,6 +87,9 @@ class RideWatcher extends _$RideWatcher {
   Future<void> _queue = Future.value();
   List<OngoingTrip> _riding = const [];
   RidingAlert? _shown;
+
+  /// Until when the processor was last asked to stay awake; null: free.
+  DateTime? _awakeUntil;
   Future<bool>? _permission;
   final _names = <int, String>{};
 
@@ -101,12 +104,15 @@ class RideWatcher extends _$RideWatcher {
     _queue = Future.value();
     _riding = const [];
     _shown = null;
+    _awakeUntil = null;
     _permission = null;
     _names.clear();
     _history.clear();
     ref.onDispose(() {
       if (_shown != null) unawaited(alerts.clearRiding());
+      if (_awakeUntil != null) unawaited(alerts.keepAwake(null));
       _shown = null;
+      _awakeUntil = null;
     });
     if (key == null) return const RideWatch();
     // Station names, whenever a screen has the stations: no request of
@@ -229,7 +235,14 @@ class RideWatcher extends _$RideWatcher {
     if (!state.ended.containsKey(trip.id)) return;
     if (!await _allowed()) return;
     _readNames();
-    log.i('ride', 'ride end detailed from the history', {'trip': trip.id});
+    // How long after the server's end this run saw it: the server's delay
+    // plus the polling's, the number to watch for a slow end.
+    final seen = state.ended[trip.id]?.seenAt;
+    final end = trip.endedAt;
+    log.i('ride', 'ride end detailed from the history', {
+      'trip': trip.id,
+      if (seen != null && end != null) 'seenAfterS': seen.difference(end).inSeconds,
+    });
     await ref.read(rideAlertsProvider).showDocked(dockedAlertFromHistory(trip, names: _name));
   }
 
@@ -255,6 +268,23 @@ class RideWatcher extends _$RideWatcher {
         await alerts.showStillRiding(still);
       }
     }
+    await _syncAwake(alerts, now);
+  }
+
+  /// Keeps the processor running out of the front while the ride
+  /// notification shows, until [rideWakeUntil]; frees it otherwise. Without
+  /// the notification no service holds the process, and holding the
+  /// processor would buy nothing.
+  Future<void> _syncAwake(RideAlerts alerts, DateTime now) async {
+    final until = _shown == null
+        ? null
+        : rideWakeUntil(_riding, foreground: ref.read(appForegroundProvider), now: now);
+    if (until == _awakeUntil) return;
+    _awakeUntil = until;
+    log.i('ride', until == null ? 'processor free to sleep' : 'processor kept awake', {
+      if (until != null) 'minutes': until.difference(now).inMinutes,
+    });
+    await alerts.keepAwake(until?.difference(now));
   }
 
   /// Whether notifications may show. Asked once per session, in front, when
@@ -273,7 +303,13 @@ class RideWatcher extends _$RideWatcher {
   }
 
   void _onForeground(bool? previous, bool next, int generation) {
-    if (!next || previous != false) return;
+    if (!next) {
+      // Out of the front, screen off included: the system may sleep
+      // between two reads.
+      _enqueue(generation, () => _syncAwake(ref.read(rideAlertsProvider), clock.now()));
+      return;
+    }
+    if (previous != false) return;
     // A ride may have ended while the app was frozen: read at once.
     ref.invalidate(ongoingRidesProvider);
     _enqueue(generation, () async {

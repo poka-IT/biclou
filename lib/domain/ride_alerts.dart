@@ -14,8 +14,10 @@ import 'ride.dart';
 // Reading trips/ongoing
 
 /// Pace in the background during a ride, the app held alive by the ride
-/// notification (Vélo'v+ reads every 20 s, docs/api.md §6.3).
-const rideBackgroundPollPeriod = Duration(seconds: 20);
+/// notification and the processor by [rideWakeUntil]: the bike docked with
+/// the phone in a pocket buzzes within 10 s of the server closing the trip
+/// (Vélo'v+ reads every 20 s, docs/api.md §6.3).
+const rideBackgroundPollPeriod = Duration(seconds: 10);
 
 /// Pace in the background with no ride to follow: a ride started with a
 /// card at the dock still shows up, at almost no cost. Coming back to the
@@ -40,6 +42,28 @@ Duration ongoingPollPeriod(
   return riding && !rideWatchExpired(trips, now)
       ? rideBackgroundPollPeriod
       : idleBackgroundPollPeriod;
+}
+
+/// How long after the start of a ride the phone's processor is kept
+/// running out of the front. Android vitals counts a session as excessive
+/// from 2 h of partial wake locks in 24 h; most rides end well within the
+/// hour.
+const rideWakeLimit = Duration(hours: 1);
+
+/// Until when the processor is kept running during a ride, out of the front
+/// (screen off included): [rideWakeLimit] after the latest start. Without
+/// it, Android sleeps with the screen off and the background reads wait for
+/// the next wake-up: Dart's timers count `CLOCK_MONOTONIC`, which stops
+/// while the device sleeps. Null lets it sleep: in front, where the screen
+/// keeps it awake; no ride; a ride without a start time; past the limit.
+DateTime? rideWakeUntil(
+  List<OngoingTrip> trips, {
+  required bool foreground,
+  required DateTime now,
+}) {
+  if (foreground) return null;
+  final until = currentTrip(trips)?.startedAt?.add(rideWakeLimit);
+  return until != null && now.isBefore(until) ? until : null;
 }
 
 /// The latest started of [trips] began [rideWatchLimit] ago or more. A

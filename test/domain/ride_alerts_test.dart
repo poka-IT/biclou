@@ -18,15 +18,18 @@ void main() {
       );
 
   group('poll pace of trips/ongoing', () {
-    test('in front: 10 s riding, 60 s idle (unchanged)', () {
-      expect(ongoingPollPeriod([riding('a')], foreground: true, now: now), ridePollPeriod);
+    test('in front: 5 s riding, 60 s idle', () {
+      expect(
+        ongoingPollPeriod([riding('a')], foreground: true, now: now),
+        const Duration(seconds: 5),
+      );
       expect(ongoingPollPeriod(const [], foreground: true, now: now), idlePollPeriod);
     });
 
-    test('in the background: 20 s riding, 5 min idle', () {
+    test('in the background: 10 s riding, 5 min idle', () {
       expect(
         ongoingPollPeriod([riding('a')], foreground: false, now: now),
-        const Duration(seconds: 20),
+        const Duration(seconds: 10),
       );
       expect(ongoingPollPeriod(const [], foreground: false, now: now), const Duration(minutes: 5));
     });
@@ -37,10 +40,45 @@ void main() {
       expect(ongoingPollPeriod([old], foreground: true, now: now), ridePollPeriod);
     });
 
-    test('stays within the rate limit of the API client (40 requests per 10 s)', () {
+    test('leaves the rate limit of the API client (40 requests per 10 s) nearly whole', () {
       for (final p in [ridePollPeriod, rideBackgroundPollPeriod, failedPollPeriod]) {
-        expect(p, greaterThanOrEqualTo(const Duration(seconds: 10)));
+        expect(p, greaterThanOrEqualTo(const Duration(seconds: 5)), reason: '2 reads per 10 s');
       }
+    });
+  });
+
+  group('processor kept awake during a ride', () {
+    test('out of the front: until 1 h after the start', () {
+      expect(rideWakeLimit, const Duration(hours: 1));
+      expect(
+        rideWakeUntil([riding('a')], foreground: false, now: now),
+        now.subtract(const Duration(minutes: 7)).add(rideWakeLimit),
+      );
+    });
+
+    test('in front: never, the screen keeps it awake', () {
+      expect(rideWakeUntil([riding('a')], foreground: true, now: now), isNull);
+    });
+
+    test('from the limit on: no more', () {
+      expect(rideWakeUntil([riding('a', minutesAgo: 59)], foreground: false, now: now), isNotNull);
+      expect(rideWakeUntil([riding('a', minutesAgo: 60)], foreground: false, now: now), isNull);
+    });
+
+    test("a friend's bike taken later: from its start", () {
+      expect(
+        rideWakeUntil(
+          [riding('a', minutesAgo: 70), riding('b', minutesAgo: 10)],
+          foreground: false,
+          now: now,
+        ),
+        now.subtract(const Duration(minutes: 10)).add(rideWakeLimit),
+      );
+    });
+
+    test('no ride, or no start time: never', () {
+      expect(rideWakeUntil(const [], foreground: false, now: now), isNull);
+      expect(rideWakeUntil(const [OngoingTrip(id: 'a')], foreground: false, now: now), isNull);
     });
   });
 

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show Color;
 
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../core/log/log.dart';
@@ -16,7 +17,9 @@ import '../core/ride_alerts.dart';
 /// the start, promoted to a Live Update on Android 16. Android 12 and
 /// later refuse to start a foreground service from the background: the
 /// notification then shows without the service, and the next call in
-/// front starts it.
+/// front starts it. The service keeps the process alive; with the screen
+/// off the processor still sleeps, and a partial wake lock ([keepAwake])
+/// keeps the reads going.
 ///
 /// iOS: no persistent notification (iOS has none without Live Activities);
 /// the end of a ride shows while the app runs or has just left the front.
@@ -168,6 +171,24 @@ final class LocalRideAlerts implements RideAlerts {
     }
     await _plugin.cancel(id: _ridingId);
   });
+
+  /// A partial wake lock held by MainActivity
+  /// (android/app/src/main/kotlin/legal/p2p/biclou/MainActivity.kt).
+  static const _wake = MethodChannel('legal.p2p.biclou/ride_wake');
+
+  @override
+  Future<void> keepAwake(Duration? span) async {
+    if (!Platform.isAndroid) return;
+    try {
+      if (span == null || span <= Duration.zero) {
+        await _wake.invokeMethod<void>('release');
+      } else {
+        await _wake.invokeMethod<void>('hold', {'ms': span.inMilliseconds});
+      }
+    } catch (e, st) {
+      log.w('alerts', 'wake lock failed', error: e, stack: st);
+    }
+  }
 
   @override
   Future<void> showDocked(DockedAlert alert) => _guard('end notification', () async {

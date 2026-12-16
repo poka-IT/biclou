@@ -1,4 +1,5 @@
 import 'package:biclou/core/kv_store.dart';
+import 'package:biclou/core/log/log.dart';
 import 'package:biclou/core/ride_alerts.dart';
 import 'package:biclou/data/account/models/trip.dart';
 import 'package:biclou/domain/stations_view.dart';
@@ -94,11 +95,11 @@ void main() {
       final first = alerts.docked.single;
       expect(first.tripId, 'a');
       expect(first.estimated, isTrue);
-      expect(first.minutes, 8, reason: '7 min 10 s, rounded up');
+      expect(first.minutes, 8, reason: '7 min 5 s, rounded up');
       expect(c.read(rideWatcherProvider).ended['a']?.trip.bikeNumber, 101);
       expect(c.read(rideWatcherProvider).endScreenDue, 'a');
 
-      final end = t0.add(const Duration(seconds: 5));
+      final end = t0.add(const Duration(seconds: 2));
       api.finished = [
         Trip(
           id: 'a',
@@ -114,6 +115,11 @@ void main() {
         alerts.docked.last,
         DockedAlert(tripId: 'a', minutes: 8, station: 'Station 2', stand: 4, endedAt: end),
       );
+
+      expect(log.recent.lastWhere((e) => e.msg == 'ride end detailed from the history').data, {
+        'trip': 'a',
+        'seenAfterS': 3,
+      }, reason: 'docked at +2 s on the server, seen by the read at +5 s');
 
       // Found: the history is not read any more.
       final reads = api.finishedReads;
@@ -198,7 +204,21 @@ void main() {
     }, initialTime: t0);
   });
 
-  test('in the background: every 20 s during a ride, back in front at once', () {
+  test('in front: every 5 s during a ride', () {
+    fakeAsync((async) {
+      final api = FakeRideApi()..ongoing = [riding('a')];
+      final c = start(api, FakeRideAlerts());
+      async.flushMicrotasks();
+      expect(api.ongoingReads, 1);
+      async.elapse(const Duration(seconds: 4));
+      expect(api.ongoingReads, 1);
+      async.elapse(const Duration(seconds: 1));
+      expect(api.ongoingReads, 2);
+      stop(c, async);
+    }, initialTime: t0);
+  });
+
+  test('in the background: every 10 s during a ride, back in front at once', () {
     fakeAsync((async) {
       final api = FakeRideApi()..ongoing = [riding('a')];
       final c = start(api, FakeRideAlerts());
@@ -206,9 +226,9 @@ void main() {
       expect(api.ongoingReads, 1);
 
       c.read(appForegroundProvider.notifier).set(false);
-      async.elapse(const Duration(seconds: 10));
+      async.elapse(const Duration(seconds: 5));
       expect(api.ongoingReads, 2, reason: 'the timer armed in front');
-      async.elapse(const Duration(seconds: 19));
+      async.elapse(const Duration(seconds: 9));
       expect(api.ongoingReads, 2);
       async.elapse(const Duration(seconds: 1));
       expect(api.ongoingReads, 3);
@@ -280,6 +300,89 @@ void main() {
       expect(alerts.docked.single.tripId, 'a');
       stop(c, async);
     }, initialTime: t0);
+  });
+
+  group('the processor during a ride, out of the front', () {
+    test('kept awake until 1 h after the start, free again back in front', () {
+      fakeAsync((async) {
+        final api = FakeRideApi()..ongoing = [riding('a')];
+        final alerts = FakeRideAlerts();
+        final c = start(api, alerts);
+        async.flushMicrotasks();
+        expect(alerts.awake, isEmpty, reason: 'in front, the screen keeps it awake');
+
+        c.read(appForegroundProvider.notifier).set(false);
+        async.flushMicrotasks();
+        expect(alerts.awake, [const Duration(minutes: 53)], reason: 'started 7 min ago');
+        async.elapse(const Duration(seconds: 30));
+        expect(alerts.awake, hasLength(1), reason: 'the reads of the same ride change nothing');
+
+        c.read(appForegroundProvider.notifier).set(true);
+        async.flushMicrotasks();
+        expect(alerts.awake, [const Duration(minutes: 53), null]);
+        stop(c, async);
+      }, initialTime: t0);
+    });
+
+    test('docked: free with the ride gone, the end shown within 10 s', () {
+      fakeAsync((async) {
+        final api = FakeRideApi()..ongoing = [riding('a')];
+        final alerts = FakeRideAlerts();
+        final c = start(api, alerts);
+        async.flushMicrotasks();
+        c.read(appForegroundProvider.notifier).set(false);
+        async.elapse(const Duration(seconds: 5));
+
+        api.ongoing = const [];
+        async.elapse(const Duration(seconds: 10));
+        expect(alerts.docked.single.tripId, 'a');
+        expect(alerts.awake, [const Duration(minutes: 53), null]);
+        stop(c, async);
+      }, initialTime: t0);
+    });
+
+    test('from 1 h after the start: free, the follow-up goes on', () {
+      fakeAsync((async) {
+        final api = FakeRideApi()..ongoing = [riding('a')];
+        final alerts = FakeRideAlerts();
+        final c = start(api, alerts);
+        async.flushMicrotasks();
+        c.read(appForegroundProvider.notifier).set(false);
+        async.elapse(const Duration(minutes: 53, seconds: 10));
+        expect(alerts.awake, [const Duration(minutes: 53), null]);
+        expect(alerts.riding, isNotNull);
+        stop(c, async);
+      }, initialTime: t0);
+    });
+
+    test('notifications refused: never kept awake (no service runs)', () {
+      fakeAsync((async) {
+        final api = FakeRideApi()..ongoing = [riding('a')];
+        final alerts = FakeRideAlerts(granted: false);
+        final c = start(api, alerts);
+        async.flushMicrotasks();
+        c.read(appForegroundProvider.notifier).set(false);
+        async.elapse(const Duration(seconds: 30));
+        expect(alerts.awake, isEmpty);
+        stop(c, async);
+      }, initialTime: t0);
+    });
+
+    test('signing out: free', () {
+      fakeAsync((async) {
+        final api = FakeRideApi()..ongoing = [riding('a')];
+        final alerts = FakeRideAlerts();
+        final c = start(api, alerts);
+        async.flushMicrotasks();
+        c.read(appForegroundProvider.notifier).set(false);
+        async.flushMicrotasks();
+
+        c.updateOverrides(overrides(api, alerts, signedIn: false));
+        async.flushMicrotasks();
+        expect(alerts.awake, [const Duration(minutes: 53), null]);
+        stop(c, async);
+      }, initialTime: t0);
+    });
   });
 
   test('signing out removes the ride notification', () {

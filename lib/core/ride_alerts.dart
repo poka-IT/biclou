@@ -183,6 +183,12 @@ abstract interface class RideAlerts {
   /// Removes the ride in progress and stops the service.
   Future<void> clearRiding();
 
+  /// Keeps the phone's processor running for [span], screen off included,
+  /// so that the background reads of `trips/ongoing` keep their pace; null
+  /// lets it sleep again. Each call replaces the previous one. Android
+  /// only: iOS suspends the app out of the front whatever is held.
+  Future<void> keepAwake(Duration? span);
+
   /// Shows or updates the end of a trip.
   Future<void> showDocked(DockedAlert alert);
 
