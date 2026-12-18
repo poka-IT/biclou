@@ -1,0 +1,3 @@
+• Reliable ride start: the "Bike released" screen switches to the ride as soon as the bike leaves the dock, even when the phone is pocketed right after unlocking.
+• Android: background tracking starts as soon as the bike is released, so the "bike docked" notification fires on return.
+• Back to the app: unlock verification reads at once instead of waiting for the next timer, and the screen stays on while waiting at the dock.

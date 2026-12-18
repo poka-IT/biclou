@@ -1,0 +1,3 @@
+• Début de trajet fiable : l'écran « Vélo libéré » bascule dès que le vélo quitte la borne, même si le téléphone a été rangé en poche juste après la libération.
+• Android : le suivi en arrière-plan démarre dès la libération du vélo, ce qui garantit la notification « Bravo, vélo bien raccroché » à la dépose.
+• Retour sur l'app : la vérification du départ repart aussitôt sans attendre la prochaine minuterie, et l'écran reste allumé pendant l'attente à la borne.
