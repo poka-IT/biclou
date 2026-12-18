@@ -11,6 +11,7 @@ import '../domain/stations_view.dart';
 import 'app_lifecycle.dart';
 import 'environment.dart';
 import 'ride.dart';
+import 'ride_unlock.dart';
 import 'session.dart';
 import 'stations.dart';
 
@@ -86,7 +87,9 @@ class RideWatcher extends _$RideWatcher {
   /// call never lets two reads interleave.
   Future<void> _queue = Future.value();
   List<OngoingTrip> _riding = const [];
-  RidingAlert? _shown;
+  UnlockingAlert? _unlocking;
+  DateTime? _unlockWakeUntil;
+  RideAlert? _shown;
 
   /// Until when the processor was last asked to stay awake; null: free.
   DateTime? _awakeUntil;
@@ -103,6 +106,8 @@ class RideWatcher extends _$RideWatcher {
     final generation = ++_generation;
     _queue = Future.value();
     _riding = const [];
+    _unlocking = null;
+    _unlockWakeUntil = null;
     _shown = null;
     _awakeUntil = null;
     _permission = null;
@@ -123,6 +128,14 @@ class RideWatcher extends _$RideWatcher {
     ref.listen(
       ongoingRidesProvider,
       (_, next) => _onRides(next, generation),
+      fireImmediately: true,
+    );
+    // Keeps unlock verification alive across tabs and starts the foreground
+    // service while still in front, so pocketing the phone before pulling
+    // the bike does not freeze the verification or miss the ride.
+    ref.listen(
+      unlockControllerProvider,
+      (_, next) => _onUnlock(next, generation),
       fireImmediately: true,
     );
     return const RideWatch();
@@ -176,6 +189,57 @@ class RideWatcher extends _$RideWatcher {
     final trips = next.value;
     if (trips == null) return;
     _enqueue(generation, () => _apply(trips, generation));
+  }
+
+  void _onUnlock(UnlockFlow next, int generation) {
+    final (alert, wakeUntil) = switch (next) {
+      UnlockReleased(:final write) ||
+      UnlockVerifying(:final write) => (unlockingAlert(write), unlockWakeUntil(write)),
+      _ => (null, null),
+    };
+    final finishedTrip = switch (next) {
+      UnlockConfirmed(:final finishedTrip?, rideOngoing: false) => finishedTrip,
+      _ => null,
+    };
+    _enqueue(
+      generation,
+      () => _applyUnlock(alert, wakeUntil, generation, finishedTrip: finishedTrip),
+    );
+  }
+
+  Future<void> _applyUnlock(
+    UnlockingAlert? alert,
+    DateTime? wakeUntil,
+    int generation, {
+    Trip? finishedTrip,
+  }) async {
+    if (alert == _unlocking && wakeUntil == _unlockWakeUntil && finishedTrip == null) return;
+    final alerts = ref.read(rideAlertsProvider);
+    final now = clock.now();
+    _unlocking = alert;
+    _unlockWakeUntil = wakeUntil;
+    final allowed = await _allowed();
+    if (generation != _generation || !ref.mounted) return;
+    if (finishedTrip != null &&
+        !state.ended.containsKey(finishedTrip.id) &&
+        recentFinishedTrip(finishedTrip, now)) {
+      _readNames();
+      final ended = EndedRide(
+        OngoingTrip(
+          id: finishedTrip.id,
+          bikeNumber: finishedTrip.bikeNumber,
+          startStation: finishedTrip.startStation,
+          startedAt: finishedTrip.startedAt,
+        ),
+        seenAt: finishedTrip.endedAt ?? now,
+      );
+      log.i('ride', 'ride confirmed already finished', {'trip': finishedTrip.id});
+      state = state.withEnded(ended, last: _riding.isEmpty);
+      if (allowed) {
+        await alerts.showDocked(dockedAlertFromHistory(finishedTrip, names: _name));
+      }
+    }
+    await _syncRiding(alerts, allowed, now);
   }
 
   Future<void> _apply(List<OngoingTrip> trips, int generation) async {
@@ -246,20 +310,27 @@ class RideWatcher extends _$RideWatcher {
     await ref.read(rideAlertsProvider).showDocked(dockedAlertFromHistory(trip, names: _name));
   }
 
-  /// Shows, updates or removes the ride in progress notification. [again]
-  /// shows it even unchanged: back in front, the foreground service the
-  /// background refused may start now.
+  /// Shows, updates or removes the ride in progress (or unlocking)
+  /// notification. [again] shows it even unchanged: back in front, the
+  /// foreground service the background refused may start now.
   Future<void> _syncRiding(
     RideAlerts alerts,
     bool allowed,
     DateTime now, {
     bool again = false,
   }) async {
-    final next = allowed ? ridingAlert(_riding, names: _name, now: now) : null;
+    final RideAlert? next = allowed ? (ridingAlert(_riding, names: _name, now: now) ?? _unlocking) : null;
     final previous = _shown;
     _shown = next;
     if (next != null && (again || next != previous)) {
-      await alerts.showRiding(next);
+      switch (next) {
+        case RidingAlert():
+          await alerts.showRiding(next);
+        case UnlockingAlert():
+          await alerts.showUnlocking(next);
+        case DockedAlert() || StillRidingAlert():
+          break;
+      }
     } else if (next == null && previous != null) {
       await alerts.clearRiding();
       if (_riding.isNotEmpty && rideWatchExpired(_riding, now)) {
@@ -271,14 +342,19 @@ class RideWatcher extends _$RideWatcher {
     await _syncAwake(alerts, now);
   }
 
-  /// Keeps the processor running out of the front while the ride
-  /// notification shows, until [rideWakeUntil]; frees it otherwise. Without
-  /// the notification no service holds the process, and holding the
-  /// processor would buy nothing.
+  /// Keeps the processor running out of the front while the ride or
+  /// unlocking notification shows, until [rideWakeUntil]; frees it
+  /// otherwise. Without the notification no service holds the process, and
+  /// holding the processor would buy nothing.
   Future<void> _syncAwake(RideAlerts alerts, DateTime now) async {
     final until = _shown == null
         ? null
-        : rideWakeUntil(_riding, foreground: ref.read(appForegroundProvider), now: now);
+        : rideWakeUntil(
+            _riding,
+            foreground: ref.read(appForegroundProvider),
+            now: now,
+            unlockUntil: _unlockWakeUntil,
+          );
     if (until == _awakeUntil) return;
     _awakeUntil = until;
     log.i('ride', until == null ? 'processor free to sleep' : 'processor kept awake', {
@@ -288,13 +364,15 @@ class RideWatcher extends _$RideWatcher {
   }
 
   /// Whether notifications may show. Asked once per session, in front, when
-  /// a ride is under way; until then, and from the background where the
-  /// system cannot ask, they are tried and the system drops what it does
-  /// not allow.
+  /// a ride or an unlock is under way; until then, and from the background
+  /// where the system cannot ask, they are tried and the system drops what
+  /// it does not allow.
   Future<bool> _allowed() {
     final asked = _permission;
     if (asked != null) return asked;
-    if (_riding.isEmpty || !ref.read(appForegroundProvider)) return Future.value(true);
+    if ((_riding.isEmpty && _unlocking == null) || !ref.read(appForegroundProvider)) {
+      return Future.value(true);
+    }
     log.i('ride', 'notification permission asked');
     return _permission = ref.read(rideAlertsProvider).requestPermission().then((granted) {
       log.i('ride', 'notification permission', {'granted': granted});
@@ -321,7 +399,7 @@ class RideWatcher extends _$RideWatcher {
   void _onStations(StationsView view, int generation) {
     final changed = _absorb(view);
     final shown = _shown;
-    if (changed && shown != null && shown.startStation == null) {
+    if (changed && shown is RidingAlert && shown.startStation == null) {
       _enqueue(generation, () => _syncRiding(ref.read(rideAlertsProvider), true, clock.now()));
     }
   }

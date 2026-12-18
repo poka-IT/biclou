@@ -412,6 +412,9 @@ final class SwitchRideAlerts implements RideAlerts {
   Future<bool> requestPermission() => _to('permission').requestPermission();
 
   @override
+  Future<void> showUnlocking(UnlockingAlert alert) => _to('unlocking').showUnlocking(alert);
+
+  @override
   Future<void> showRiding(RidingAlert alert) => _to('riding').showRiding(alert);
 
   @override

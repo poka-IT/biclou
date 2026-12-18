@@ -243,15 +243,17 @@ void main() {
     });
 
     test('a finished trip with this bike, started after the send minus 2 min, confirms', () {
+      final done = finished(20254, sent.add(const Duration(seconds: 20)));
       final v = judgeUnlock(
         attempt: attempt,
         readAt: sent.add(const Duration(minutes: 5)),
         ongoing: const [],
-        finished: [finished(20254, sent.add(const Duration(seconds: 20)))],
+        finished: [done],
       );
       expect(v.verdict, UnlockVerdict.confirmed);
       expect(v.tripId, 'done-20254');
       expect(v.rideOngoing, isFalse);
+      expect(v.finishedTrip, done);
     });
 
     test('an older trip with the same bike does not confirm', () {

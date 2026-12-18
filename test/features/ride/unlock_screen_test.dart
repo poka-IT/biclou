@@ -16,6 +16,7 @@ import '../../domain/ride_builders.dart';
 import '../../state/activity_fakes.dart' show testOffers, ticketOfferId;
 import '../../state/ride_support.dart';
 import '../../support/builders.dart';
+import '../../support/fakes.dart';
 import 'harness.dart';
 
 void main() {
@@ -68,6 +69,33 @@ void main() {
     await tester.pump();
     expect(find.text('Trajet en cours'), findsOneWidget);
     expect(api.unlocks, hasLength(1));
+  });
+
+  testWidgets('keeps the screen on while waiting for a released bike to leave the dock', (
+    tester,
+  ) async {
+    final screen = FakeScreenWake();
+    final api = signedIn();
+    await pumpRide(
+      tester,
+      location: '/unlock/1?bike=101',
+      api: api,
+      stations: [here],
+      bikes: [bike(101, station: 1, stand: 6)],
+      fixes: [UserLocation(capitole, accuracy: 10, at: clock.now())],
+      screen: screen,
+    );
+    expect(screen.on, isFalse);
+
+    await swipe(tester);
+    expect(find.text('Vélo libéré'), findsOneWidget);
+    expect(screen.on, isTrue);
+
+    api.ongoing = [OngoingTrip(id: 'trip-9', bikeNumber: 101, startedAt: clock.now())];
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Trajet en cours'), findsOneWidget);
   });
 
   testWidgets('no answer from the dock: verifies without resending, then says no bike left', (

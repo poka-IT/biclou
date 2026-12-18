@@ -313,13 +313,17 @@ DateTime nextUnlockRead({required DateTime sentAt, DateTime? lastReadAt, DateTim
 
 /// The outcome of one read.
 final class UnlockJudgement {
-  const UnlockJudgement(this.verdict, {this.tripId, this.rideOngoing = false});
+  const UnlockJudgement(this.verdict, {this.tripId, this.rideOngoing = false, this.finishedTrip});
 
   final UnlockVerdict verdict;
   final String? tripId;
 
   /// The confirming trip is still running.
   final bool rideOngoing;
+
+  /// The finished trip that confirmed the unlock, when the ride already
+  /// ended before a read saw it in `trips/ongoing`.
+  final Trip? finishedTrip;
 }
 
 /// Judges [attempt] from fresh reads of `trips/ongoing` and, when they were
@@ -347,7 +351,7 @@ UnlockJudgement judgeUnlock({
   if (finished != null) {
     for (final t in finished) {
       if (t.bikeNumber == attempt.bikeNumber && recent(t.startedAt)) {
-        return UnlockJudgement(UnlockVerdict.confirmed, tripId: t.id);
+        return UnlockJudgement(UnlockVerdict.confirmed, tripId: t.id, finishedTrip: t);
       }
     }
     if (!readAt.isBefore(attempt.refuteAt)) {
@@ -375,6 +379,7 @@ final class UnlockVerifier {
     this.verdict = UnlockVerdict.pending,
     this.tripId,
     this.rideOngoing = false,
+    this.finishedTrip,
   });
 
   final UnlockAttempt attempt;
@@ -386,6 +391,7 @@ final class UnlockVerifier {
   final UnlockVerdict verdict;
   final String? tripId;
   final bool rideOngoing;
+  final Trip? finishedTrip;
 
   bool get settled => verdict != UnlockVerdict.pending;
 
@@ -406,6 +412,7 @@ final class UnlockVerifier {
       verdict: j.verdict,
       tripId: j.tripId,
       rideOngoing: j.rideOngoing,
+      finishedTrip: j.finishedTrip,
     );
   }
 

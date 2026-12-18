@@ -209,7 +209,7 @@ final class UnlockControllerProvider
   }
 }
 
-String _$unlockControllerHash() => r'649b7c2eabc78cf7d74dd6d6285e48ac25dca147';
+String _$unlockControllerHash() => r'a13afc7c3b964f1f30e313db43a593bb67206aa6';
 
 /// The unlock of the signed-in account: sends once, then follows the
 /// outcome to a certainty (docs/api.md §4.3, §4.4, §6.1).

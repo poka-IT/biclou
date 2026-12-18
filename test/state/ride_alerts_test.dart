@@ -1,19 +1,24 @@
 import 'package:biclou/core/kv_store.dart';
 import 'package:biclou/core/log/log.dart';
 import 'package:biclou/core/ride_alerts.dart';
+import 'package:biclou/data/account/models/common.dart';
 import 'package:biclou/data/account/models/trip.dart';
+import 'package:biclou/domain/ride_alerts.dart';
 import 'package:biclou/domain/stations_view.dart';
 import 'package:biclou/state/account.dart';
 import 'package:biclou/state/app_lifecycle.dart';
 import 'package:biclou/state/environment.dart';
 import 'package:biclou/state/ride_alerts.dart';
+import 'package:biclou/state/ride_unlock.dart';
 import 'package:biclou/state/session.dart';
 import 'package:biclou/state/stations.dart';
+import 'package:clock/clock.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../domain/ride_builders.dart';
 import '../support/builders.dart';
 import '../support/fakes.dart';
 import 'ride_support.dart';
@@ -398,5 +403,224 @@ void main() {
       expect(alerts.riding, isNull);
       stop(c, async);
     }, initialTime: t0);
+  });
+
+  group('unlock to ride to dock with the phone pocketed', () {
+    final theStation = station(1, mechanical: 3, docks: 4);
+    final theBike = bike(20254, station: 1, stand: 6);
+    final theSub = sub('sub-1', PlanType.lt);
+
+    ProviderContainer startFresh(FakeRideApi api, FakeRideAlerts alerts) {
+      final freshPrefs = MemoryKeyValueStore();
+      final c = ProviderContainer(
+        overrides: [
+          preferencesProvider.overrideWithValue(freshPrefs),
+          accountKeyProvider.overrideWithValue((contract: api.contract, accountId: api.accountId)),
+          accountApiProvider.overrideWithValue(api),
+          rideAlertsProvider.overrideWithValue(alerts),
+          stationsProvider.overrideWith((ref, _) => names),
+        ],
+        retry: (_, _) => null,
+      );
+      c.listen(stationsProvider('toulouse'), (_, _) {});
+      c.listen(rideWatcherProvider, (_, _) {});
+      return c;
+    }
+
+    test('starts the foreground service in front, holds the wake lock out of the front, '
+        'transitions to riding without stopping the service, and notifies on dock', () {
+      fakeAsync((async) {
+        final api = FakeRideApi();
+        final alerts = FakeRideAlerts();
+        final c = startFresh(api, alerts);
+        async.flushMicrotasks();
+        expect(alerts.calls, isEmpty);
+
+        // User releases the bike while in front: the foreground service starts
+        // immediately so Android 12+ will not refuse it once pocketed.
+        c
+            .read(unlockControllerProvider.notifier)
+            .send(subscription: theSub, station: theStation, bike: theBike);
+        async.flushMicrotasks();
+        expect(alerts.permissionRequests, 1);
+        expect(alerts.calls, ['unlocking']);
+        expect(alerts.unlocking?.bikeNumber, 20254);
+        expect(alerts.unlocking?.standNumber, 6);
+        expect(alerts.unlocking?.released, isTrue);
+        expect(alerts.awake, isEmpty, reason: 'still in front');
+
+        // User locks the screen and puts the phone away before pulling the bike.
+        c.read(appForegroundProvider.notifier).set(false);
+        async.flushMicrotasks();
+        expect(alerts.awake, [const Duration(seconds: 95) + unlockWakeMargin]);
+
+        // Bike pulled at +12 s; trip appears at +15 s while still in the pocket.
+        async.elapse(const Duration(seconds: 12));
+        api.ongoing = [
+          OngoingTrip(
+            id: 'trip-1',
+            bikeNumber: 20254,
+            startStation: 1,
+            startedAt: t0.add(const Duration(seconds: 12)),
+          ),
+        ];
+        async.elapse(const Duration(seconds: 5));
+
+        expect(c.read(unlockControllerProvider), isA<UnlockConfirmed>());
+        expect(
+          alerts.calls,
+          ['unlocking', 'riding'],
+          reason: 'transitions in place without stopping the foreground service',
+        );
+        expect(alerts.riding?.tripId, 'trip-1');
+        expect(alerts.awake.last, isNotNull);
+        expect(alerts.awake.last!.inMinutes, greaterThanOrEqualTo(59));
+
+        // User rides for 10 min and docks the bike, phone still in the pocket.
+        async.elapse(const Duration(minutes: 10));
+        api.ongoing = const [];
+        async.elapse(const Duration(seconds: 10));
+
+        expect(alerts.calls, ['unlocking', 'riding', 'docked', 'clear']);
+        expect(alerts.docked.single.tripId, 'trip-1');
+        expect(alerts.riding, isNull);
+        expect(alerts.unlocking, isNull);
+        expect(alerts.awake.last, isNull);
+        expect(c.read(rideWatcherProvider).endScreenDue, 'trip-1');
+        stop(c, async);
+      }, initialTime: t0);
+    });
+
+    test('bike never pulled: refuted unlock stops the service and frees the processor', () {
+      fakeAsync((async) {
+        final api = FakeRideApi();
+        final alerts = FakeRideAlerts();
+        final c = startFresh(api, alerts);
+        async.flushMicrotasks();
+
+        c
+            .read(unlockControllerProvider.notifier)
+            .send(subscription: theSub, station: theStation, bike: theBike);
+        async.flushMicrotasks();
+        c.read(appForegroundProvider.notifier).set(false);
+        async.flushMicrotasks();
+        expect(alerts.calls, ['unlocking']);
+        expect(alerts.awake, hasLength(1));
+
+        async.elapse(const Duration(seconds: 96));
+        expect(c.read(unlockControllerProvider), isA<UnlockRefuted>());
+        expect(alerts.calls, ['unlocking', 'clear']);
+        expect(alerts.unlocking, isNull);
+        expect(alerts.awake.last, isNull);
+        stop(c, async);
+      }, initialTime: t0);
+    });
+
+    test('notifications refused during unlock: no service, no wake lock', () {
+      fakeAsync((async) {
+        final api = FakeRideApi();
+        final alerts = FakeRideAlerts(granted: false);
+        final c = startFresh(api, alerts);
+        async.flushMicrotasks();
+
+        c
+            .read(unlockControllerProvider.notifier)
+            .send(subscription: theSub, station: theStation, bike: theBike);
+        async.flushMicrotasks();
+        c.read(appForegroundProvider.notifier).set(false);
+        async.flushMicrotasks();
+
+        expect(alerts.permissionRequests, 1);
+        expect(alerts.calls, isEmpty);
+        expect(alerts.awake, isEmpty);
+        stop(c, async);
+      }, initialTime: t0);
+    });
+
+    test('suspended through the whole ride and dock: back in front settles via history, '
+        'notifies docked and schedules the end screen', () {
+      var now = t0;
+      fakeAsync((async) {
+        withClock(Clock(() => now), () {
+          final api = FakeRideApi();
+          final alerts = FakeRideAlerts();
+          final c = startFresh(api, alerts);
+          async.flushMicrotasks();
+
+          c
+              .read(unlockControllerProvider.notifier)
+              .send(subscription: theSub, station: theStation, bike: theBike);
+          async.flushMicrotasks();
+          c.read(appForegroundProvider.notifier).set(false);
+          async.flushMicrotasks();
+
+          // Suspended for 10 min (timers frozen): user rode and docked 1 min ago.
+          now = t0.add(const Duration(minutes: 10));
+          api.finished = [
+            Trip(
+              id: 'trip-done',
+              status: TripStatus.finished,
+              bikeNumber: 20254,
+              startedAt: t0.add(const Duration(seconds: 20)),
+              endedAt: t0.add(const Duration(minutes: 9)),
+              endStation: 2,
+              endStand: 4,
+              durationMinutes: 9,
+            ),
+          ];
+
+          c.read(appForegroundProvider.notifier).set(true);
+          async.flushMicrotasks();
+
+          expect(c.read(unlockControllerProvider), isA<UnlockConfirmed>());
+          expect(alerts.docked.single.tripId, 'trip-done');
+          expect(alerts.docked.single.station, 'Station 2');
+          expect(alerts.docked.single.minutes, 9);
+          expect(c.read(rideWatcherProvider).endScreenDue, 'trip-done');
+          stop(c, async);
+        });
+      }, initialTime: t0);
+    });
+
+    test('old finished trip confirmed after a long suspension does not notify or open end screen', () {
+      var now = t0;
+      fakeAsync((async) {
+        withClock(Clock(() => now), () {
+          final api = FakeRideApi();
+          final alerts = FakeRideAlerts();
+          final c = startFresh(api, alerts);
+          async.flushMicrotasks();
+
+          c
+              .read(unlockControllerProvider.notifier)
+              .send(subscription: theSub, station: theStation, bike: theBike);
+          async.flushMicrotasks();
+          c.read(appForegroundProvider.notifier).set(false);
+          async.flushMicrotasks();
+
+          // Suspended for 40 min: trip ended 30 min ago (outside endScreenOpenWindow).
+          now = t0.add(const Duration(minutes: 40));
+          api.finished = [
+            Trip(
+              id: 'trip-old',
+              status: TripStatus.finished,
+              bikeNumber: 20254,
+              startedAt: t0.add(const Duration(seconds: 20)),
+              endedAt: t0.add(const Duration(minutes: 10)),
+              endStation: 2,
+              durationMinutes: 10,
+            ),
+          ];
+
+          c.read(appForegroundProvider.notifier).set(true);
+          async.flushMicrotasks();
+
+          expect(c.read(unlockControllerProvider), isA<UnlockConfirmed>());
+          expect(alerts.docked, isEmpty);
+          expect(c.read(rideWatcherProvider).endScreenDue, isNull);
+          stop(c, async);
+        });
+      }, initialTime: t0);
+    });
   });
 }

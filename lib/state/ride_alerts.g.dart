@@ -113,7 +113,7 @@ final class RideWatcherProvider
   }
 }
 
-String _$rideWatcherHash() => r'bdf22874f540b8877fd90d5247ddd5ca78b32d60';
+String _$rideWatcherHash() => r'ea9cc53d0976f16c1ef124bcaa1456cff7137968';
 
 /// Follows the rides of the signed-in account for the whole session, in
 /// front and in the background, and keeps the system notifications in step

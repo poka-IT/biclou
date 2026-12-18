@@ -566,6 +566,8 @@
   "rideAlertStillTitle": "Trajet toujours ouvert après {hours} h",
   "@rideAlertStillTitle": {"placeholders": {"hours": {"type": "int"}}},
   "rideAlertStillBody": "Si le vélo est raccroché, raccrochez-le de nouveau jusqu'au voyant vert. Ouvrez Biclou pour suivre le trajet.",
+  "rideAlertReleasedNoStand": "Retirez le vélo {bike}",
+  "@rideAlertReleasedNoStand": {"placeholders": {"bike": {"type": "int"}}},
 
   "ratingQuestion": "Comment était le vélo {bike} ?",
   "@ratingQuestion": {"placeholders": {"bike": {"type": "int"}}},

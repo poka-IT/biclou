@@ -4,8 +4,11 @@ import 'package:biclou/data/account/models/common.dart';
 import 'package:biclou/data/account/models/trip.dart';
 import 'package:biclou/data/api/api_client.dart';
 import 'package:biclou/domain/ride_pending.dart';
+import 'package:biclou/state/app_lifecycle.dart';
+import 'package:biclou/state/ride.dart';
 import 'package:biclou/state/ride_pending.dart';
 import 'package:biclou/state/ride_unlock.dart';
+import 'package:clock/clock.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -280,6 +283,94 @@ void main() {
       expect(flow(c), isA<UnlockIdle>());
       expect(api.ongoingReads, 0);
       expect(PendingWriteStore(prefs).load(), hasLength(1));
+    });
+  });
+
+  test('returning to the front reads at once instead of waiting for a frozen timer', () {
+    var now = t0;
+    fakeAsync((async) {
+      withClock(Clock(() => now), () {
+        final api = FakeRideApi();
+        final c = rideContainer(api);
+        final sub = c.listen(unlockControllerProvider, (_, _) {});
+        async.flushMicrotasks();
+
+        ctrl(c).send(subscription: theSub, station: theStation, bike: theBike);
+        async.flushMicrotasks();
+        expect(flow(c), isA<UnlockReleased>());
+
+        // Phone goes to sleep before the first timer fires; wall clock
+        // advances 30 s while monotonic timers stay frozen.
+        c.read(appForegroundProvider.notifier).set(false);
+        now = t0.add(const Duration(seconds: 30));
+        api.ongoing = [
+          OngoingTrip(id: 'trip-1', bikeNumber: 20254, startedAt: t0.add(const Duration(seconds: 12))),
+        ];
+
+        c.read(appForegroundProvider.notifier).set(true);
+        async.flushMicrotasks();
+        final done = flow(c) as UnlockConfirmed;
+        expect(done.tripId, 'trip-1');
+        expect(done.rideOngoing, isTrue);
+
+        sub.close();
+        c.dispose();
+        async.flushTimers();
+      });
+    }, initialTime: t0);
+  });
+
+  test('an ongoing trip seen by ongoingRides confirms the unlock at once', () {
+    final api = FakeRideApi();
+    run(api, (async, c) {
+      final ridesSub = c.listen(ongoingRidesProvider, (_, _) {});
+      async.flushMicrotasks();
+      expect(api.ongoingReads, 1);
+
+      ctrl(c).send(subscription: theSub, station: theStation, bike: theBike);
+      async.flushMicrotasks();
+      expect(flow(c), isA<UnlockReleased>());
+
+      // Another read (e.g. resume invalidation) populates ongoingRides before
+      // the unlock timer fires.
+      api.ongoing = [
+        OngoingTrip(id: 'trip-1', bikeNumber: 20254, startedAt: t0.add(const Duration(seconds: 1))),
+      ];
+      c.invalidate(ongoingRidesProvider);
+      async.elapse(Duration.zero);
+
+      final done = flow(c) as UnlockConfirmed;
+      expect(done.tripId, 'trip-1');
+      expect(done.rideOngoing, isTrue);
+      ridesSub.close();
+    });
+  });
+
+  test('confirming an ongoing trip hands it to ongoingRides at once without an extra read', () {
+    final api = FakeRideApi();
+    run(api, (async, c) {
+      final ridesSub = c.listen(ongoingRidesProvider, (_, _) {});
+      async.flushMicrotasks();
+      expect(api.ongoingReads, 1);
+
+      ctrl(c).send(subscription: theSub, station: theStation, bike: theBike);
+      async.flushMicrotasks();
+      api.ongoing = [
+        OngoingTrip(id: 'trip-1', bikeNumber: 20254, startedAt: t0.add(const Duration(seconds: 1))),
+      ];
+
+      // Unlock verification reads at +2 s and hands the trips straight to
+      // ongoingRides: no second HTTP request, and polling switches to 5 s.
+      async.elapse(const Duration(seconds: 2));
+      expect(flow(c), isA<UnlockConfirmed>());
+      expect(c.read(ongoingRidesProvider).value?.single.id, 'trip-1');
+      expect(api.ongoingReads, 2);
+
+      async.elapse(const Duration(seconds: 4));
+      expect(api.ongoingReads, 2);
+      async.elapse(const Duration(seconds: 1));
+      expect(api.ongoingReads, 3, reason: 'switched from 60 s idle to 5 s riding pace');
+      ridesSub.close();
     });
   });
 }

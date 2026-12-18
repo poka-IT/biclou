@@ -13,6 +13,7 @@ import '../data/stations/station.dart';
 import '../domain/ride_pending.dart';
 import '../domain/unlock.dart';
 import 'account.dart';
+import 'app_lifecycle.dart';
 import 'ride.dart';
 import 'ride_pending.dart';
 import 'session.dart';
@@ -78,12 +79,21 @@ final class UnlockVerifying extends UnlockFlow {
 
 /// A trip with this bike started.
 final class UnlockConfirmed extends UnlockFlow {
-  const UnlockConfirmed(this.write, {required this.tripId, required this.rideOngoing});
+  const UnlockConfirmed(
+    this.write, {
+    required this.tripId,
+    required this.rideOngoing,
+    this.finishedTrip,
+  });
 
   @override
   final PendingWrite write;
   final String? tripId;
   final bool rideOngoing;
+
+  /// The finished trip that confirmed the unlock, when the ride already
+  /// ended before a read saw it in `trips/ongoing`.
+  final Trip? finishedTrip;
 }
 
 /// No trip in time (`UnlockAttempt.refuteAt`): the bike stayed docked or
@@ -144,6 +154,8 @@ class UnlockController extends _$UnlockController {
 
   Timer? _timer;
   Timer? _holdTimer;
+  bool _reading = false;
+  String? _settlingId;
 
   /// Closes the keep-alive link taken while an outcome is open.
   void Function()? _hold;
@@ -151,14 +163,29 @@ class UnlockController extends _$UnlockController {
   @override
   UnlockFlow build() {
     ref.watch(accountApiProvider);
+    _reading = false;
+    _settlingId = null;
     ref.onDispose(() {
       _timer?.cancel();
       _timer = null;
+      _reading = false;
+      _settlingId = null;
       _release();
     });
     // Keeps the pending records alive with this controller, without
     // rebuilding it on each change.
     ref.listen(ridePendingWritesProvider, (_, _) {});
+    // Returning to the front after sleep: Dart's monotonic timers freeze
+    // while the processor sleeps, so read at once instead of waiting out a
+    // stale countdown.
+    ref.listen(appForegroundProvider, (previous, next) {
+      if (previous == false && next) _onResume();
+    });
+    // Any fresh ongoing-trips read (e.g. from the ride watcher on resume)
+    // settles a matching unlock at once, without waiting for our own timer.
+    ref.listen(ongoingRidesProvider, (_, next) {
+      if (next case AsyncData(:final value?)) unawaited(_onOngoing(value));
+    }, weak: true);
     final pending = ref.read(ridePendingWritesProvider.notifier).blocking(PendingWriteKind.unlock);
     if (pending == null) return const UnlockIdle();
     final verifier = UnlockVerifier(pending.attempt);
@@ -276,7 +303,46 @@ class UnlockController extends _$UnlockController {
     _timer = Timer(delay.isNegative ? Duration.zero : delay, _read);
   }
 
+  void _onResume() {
+    if (_reading) return;
+    if (state is! UnlockReleased && state is! UnlockVerifying) return;
+    _timer?.cancel();
+    _timer = null;
+    unawaited(_read());
+  }
+
+  Future<void> _onOngoing(List<OngoingTrip> ongoing) async {
+    final flow = state;
+    final verifier = switch (flow) {
+      UnlockReleased(:final verifier) || UnlockVerifying(:final verifier) => verifier,
+      _ => null,
+    };
+    final write = flow.write;
+    if (verifier == null || write == null || _settlingId == write.id) return;
+    final j = judgeUnlock(
+      attempt: verifier.attempt,
+      readAt: clock.now().toUtc(),
+      ongoing: ongoing,
+    );
+    if (j.verdict != UnlockVerdict.confirmed) return;
+    _settlingId = write.id;
+    _timer?.cancel();
+    _timer = null;
+    log.i('ride', 'unlock outcome: confirmed from ongoing rides', {
+      ..._logData(write),
+      'rideOngoing': j.rideOngoing,
+    });
+    final pending = ref.read(ridePendingWritesProvider.notifier);
+    await _persist(() => pending.remove(write.id));
+    if (!_isCurrent(write)) return;
+    ref
+      ..invalidate(rideSubscriptionsProvider)
+      ..invalidate(rideBookingProvider);
+    _settle(UnlockConfirmed(write, tripId: j.tripId, rideOngoing: j.rideOngoing));
+  }
+
   Future<void> _read() async {
+    if (_reading) return;
     final flow = state;
     final verifier = switch (flow) {
       UnlockReleased(:final verifier) || UnlockVerifying(:final verifier) => verifier,
@@ -286,11 +352,13 @@ class UnlockController extends _$UnlockController {
     final api = ref.read(accountApiProvider);
     if (verifier == null || write == null || api == null) return;
 
+    _reading = true;
     final at = clock.now().toUtc();
+    List<OngoingTrip>? ongoing;
     UnlockVerifier next;
     AppFailure? readFailure;
     try {
-      final ongoing = await api.ongoingTrips();
+      ongoing = await api.ongoingTrips();
       final finished = ongoingConfirms(verifier.attempt, ongoing, at)
           ? null
           : await api.trips(statuses: const {TripStatus.finished}, page: 0, size: 10);
@@ -299,6 +367,8 @@ class UnlockController extends _$UnlockController {
       readFailure = AppFailure.from(e, st, 'unlock.verify');
       log.failure('ride', readFailure, 'unlock verification read failed');
       next = verifier.readFailed(at);
+    } finally {
+      _reading = false;
     }
     if (!identical(state, flow)) return;
     log.i('ride', 'unlock verification read', {
@@ -311,17 +381,33 @@ class UnlockController extends _$UnlockController {
     final pending = ref.read(ridePendingWritesProvider.notifier);
     switch (next.verdict) {
       case UnlockVerdict.confirmed:
+        _settlingId = write.id;
         log.i('ride', 'unlock outcome: confirmed', {
           ..._logData(write),
           'rideOngoing': next.rideOngoing,
         });
         await _persist(() => pending.remove(write.id));
         if (!_isCurrent(write)) return;
+        // Hand the freshly read ongoing trips to ongoingRides BEFORE
+        // settling: RideWatcher receives the started ride first and updates
+        // its foreground service in place instead of stopping it.
+        if (ongoing != null && ref.read(ongoingRidesProvider.exists)) {
+          ref.read(ongoingRidesProvider.notifier).report(ongoing);
+        } else {
+          ref.invalidate(ongoingRidesProvider);
+        }
         ref
-          ..invalidate(ongoingRidesProvider)
           ..invalidate(rideSubscriptionsProvider)
           ..invalidate(rideBookingProvider);
-        _settle(UnlockConfirmed(write, tripId: next.tripId, rideOngoing: next.rideOngoing));
+        if (!next.rideOngoing) ref.invalidate(rideRatingInvitationProvider);
+        _settle(
+          UnlockConfirmed(
+            write,
+            tripId: next.tripId,
+            rideOngoing: next.rideOngoing,
+            finishedTrip: next.finishedTrip,
+          ),
+        );
       case UnlockVerdict.refuted:
         log.i('ride', 'unlock outcome: refuted, no trip in time', {
           ..._logData(write),

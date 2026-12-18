@@ -1,6 +1,7 @@
 import 'package:biclou/core/geo.dart';
 import 'package:biclou/core/kv_store.dart';
 import 'package:biclou/core/pref_keys.dart';
+import 'package:biclou/core/screen_wake.dart';
 import 'package:biclou/data/account/models/defect.dart';
 import 'package:biclou/data/account/models/offer.dart';
 import 'package:biclou/data/account/models/rewards.dart';
@@ -66,6 +67,7 @@ Future<GoRouter> pumpRide(
   List<DefectTypeGroup> groups = const [],
   List<UserLocation> fixes = const [],
   Map<int, Offer> offers = const {},
+  ScreenWake? screen,
   List<Override> overrides = const [],
   List<RouteBase> extra = const [],
   Map<String, String> prefs = const {},
@@ -88,6 +90,7 @@ Future<GoRouter> pumpRide(
         ...testOverrides(
           prefs: MemoryKeyValueStore({PrefKeys.city: city.name, ...prefs}),
           location: FakeLocationSource(fixes: fixes),
+          screen: screen,
         ),
         currentContractProvider.overrideWithValue(city),
         accountKeyProvider.overrideWithValue(

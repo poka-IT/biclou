@@ -173,8 +173,12 @@ final class FakeRideAlerts implements RideAlerts {
   /// The ride in progress notification now: null when none.
   RidingAlert? riding;
 
-  /// Every call, in order: `riding`, `clear`, `docked`, `cancel`, `still`.
+  /// The unlock in progress notification now: null when none.
+  UnlockingAlert? unlocking;
+
+  /// Every call, in order: `unlocking`, `riding`, `clear`, `docked`, `cancel`, `still`.
   final calls = <String>[];
+  final unlockingShown = <UnlockingAlert>[];
   final ridingShown = <RidingAlert>[];
   final docked = <DockedAlert>[];
   final cancelled = <String>[];
@@ -189,16 +193,26 @@ final class FakeRideAlerts implements RideAlerts {
   }
 
   @override
+  Future<void> showUnlocking(UnlockingAlert alert) async {
+    calls.add('unlocking');
+    unlockingShown.add(alert);
+    unlocking = alert;
+    riding = null;
+  }
+
+  @override
   Future<void> showRiding(RidingAlert alert) async {
     calls.add('riding');
     ridingShown.add(alert);
     riding = alert;
+    unlocking = null;
   }
 
   @override
   Future<void> clearRiding() async {
     calls.add('clear');
     riding = null;
+    unlocking = null;
   }
 
   /// The span of each [keepAwake] call, in order (not in [calls]).

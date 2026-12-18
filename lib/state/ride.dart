@@ -40,25 +40,52 @@ Future<List<Subscription>?> rideSubscriptions(Ref ref) async {
 /// The timer is armed after the answer, since its period depends on it;
 /// requests never overlap and the previous value stays shown meanwhile.
 @riverpod
-Future<List<OngoingTrip>?> ongoingRides(Ref ref) async {
-  final api = ref.watch(accountApiProvider);
-  if (api == null) return null;
-  Timer? timer;
-  ref.onDispose(() => timer?.cancel());
-  try {
-    final trips = await api.ongoingTrips();
-    if (ref.mounted) {
-      final period = ongoingPollPeriod(
-        trips,
-        foreground: ref.read(appForegroundProvider),
-        now: clock.now(),
-      );
-      timer = Timer(period, ref.invalidateSelf);
+class OngoingRides extends _$OngoingRides {
+  int _generation = 0;
+  Timer? _timer;
+
+  @override
+  Future<List<OngoingTrip>?> build() async {
+    final generation = ++_generation;
+    _timer?.cancel();
+    _timer = null;
+    final api = ref.watch(accountApiProvider);
+    ref.onDispose(() {
+      _generation++;
+      _timer?.cancel();
+      _timer = null;
+    });
+    if (api == null) return null;
+    try {
+      final trips = await api.ongoingTrips();
+      if (generation != _generation || !ref.mounted) return state.value;
+      _arm(trips);
+      return trips;
+    } catch (_) {
+      if (generation != _generation || !ref.mounted) return state.value;
+      _timer = Timer(failedPollPeriod, ref.invalidateSelf);
+      rethrow;
     }
-    return trips;
-  } catch (_) {
-    if (ref.mounted) timer = Timer(failedPollPeriod, ref.invalidateSelf);
-    rethrow;
+  }
+
+  /// Replaces the known rides with a fresh list another provider (such as
+  /// unlock verification) just read, and re-arms the poll timer on its new
+  /// pace without sending a second request.
+  void report(List<OngoingTrip> trips) {
+    if (!ref.mounted || ref.read(accountApiProvider) == null) return;
+    _generation++;
+    state = AsyncData(trips);
+    _arm(trips);
+  }
+
+  void _arm(List<OngoingTrip> trips) {
+    _timer?.cancel();
+    final period = ongoingPollPeriod(
+      trips,
+      foreground: ref.read(appForegroundProvider),
+      now: clock.now(),
+    );
+    _timer = Timer(period, ref.invalidateSelf);
   }
 }
 

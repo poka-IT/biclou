@@ -9,6 +9,7 @@ import '../core/ride_alerts.dart';
 import '../data/account/models/trip.dart';
 import '../data/stations/station.dart';
 import 'ride.dart';
+import 'ride_pending.dart';
 
 // ---------------------------------------------------------------------------
 // Reading trips/ongoing
@@ -50,20 +51,44 @@ Duration ongoingPollPeriod(
 /// hour.
 const rideWakeLimit = Duration(hours: 1);
 
-/// Until when the processor is kept running during a ride, out of the front
-/// (screen off included): [rideWakeLimit] after the latest start. Without
+/// Margin past [UnlockAttempt.refuteAt] while keeping the processor awake
+/// during unlock verification: lets the last read finish before sleeping.
+const unlockWakeMargin = Duration(seconds: 15);
+
+/// Hard cap on how long an unsettled unlock holds the processor awake out
+/// of the front (even offline, it never leaks battery).
+const unlockWakeLimit = Duration(minutes: 3);
+
+/// Until when an active unlock keeps the processor running out of the
+/// front: [unlockWakeMargin] past its refutation instant, capped at
+/// [unlockWakeLimit] after the send.
+DateTime unlockWakeUntil(PendingWrite write) {
+  final target = write.attempt.refuteAt.add(unlockWakeMargin);
+  final cap = write.sentAt.add(unlockWakeLimit);
+  return target.isBefore(cap) ? target : cap;
+}
+
+/// Until when the processor is kept running during a ride or an active
+/// unlock, out of the front (screen off included): the later of
+/// [rideWakeLimit] after the latest trip start and [unlockUntil]. Without
 /// it, Android sleeps with the screen off and the background reads wait for
 /// the next wake-up: Dart's timers count `CLOCK_MONOTONIC`, which stops
 /// while the device sleeps. Null lets it sleep: in front, where the screen
-/// keeps it awake; no ride; a ride without a start time; past the limit.
+/// keeps it awake; nothing to follow; past the limit.
 DateTime? rideWakeUntil(
   List<OngoingTrip> trips, {
   required bool foreground,
   required DateTime now,
+  DateTime? unlockUntil,
 }) {
   if (foreground) return null;
-  final until = currentTrip(trips)?.startedAt?.add(rideWakeLimit);
-  return until != null && now.isBefore(until) ? until : null;
+  final rideUntil = currentTrip(trips)?.startedAt?.add(rideWakeLimit);
+  final candidates = [
+    if (rideUntil != null && now.isBefore(rideUntil)) rideUntil,
+    if (unlockUntil != null && now.isBefore(unlockUntil)) unlockUntil,
+  ];
+  if (candidates.isEmpty) return null;
+  return candidates.reduce((a, b) => a.isAfter(b) ? a : b);
 }
 
 /// The latest started of [trips] began [rideWatchLimit] ago or more. A
@@ -125,6 +150,18 @@ int _minutesUp(DateTime start, DateTime end) {
 
 // ---------------------------------------------------------------------------
 // The notifications
+
+/// The unlocking notification for an active [PendingWrite], or null when
+/// no unlock is awaiting its trip start.
+UnlockingAlert? unlockingAlert(PendingWrite? write) => write == null
+    ? null
+    : UnlockingAlert(
+        tripId: write.id,
+        stationNumber: write.stationNumber,
+        bikeNumber: write.bikeNumber,
+        standNumber: write.standNumber,
+        released: write.released,
+      );
 
 /// The ride in progress notification for [trips]: the latest started trip
 /// (as the ride screen), and how many bikes the account rides. Null when
@@ -224,3 +261,8 @@ const endScreenOpenWindow = Duration(minutes: 15);
 
 bool opensEndScreen(EndedRide ended, DateTime now) =>
     now.isBefore(ended.seenAt.add(endScreenOpenWindow));
+
+/// Whether [trip] ended recently enough to show its end notification and
+/// open its end screen when confirmed straight from the history.
+bool recentFinishedTrip(Trip trip, DateTime now) =>
+    trip.endedAt != null && now.isBefore(trip.endedAt!.add(endScreenOpenWindow));

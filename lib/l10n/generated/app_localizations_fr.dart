@@ -1763,6 +1763,11 @@ class L10nFr extends L10n {
       'Si le vélo est raccroché, raccrochez-le de nouveau jusqu\'au voyant vert. Ouvrez Biclou pour suivre le trajet.';
 
   @override
+  String rideAlertReleasedNoStand(int bike) {
+    return 'Retirez le vélo $bike';
+  }
+
+  @override
   String ratingQuestion(int bike) {
     return 'Comment était le vélo $bike ?';
   }

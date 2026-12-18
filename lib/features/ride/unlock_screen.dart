@@ -40,6 +40,7 @@ import '../station/station_panel.dart';
 import 'booking.dart';
 import 'defect_picker.dart';
 import 'group_widgets.dart';
+import 'keep_screen_on.dart';
 import 'ride_widgets.dart';
 
 /// "Libérer un vélo" (mockup 04): the bike, the conditions, then a swipe
@@ -227,17 +228,20 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
         _ => _prepare(context, flow),
       };
     }
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            ScreenHeader(
-              title: widget.friend ? l.unlockFriendTitle : l.unlockTitle,
-              onLeading: _close,
-              leadingTooltip: l.close,
-            ),
-            Expanded(child: body),
-          ],
+    return KeepScreenOn(
+      when: flow is UnlockReleased || flow is UnlockVerifying,
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              ScreenHeader(
+                title: widget.friend ? l.unlockFriendTitle : l.unlockTitle,
+                onLeading: _close,
+                leadingTooltip: l.close,
+              ),
+              Expanded(child: body),
+            ],
+          ),
         ),
       ),
     );

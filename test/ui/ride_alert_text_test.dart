@@ -75,7 +75,37 @@ void main() {
     expect(text.body, contains('raccrochez-le de nouveau'));
   });
 
+  group('unlocking', () {
+    test('released bike with stand, without stand, and verifying', () {
+      expect(
+        wording.text(
+          const UnlockingAlert(
+            tripId: 'u',
+            stationNumber: 59,
+            bikeNumber: 20254,
+            standNumber: 6,
+            released: true,
+          ),
+        ),
+        (title: 'Vélo libéré', body: 'Retirez le vélo 20254 de la borne 06'),
+      );
+      expect(
+        wording.text(
+          const UnlockingAlert(tripId: 'u', stationNumber: 59, bikeNumber: 20254, released: true),
+        ),
+        (title: 'Vélo libéré', body: 'Retirez le vélo 20254'),
+      );
+      expect(
+        wording.text(
+          const UnlockingAlert(tripId: 'u', stationNumber: 59, bikeNumber: 20254, released: false),
+        ),
+        (title: 'Libération en vérification', body: 'Vélo 20254'),
+      );
+    });
+  });
+
   test('channel names', () {
+    expect(wording.channelName(RideAlertKind.unlocking), 'Trajet en cours');
     expect(wording.channelName(RideAlertKind.riding), 'Trajet en cours');
     expect(wording.channelName(RideAlertKind.docked), 'Fin de trajet');
   });
@@ -83,6 +113,10 @@ void main() {
   test('no em dash nor en dash in any text', () {
     final dashes = String.fromCharCodes(const [0x2013, 0x2014]).split('');
     final texts = [
+      wording.text(
+        const UnlockingAlert(tripId: 'u', stationNumber: 59, bikeNumber: 1, standNumber: 6),
+      ),
+      wording.text(const UnlockingAlert(tripId: 'u', stationNumber: 59, bikeNumber: 1, released: false)),
       wording.text(RidingAlert(tripId: 't', startedAt: start, bikeNumber: 1, startStation: 'A')),
       wording.text(const DockedAlert(tripId: 't', minutes: 3, station: 'A', stand: 1)),
       wording.text(const StillRidingAlert(tripId: 't', after: Duration(hours: 3))),

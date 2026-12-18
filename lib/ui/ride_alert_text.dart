@@ -12,6 +12,7 @@ final class L10nRideAlertWording implements RideAlertWording {
 
   @override
   RideAlertText text(RideAlert alert) => switch (alert) {
+    UnlockingAlert() => _unlocking(alert),
     RidingAlert() => (title: l.rideAlertRidingTitle(alert.bikes), body: _riding(alert)),
     DockedAlert() => (title: l.rideEndTitle, body: _docked(alert)),
     StillRidingAlert(:final after) => (
@@ -22,9 +23,22 @@ final class L10nRideAlertWording implements RideAlertWording {
 
   @override
   String channelName(RideAlertKind kind) => switch (kind) {
-    RideAlertKind.riding => l.rideAlertChannelRiding,
+    RideAlertKind.unlocking || RideAlertKind.riding => l.rideAlertChannelRiding,
     RideAlertKind.docked => l.rideAlertChannelDocked,
   };
+
+  RideAlertText _unlocking(UnlockingAlert a) {
+    if (!a.released) {
+      return (title: l.rideBannerVerifying, body: l.rideBannerRidingBody(a.bikeNumber));
+    }
+    final stand = a.standNumber;
+    return (
+      title: l.rideBannerReleased,
+      body: stand == null
+          ? l.rideAlertReleasedNoStand(a.bikeNumber)
+          : l.rideBannerReleasedBody(a.bikeNumber, stand.toString().padLeft(2, '0')),
+    );
+  }
 
   String _riding(RidingAlert a) {
     final time = Fmt.time(a.startedAt);

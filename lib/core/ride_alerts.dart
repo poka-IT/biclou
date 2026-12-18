@@ -16,6 +16,47 @@ sealed class RideAlert {
   RideAlertTap get tap;
 }
 
+/// An unlock awaiting its trip start (dock released the bike, or its
+/// answer was lost): holds the Android foreground service open from the
+/// moment the user releases in front, so locking the phone before pulling
+/// the bike neither freezes the verification nor hits Android 12+'s
+/// refusal to start a service from the background.
+final class UnlockingAlert extends RideAlert {
+  const UnlockingAlert({
+    required super.tripId,
+    required this.stationNumber,
+    required this.bikeNumber,
+    this.standNumber,
+    this.released = true,
+  });
+
+  final int stationNumber;
+  final int bikeNumber;
+  final int? standNumber;
+
+  /// True once the dock answered `OK`, false while an uncertain answer is
+  /// being verified.
+  final bool released;
+
+  @override
+  RideAlertTap get tap => RideAlertTap(RideAlertKind.unlocking, '$stationNumber/$bikeNumber');
+
+  @override
+  bool operator ==(Object other) =>
+      other is UnlockingAlert &&
+      other.tripId == tripId &&
+      other.stationNumber == stationNumber &&
+      other.bikeNumber == bikeNumber &&
+      other.standNumber == standNumber &&
+      other.released == released;
+
+  @override
+  int get hashCode => Object.hash(tripId, stationNumber, bikeNumber, standNumber, released);
+
+  @override
+  String toString() => 'UnlockingAlert($tripId, bike: $bikeNumber, released: $released)';
+}
+
 /// The ride in progress: a running chronometer from [startedAt], the bike
 /// and where it was taken. Stays while the ride lasts.
 final class RidingAlert extends RideAlert {
@@ -122,7 +163,7 @@ final class StillRidingAlert extends RideAlert {
   int get hashCode => Object.hash(tripId, after, bikeNumber);
 }
 
-enum RideAlertKind { riding, docked }
+enum RideAlertKind { unlocking, riding, docked }
 
 /// What the user tapped: the ride in progress, or the end of a trip.
 final class RideAlertTap {
@@ -174,6 +215,12 @@ abstract interface class RideAlerts {
   /// Asks the user to allow notifications, where the system asks (Android
   /// 13 and later, iOS). True when allowed, also when already granted.
   Future<bool> requestPermission();
+
+  /// Shows or updates an unlock awaiting its trip start. On Android it
+  /// starts the same foreground service as [showRiding] while the app is
+  /// still in front, so the service is already running if the trip starts
+  /// with the phone in a pocket.
+  Future<void> showUnlocking(UnlockingAlert alert);
 
   /// Shows or updates the ride in progress. On Android it runs a
   /// foreground service: the app keeps following the ride in the

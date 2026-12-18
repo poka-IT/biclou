@@ -106,12 +106,29 @@ final class LocalRideAlerts implements RideAlerts {
   }
 
   @override
-  Future<void> showRiding(RidingAlert alert) => _guard('ride notification', () async {
-    if (!Platform.isAndroid) return;
-    final android = _android;
-    if (android == null) return;
-    final text = wording.text(alert);
-    final details = AndroidNotificationDetails(
+  Future<void> showUnlocking(UnlockingAlert alert) => _showForeground(
+    'unlock notification',
+    alert,
+    AndroidNotificationDetails(
+      _ridingChannel,
+      wording.channelName(RideAlertKind.unlocking),
+      icon: _icon,
+      color: _accent,
+      importance: Importance.low,
+      priority: Priority.low,
+      category: AndroidNotificationCategory.status,
+      visibility: NotificationVisibility.public,
+      ongoing: true,
+      autoCancel: false,
+      onlyAlertOnce: true,
+    ),
+  );
+
+  @override
+  Future<void> showRiding(RidingAlert alert) => _showForeground(
+    'ride notification',
+    alert,
+    AndroidNotificationDetails(
       _ridingChannel,
       wording.channelName(RideAlertKind.riding),
       icon: _icon,
@@ -127,7 +144,18 @@ final class LocalRideAlerts implements RideAlerts {
       showWhen: true,
       when: alert.startedAt.millisecondsSinceEpoch,
       usesChronometer: true,
-    );
+    ),
+  );
+
+  Future<void> _showForeground(
+    String what,
+    RideAlert alert,
+    AndroidNotificationDetails details,
+  ) => _guard(what, () async {
+    if (!Platform.isAndroid) return;
+    final android = _android;
+    if (android == null) return;
+    final text = wording.text(alert);
     final payload = alert.tap.encode();
     if (!_serviceRunning) {
       try {

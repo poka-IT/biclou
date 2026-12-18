@@ -2666,6 +2666,12 @@ abstract class L10n {
   /// **'Si le vélo est raccroché, raccrochez-le de nouveau jusqu\'au voyant vert. Ouvrez Biclou pour suivre le trajet.'**
   String get rideAlertStillBody;
 
+  /// No description provided for @rideAlertReleasedNoStand.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirez le vélo {bike}'**
+  String rideAlertReleasedNoStand(int bike);
+
   /// No description provided for @ratingQuestion.
   ///
   /// In fr, this message translates to:

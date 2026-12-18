@@ -69,7 +69,7 @@ String _$rideSubscriptionsHash() => r'4479250bd0cd3634aa1dc1eb685cec32059d56f7';
 /// The timer is armed after the answer, since its period depends on it;
 /// requests never overlap and the previous value stays shown meanwhile.
 
-@ProviderFor(ongoingRides)
+@ProviderFor(OngoingRides)
 final ongoingRidesProvider = OngoingRidesProvider._();
 
 /// The trips in progress on the account, the user's and their friends'
@@ -83,17 +83,8 @@ final ongoingRidesProvider = OngoingRidesProvider._();
 ///
 /// The timer is armed after the answer, since its period depends on it;
 /// requests never overlap and the previous value stays shown meanwhile.
-
 final class OngoingRidesProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<OngoingTrip>?>,
-          List<OngoingTrip>?,
-          FutureOr<List<OngoingTrip>?>
-        >
-    with
-        $FutureModifier<List<OngoingTrip>?>,
-        $FutureProvider<List<OngoingTrip>?> {
+    extends $AsyncNotifierProvider<OngoingRides, List<OngoingTrip>?> {
   /// The trips in progress on the account, the user's and their friends'
   /// (one account may ride several bikes, docs/api.md §6.7), polled while
   /// listened to: in front, every [ridePollPeriod] during a ride, every
@@ -121,17 +112,41 @@ final class OngoingRidesProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<OngoingTrip>?> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<List<OngoingTrip>?> create(Ref ref) {
-    return ongoingRides(ref);
-  }
+  OngoingRides create() => OngoingRides();
 }
 
-String _$ongoingRidesHash() => r'c40b365b4192e3e409fcec8dc334e6b20bac50d8';
+String _$ongoingRidesHash() => r'c82bb0ed27ff2586d7240001da0f977389f8c580';
+
+/// The trips in progress on the account, the user's and their friends'
+/// (one account may ride several bikes, docs/api.md §6.7), polled while
+/// listened to: in front, every [ridePollPeriod] during a ride, every
+/// [idlePollPeriod] otherwise (a ride started with a card at the dock shows
+/// up too); in the background at [ongoingPollPeriod]'s slower pace;
+/// [failedPollPeriod] after a failure (docs/api.md §6.3). Null when signed
+/// out. The ride alerts (lib/state/ride_alerts.dart) listen to it for the
+/// whole session.
+///
+/// The timer is armed after the answer, since its period depends on it;
+/// requests never overlap and the previous value stays shown meanwhile.
+
+abstract class _$OngoingRides extends $AsyncNotifier<List<OngoingTrip>?> {
+  FutureOr<List<OngoingTrip>?> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref as $Ref<AsyncValue<List<OngoingTrip>?>, List<OngoingTrip>?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<List<OngoingTrip>?>, List<OngoingTrip>?>,
+              AsyncValue<List<OngoingTrip>?>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
 
 /// The trip the ride screens follow: the latest started of
 /// [ongoingRides]. Null when signed out or not riding.
@@ -581,7 +596,9 @@ final class RideOffersFamily extends $Family
 /// The last trip when it can still be rated (docs/api.md §6.4) and its
 /// invitation was not closed on the map ([dismiss]), else null. Read once,
 /// again when a followed ride ends, and dropped when the 3-hour window
-/// closes.
+/// closes: by a timer, and on the way back to the front, since the timer
+/// may not have fired out of the front (an invitation still shown 16 min
+/// after its window, 2026-12-16).
 
 @ProviderFor(RideRatingInvitation)
 final rideRatingInvitationProvider = RideRatingInvitationProvider._();
@@ -589,13 +606,17 @@ final rideRatingInvitationProvider = RideRatingInvitationProvider._();
 /// The last trip when it can still be rated (docs/api.md §6.4) and its
 /// invitation was not closed on the map ([dismiss]), else null. Read once,
 /// again when a followed ride ends, and dropped when the 3-hour window
-/// closes.
+/// closes: by a timer, and on the way back to the front, since the timer
+/// may not have fired out of the front (an invitation still shown 16 min
+/// after its window, 2026-12-16).
 final class RideRatingInvitationProvider
     extends $AsyncNotifierProvider<RideRatingInvitation, Trip?> {
   /// The last trip when it can still be rated (docs/api.md §6.4) and its
   /// invitation was not closed on the map ([dismiss]), else null. Read once,
   /// again when a followed ride ends, and dropped when the 3-hour window
-  /// closes.
+  /// closes: by a timer, and on the way back to the front, since the timer
+  /// may not have fired out of the front (an invitation still shown 16 min
+  /// after its window, 2026-12-16).
   RideRatingInvitationProvider._()
     : super(
         from: null,
@@ -616,12 +637,14 @@ final class RideRatingInvitationProvider
 }
 
 String _$rideRatingInvitationHash() =>
-    r'7e645bf374a6afbe3caf046eabed56de878bbc78';
+    r'ef241bcf1b43644bd96ada9a11938c641ee5d69a';
 
 /// The last trip when it can still be rated (docs/api.md §6.4) and its
 /// invitation was not closed on the map ([dismiss]), else null. Read once,
 /// again when a followed ride ends, and dropped when the 3-hour window
-/// closes.
+/// closes: by a timer, and on the way back to the front, since the timer
+/// may not have fired out of the front (an invitation still shown 16 min
+/// after its window, 2026-12-16).
 
 abstract class _$RideRatingInvitation extends $AsyncNotifier<Trip?> {
   FutureOr<Trip?> build();

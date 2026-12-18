@@ -83,9 +83,18 @@ class _BiclouAppState extends ConsumerState<BiclouApp> {
   void _openTap(RideAlertTap tap) {
     log.i('app', 'ride notification opened', {'kind': tap.kind.name});
     _open(switch (tap.kind) {
+      RideAlertKind.unlocking => _unlockTapPath(tap.tripId),
       RideAlertKind.riding => '/ride',
       RideAlertKind.docked => '/ride/end/${tap.tripId}',
     });
+  }
+
+  static String _unlockTapPath(String raw) {
+    final parts = raw.split('/');
+    final station = parts.isNotEmpty ? int.tryParse(parts[0]) : null;
+    if (station == null) return '/map';
+    final bike = parts.length > 1 ? int.tryParse(parts[1]) : null;
+    return bike == null ? '/unlock/$station' : '/unlock/$station?bike=$bike';
   }
 
   /// Pushes [path] over the current page, unless it is the current page.

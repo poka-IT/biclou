@@ -2,6 +2,7 @@ import 'package:biclou/core/ride_alerts.dart';
 import 'package:biclou/data/account/models/trip.dart';
 import 'package:biclou/domain/ride.dart';
 import 'package:biclou/domain/ride_alerts.dart';
+import 'package:biclou/domain/ride_pending.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/builders.dart';
@@ -79,6 +80,52 @@ void main() {
     test('no ride, or no start time: never', () {
       expect(rideWakeUntil(const [], foreground: false, now: now), isNull);
       expect(rideWakeUntil(const [OngoingTrip(id: 'a')], foreground: false, now: now), isNull);
+    });
+
+    test('during an unlock out of the front: kept awake until refuteAt + margin, capped at 3 min', () {
+      final released = PendingWrite(
+        kind: PendingWriteKind.unlock,
+        contract: 'toulouse',
+        accountId: 'a',
+        sentAt: now,
+        stationNumber: 59,
+        standNumber: 6,
+        bikeNumber: 20254,
+        released: true,
+        releasedAt: now.add(const Duration(seconds: 2)),
+      );
+      final until = unlockWakeUntil(released);
+      expect(until, now.add(const Duration(seconds: 2)).add(const Duration(seconds: 95)).add(unlockWakeMargin));
+      expect(
+        rideWakeUntil(const [], foreground: false, now: now, unlockUntil: until),
+        until,
+      );
+      expect(rideWakeUntil(const [], foreground: true, now: now, unlockUntil: until), isNull);
+      expect(rideWakeUntil(const [], foreground: false, now: until, unlockUntil: until), isNull);
+
+      final slow = PendingWrite(
+        kind: PendingWriteKind.unlock,
+        contract: 'toulouse',
+        accountId: 'a',
+        sentAt: now,
+        stationNumber: 59,
+        bikeNumber: 20254,
+        released: true,
+        releasedAt: now.add(const Duration(minutes: 2)),
+      );
+      expect(unlockWakeUntil(slow), now.add(unlockWakeLimit));
+    });
+
+    test('both riding and unlocking: takes the later wake deadline', () {
+      final unlockUntil = now.add(const Duration(seconds: 100));
+      expect(
+        rideWakeUntil([riding('a', minutesAgo: 59)], foreground: false, now: now, unlockUntil: unlockUntil),
+        unlockUntil,
+      );
+      expect(
+        rideWakeUntil([riding('a', minutesAgo: 5)], foreground: false, now: now, unlockUntil: unlockUntil),
+        now.subtract(const Duration(minutes: 5)).add(rideWakeLimit),
+      );
     });
   });
 
@@ -278,5 +325,46 @@ void main() {
   test('a ride still open at the limit', () {
     final alert = stillRidingAlert([riding('a', minutesAgo: 190, bike: 7)]);
     expect(alert, const StillRidingAlert(tripId: 'a', after: Duration(hours: 3), bikeNumber: 7));
+  });
+
+  group('unlockingAlert', () {
+    test('mirrors a released or verifying unlock write', () {
+      final released = PendingWrite(
+        kind: PendingWriteKind.unlock,
+        contract: 'toulouse',
+        accountId: 'a',
+        sentAt: now,
+        stationNumber: 59,
+        standNumber: 6,
+        bikeNumber: 20254,
+        released: true,
+      );
+      expect(
+        unlockingAlert(released),
+        UnlockingAlert(
+          tripId: released.id,
+          stationNumber: 59,
+          bikeNumber: 20254,
+          standNumber: 6,
+          released: true,
+        ),
+      );
+      final verifying = PendingWrite(
+        kind: PendingWriteKind.unlock,
+        contract: 'toulouse',
+        accountId: 'a',
+        sentAt: now,
+        stationNumber: 59,
+        bikeNumber: 20254,
+      );
+      expect(unlockingAlert(verifying)!.released, isFalse);
+      expect(unlockingAlert(null), isNull);
+    });
+  });
+
+  test('recentFinishedTrip: within the end-screen window only', () {
+    expect(recentFinishedTrip(Trip(id: 'a', endedAt: now.subtract(const Duration(minutes: 14))), now), isTrue);
+    expect(recentFinishedTrip(Trip(id: 'a', endedAt: now.subtract(const Duration(minutes: 15))), now), isFalse);
+    expect(recentFinishedTrip(const Trip(id: 'a'), now), isFalse);
   });
 }

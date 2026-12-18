@@ -32,5 +32,13 @@ void main() {
       const StillRidingAlert(tripId: 't', after: Duration(hours: 3)).tap,
       const RideAlertTap(RideAlertKind.riding, 't'),
     );
+    expect(
+      const UnlockingAlert(tripId: 'u', stationNumber: 59, bikeNumber: 20254, standNumber: 6).tap,
+      const RideAlertTap(RideAlertKind.unlocking, '59/20254'),
+    );
+    expect(
+      RideAlertTap.decode('unlocking:59/20254'),
+      const RideAlertTap(RideAlertKind.unlocking, '59/20254'),
+    );
   });
 }
