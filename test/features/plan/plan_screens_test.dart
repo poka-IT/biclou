@@ -11,6 +11,7 @@ import 'package:biclou/data/stations/station.dart';
 import 'package:biclou/domain/stations_view.dart';
 import 'package:biclou/features/plan/routes.dart';
 import 'package:biclou/l10n/generated/app_localizations.dart';
+import 'package:biclou/state/account_bookmarks.dart';
 import 'package:biclou/state/city.dart';
 import 'package:biclou/state/plan.dart';
 import 'package:biclou/state/planner.dart';
@@ -108,6 +109,7 @@ void main() {
     required List<Station> stations,
     String initial = '/plan',
     StreetRouter? router,
+    List<int>? bookmarks,
   }) async {
     // A tall phone, so that a whole trip fits without scrolling.
     tester.view
@@ -144,6 +146,8 @@ void main() {
           geocoderProvider.overrideWithValue(geocoder),
           currentContractProvider.overrideWithValue(_toulouse),
           stationsProvider(_contract).overrideWithValue(_view(stations)),
+          if (bookmarks != null)
+            stationBookmarksProvider.overrideWith(() => _FakeBookmarks(bookmarks)),
         ],
         retry: (_, _) => null,
         child: MaterialApp.router(
@@ -257,6 +261,50 @@ void main() {
       await tester.pump();
       expect(c.read(plannerProvider).origin, isNull);
     });
+
+    testWidgets('favorite stations show on open and open the route on tap', (tester) async {
+      await pumpApp(tester, stations: bikeTrip, bookmarks: const [3, 2]);
+      expect(find.text('STATIONS FAVORITES'), findsOneWidget);
+      expect(find.text('Esquirol'), findsOneWidget);
+      expect(find.text('Capitole'), findsOneWidget);
+      // EmptyState is hidden when favorites are present.
+      expect(find.text('Où voulez-vous aller ?'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('plan.favorite.2')));
+      await settle(tester);
+      expect(find.text('PRENDRE UN VÉLO'), findsOneWidget);
+      expect(find.text('Capitole'), findsAtLeastNWidgets(1));
+    });
+
+    testWidgets('a favorite station already in recents is not shown twice', (tester) async {
+      final capitolePlace = Place(
+        label: 'Capitole',
+        detail: 'Rue 2',
+        position: east(capitole, 60),
+        kind: PlaceKind.station,
+        station: 2,
+      );
+      prefs = MemoryKeyValueStore({
+        PrefKeys.city: _contract,
+        PrefKeys.recentPlaces: jsonEncode([capitolePlace.toJson(), _theatre.toJson()]),
+      });
+      await pumpApp(tester, stations: bikeTrip, bookmarks: const [2]);
+      expect(find.text('STATIONS FAVORITES'), findsOneWidget);
+      expect(find.text('RÉCENTS'), findsOneWidget);
+      expect(find.text('Capitole'), findsOneWidget);
+      expect(find.text('Théâtre du Capitole'), findsOneWidget);
+    });
+
+    testWidgets('favorite stations can also be picked as origin', (tester) async {
+      final c = await pumpApp(tester, stations: bikeTrip, bookmarks: const [4]);
+      await tester.tap(find.text('Ma position · près de Arcole'));
+      await tester.pump();
+      expect(find.text('STATIONS FAVORITES'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('plan.favorite.4')));
+      await tester.pump();
+      expect(c.read(plannerProvider).origin?.station, 4);
+      expect(c.read(plannerProvider).editing, PlannerField.destination);
+    });
   });
 
   group('Trajet conseillé', () {
@@ -360,4 +408,12 @@ void main() {
       expect(router.legs.map((l) => l.$3), [TravelMode.bike, TravelMode.foot, TravelMode.foot]);
     });
   });
+}
+
+class _FakeBookmarks extends StationBookmarks {
+  _FakeBookmarks(this._ids);
+  final List<int> _ids;
+
+  @override
+  Future<List<int>?> build() async => _ids;
 }

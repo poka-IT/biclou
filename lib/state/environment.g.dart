@@ -349,3 +349,52 @@ final class RideAlertsProvider
 }
 
 String _$rideAlertsHash() => r'bc46b11b1bf35b279359012935949da3bd8e55c9';
+
+/// GitHub APK self-updater seam (Android APK builds only).
+// keepAlive: process-wide service.
+
+@ProviderFor(appUpdater)
+final appUpdaterProvider = AppUpdaterProvider._();
+
+/// GitHub APK self-updater seam (Android APK builds only).
+// keepAlive: process-wide service.
+
+final class AppUpdaterProvider
+    extends $FunctionalProvider<AppUpdater, AppUpdater, AppUpdater>
+    with $Provider<AppUpdater> {
+  /// GitHub APK self-updater seam (Android APK builds only).
+  // keepAlive: process-wide service.
+  AppUpdaterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'appUpdaterProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$appUpdaterHash();
+
+  @$internal
+  @override
+  $ProviderElement<AppUpdater> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AppUpdater create(Ref ref) {
+    return appUpdater(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AppUpdater value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AppUpdater>(value),
+    );
+  }
+}
+
+String _$appUpdaterHash() => r'81e14513789affda45143684196f0adb7a5fc5ba';

@@ -82,4 +82,15 @@ abstract final class Fmt {
   }
 
   static String number(num n) => _decimal.format(n);
+
+  /// `540 Ko`, `71,2 Mo`.
+  static String fileSize(int bytes) {
+    if (bytes < 1024 * 1024) {
+      final kb = (bytes / 1024).round();
+      return '${kb < 1 ? 1 : kb} Ko';
+    }
+    final mb = bytes / (1024 * 1024);
+    final formatted = mb < 10 ? mb.toStringAsFixed(1).replaceAll('.', ',') : '${mb.round()}';
+    return '$formatted Mo';
+  }
 }

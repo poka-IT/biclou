@@ -7,6 +7,7 @@ import '../../core/error/failure.dart';
 import '../../core/log/log.dart';
 import '../../domain/planner.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../state/app_update.dart';
 import '../../state/appearance.dart';
 import '../../state/bike_preference.dart';
 import '../../state/city.dart';
@@ -17,6 +18,7 @@ import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/failure_view.dart';
 import '../../ui/widgets/layout.dart';
 import '../login/sign_out.dart';
+import '../update/update_sheet.dart';
 import 'links.dart';
 import 'widgets.dart';
 
@@ -121,6 +123,31 @@ class SettingsScreen extends ConsumerWidget {
     if (context.mounted) context.go('/account');
   }
 
+  Future<void> _checkOrOpenUpdate(
+    BuildContext context,
+    WidgetRef ref,
+    String currentVersion,
+  ) async {
+    final current = ref.read(appUpdateControllerProvider);
+    if (current.release != null) {
+      await showUpdateSheet(context);
+      return;
+    }
+    if (current.phase == UpdatePhase.checking) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final l = L10n.of(context);
+    await ref.read(appUpdateControllerProvider.notifier).checkNow();
+    if (!context.mounted) return;
+    final after = ref.read(appUpdateControllerProvider);
+    if (after.release != null) {
+      await showUpdateSheet(context);
+    } else if (after.failure != null) {
+      showFailureSnack(context, after.failure!, brand: 'GitHub');
+    } else if (after.phase == UpdatePhase.upToDate) {
+      messenger.showSnackBar(SnackBar(content: Text(l.updateUpToDateSnack(currentVersion))));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
@@ -132,6 +159,7 @@ class SettingsScreen extends ConsumerWidget {
     final screenOn = ref.watch(rideScreenOnChoiceProvider);
     final theme = ref.watch(themeSettingProvider);
     final bike = ref.watch(preferredBikeProvider);
+    final update = ref.watch(appUpdateControllerProvider);
     return AccountPage(
       title: l.settingsTitle,
       children: [
@@ -172,6 +200,22 @@ class SettingsScreen extends ConsumerWidget {
               value: _themeLabel(l, theme),
               onTap: () => _chooseTheme(context, ref, theme),
             ),
+            if (update.eligible)
+              MenuRow(
+                key: const Key('settings.update'),
+                icon: LucideIcons.download,
+                title: l.updateSettingsTitle,
+                subtitle: switch (update.phase) {
+                  UpdatePhase.checking => l.updateSettingsChecking,
+                  UpdatePhase.upToDate => l.updateSettingsUpToDate(env.appVersion),
+                  _ when update.release != null => l.updateSettingsAvailable(
+                    update.release!.version,
+                  ),
+                  _ => l.updateSettingsCheck,
+                },
+                value: update.release?.version,
+                onTap: () => _checkOrOpenUpdate(context, ref, env.appVersion),
+              ),
             MenuRow(
               icon: LucideIcons.activity,
               title: l.helpDiagnostics,

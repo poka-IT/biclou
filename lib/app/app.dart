@@ -13,6 +13,7 @@ import '../domain/ride_alerts.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../state/activity.dart';
 import '../state/app_lifecycle.dart';
+import '../state/app_update.dart';
 import '../state/appearance.dart';
 import '../state/environment.dart';
 import '../state/ride_alerts.dart';
@@ -55,7 +56,10 @@ class _BiclouAppState extends ConsumerState<BiclouApp> {
       },
       // Back in the foreground: renew the session before the user needs
       // it, and restart Keycloak's idle timer.
-      onResume: () => ref.read(identityStoreProvider).warmUp(),
+      onResume: () {
+        ref.read(identityStoreProvider).warmUp();
+        unawaited(ref.read(appUpdateControllerProvider.notifier).onAppResumed());
+      },
     );
     final alerts = ref.read(rideAlertsProvider);
     _taps = alerts.taps.listen(_openTap);
@@ -71,6 +75,10 @@ class _BiclouAppState extends ConsumerState<BiclouApp> {
     );
     // Debug builds started with --dart-define=BICLOU_LIVE_SCAN=true only.
     unawaited(runLiveScanIfAsked(ref));
+    // Non-blocking GitHub APK update check (Android GitHub APK builds only).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(ref.read(appUpdateControllerProvider.notifier).checkOnStartup());
+    });
   }
 
   @override

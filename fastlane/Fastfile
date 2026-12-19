@@ -186,7 +186,7 @@ platform :android do
     notes_path = File.join(ROOT, "fastlane/release_notes/#{name}.md")
     UI.user_error!("missing release notes: #{notes_path}") unless File.exist?(notes_path)
 
-    with_upload_key { flutter_build("apk", "--release") }
+    with_upload_key { flutter_build("apk", "--release", "--dart-define=BICLOU_SELF_UPDATE=true") }
     apk = File.join(ROOT, "build/app/outputs/flutter-apk/Biclou-#{name}.apk")
     FileUtils.cp(File.join(ROOT, "build/app/outputs/flutter-apk/app-release.apk"), apk)
 

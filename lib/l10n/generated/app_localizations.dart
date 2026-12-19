@@ -1424,6 +1424,12 @@ abstract class L10n {
   /// **'Électrique'**
   String get planBikeElectric;
 
+  /// No description provided for @planFavorites.
+  ///
+  /// In fr, this message translates to:
+  /// **'Stations favorites'**
+  String get planFavorites;
+
   /// No description provided for @planRecents.
   ///
   /// In fr, this message translates to:
@@ -5503,6 +5509,180 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'Le site de l\'opérateur est inconnu : la carte ne peut pas être enregistrée ici.'**
   String get payCardNoSite;
+
+  /// No description provided for @updateBannerTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mise à jour disponible · {version}'**
+  String updateBannerTitle(String version);
+
+  /// No description provided for @updateBannerBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez pour voir les nouveautés et installer'**
+  String get updateBannerBody;
+
+  /// No description provided for @updateBannerDismiss.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ignorer cette mise à jour'**
+  String get updateBannerDismiss;
+
+  /// No description provided for @updateSheetTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle version disponible'**
+  String get updateSheetTitle;
+
+  /// No description provided for @updateSheetVersions.
+  ///
+  /// In fr, this message translates to:
+  /// **'{current} → {latest}'**
+  String updateSheetVersions(String current, String latest);
+
+  /// No description provided for @updateSheetVersionsSize.
+  ///
+  /// In fr, this message translates to:
+  /// **'{current} → {latest} · {size}'**
+  String updateSheetVersionsSize(String current, String latest, String size);
+
+  /// No description provided for @updateChangelogTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans cette version'**
+  String get updateChangelogTitle;
+
+  /// No description provided for @updateDownloadInstall.
+  ///
+  /// In fr, this message translates to:
+  /// **'Télécharger et installer'**
+  String get updateDownloadInstall;
+
+  /// No description provided for @updateInstallNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Installer maintenant'**
+  String get updateInstallNow;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargement…'**
+  String get updateDownloading;
+
+  /// No description provided for @updateDownloadingProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargement… {received} / {total}'**
+  String updateDownloadingProgress(String received, String total);
+
+  /// No description provided for @updateVerifying.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérification du fichier…'**
+  String get updateVerifying;
+
+  /// No description provided for @updatePermissionNeeded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autorisez Biclou à installer des applications dans les réglages Android, puis revenez ici.'**
+  String get updatePermissionNeeded;
+
+  /// No description provided for @updateOpenPermissionSettings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autoriser l\'installation'**
+  String get updateOpenPermissionSettings;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get updateLater;
+
+  /// No description provided for @updateOpenGitHub.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir sur GitHub'**
+  String get updateOpenGitHub;
+
+  /// No description provided for @updateReadyHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si la fenêtre d\'installation s\'est fermée, touchez le bouton pour la rouvrir.'**
+  String get updateReadyHint;
+
+  /// No description provided for @updateSettingsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mise à jour'**
+  String get updateSettingsTitle;
+
+  /// No description provided for @updateSettingsCheck.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier sur GitHub'**
+  String get updateSettingsCheck;
+
+  /// No description provided for @updateSettingsChecking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérification…'**
+  String get updateSettingsChecking;
+
+  /// No description provided for @updateSettingsUpToDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'À jour ({version})'**
+  String updateSettingsUpToDate(String version);
+
+  /// No description provided for @updateSettingsAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Version {version} disponible'**
+  String updateSettingsAvailable(String version);
+
+  /// No description provided for @updateUpToDateSnack.
+  ///
+  /// In fr, this message translates to:
+  /// **'Biclou {version} est déjà à jour.'**
+  String updateUpToDateSnack(String version);
+
+  /// No description provided for @updateErrorChecksumTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichier corrompu'**
+  String get updateErrorChecksumTitle;
+
+  /// No description provided for @updateErrorChecksumBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'empreinte du fichier téléchargé ne correspond pas à la version publiée. Réessayez ou téléchargez l\'APK sur GitHub.'**
+  String get updateErrorChecksumBody;
+
+  /// No description provided for @updateErrorSignatureTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signature incompatible'**
+  String get updateErrorSignatureTitle;
+
+  /// No description provided for @updateErrorSignatureBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'La signature de cet APK ne correspond pas à l\'application installée. Téléchargez la mise à jour depuis votre source habituelle.'**
+  String get updateErrorSignatureBody;
+
+  /// No description provided for @updateErrorTruncatedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargement incomplet'**
+  String get updateErrorTruncatedTitle;
+
+  /// No description provided for @updateErrorTruncatedBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléchargement s\'est interrompu avant la fin. Réessayez avec une connexion stable.'**
+  String get updateErrorTruncatedBody;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

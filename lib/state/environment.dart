@@ -4,6 +4,7 @@ import 'package:dio/dio.dart' show HttpClientAdapter;
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../core/app_updater.dart';
 import '../core/geo.dart';
 import '../core/kv_store.dart';
 import '../core/ride_alerts.dart';
@@ -115,3 +116,8 @@ ScreenWake screenWake(Ref ref) => throw UnimplementedError('override screenWakeP
 // keepAlive: process-wide service.
 @Riverpod(keepAlive: true)
 RideAlerts rideAlerts(Ref ref) => throw UnimplementedError('override rideAlertsProvider');
+
+/// GitHub APK self-updater seam (Android APK builds only).
+// keepAlive: process-wide service.
+@Riverpod(keepAlive: true)
+AppUpdater appUpdater(Ref ref) => throw UnimplementedError('override appUpdaterProvider');

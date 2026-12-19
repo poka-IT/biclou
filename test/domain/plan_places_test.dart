@@ -99,4 +99,52 @@ void main() {
       expect(namePoint(point, const []), isNull);
     });
   });
+
+  group('favoriteStations', () {
+    final stations = [
+      station(10, at: east(capitole, 100)),
+      station(20, at: east(capitole, 200)),
+      station(30, at: east(capitole, 300)),
+    ];
+
+    test('resolves bookmarked numbers in the bookmark order', () {
+      expect(favoriteStations(stations, const [30, 10]).map((s) => s.number), [30, 10]);
+    });
+
+    test('drops numbers absent from the city and duplicates', () {
+      expect(favoriteStations(stations, const [99, 20, 20, 10]).map((s) => s.number), [20, 10]);
+    });
+
+    test('empty bookmarks return empty', () {
+      expect(favoriteStations(stations, const []), isEmpty);
+      expect(favoriteStations(const [], const [10]), isEmpty);
+    });
+  });
+
+  group('recentsWithoutFavorites', () {
+    const favStation = Place(
+      label: 'Capitole',
+      position: capitole,
+      kind: PlaceKind.station,
+      station: 10,
+    );
+    final otherStation = Place(
+      label: 'Esquirol',
+      position: east(capitole, 300),
+      kind: PlaceKind.station,
+      station: 20,
+    );
+    final poi = _at('Théâtre', capitole);
+
+    test('drops recent stations that are already shown in favorites', () {
+      expect(recentsWithoutFavorites([favStation, poi, otherStation], const {10}), [
+        poi,
+        otherStation,
+      ]);
+    });
+
+    test('keeps everything when favorites are empty', () {
+      expect(recentsWithoutFavorites([favStation, poi], const {}), [favStation, poi]);
+    });
+  });
 }

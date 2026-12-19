@@ -14,6 +14,7 @@ import '../data/auth/sign_in.dart';
 import '../data/cache/disk_cache.dart';
 import '../data/geo/geocoder.dart';
 import '../data/stations/stations_api.dart';
+import '../data/update/github_releases.dart';
 import 'environment.dart';
 
 part 'services.g.dart';
@@ -81,6 +82,14 @@ SignInService signInService(Ref ref) => SignInService(
 // keepAlive: service singleton, owns its HTTP connections.
 @Riverpod(keepAlive: true)
 Geocoder geocoder(Ref ref) => Geocoder(
+  userAgent: 'Biclou/${ref.watch(appEnvironmentProvider).appVersion}',
+  adapter: ref.watch(httpStackProvider).adapter(),
+);
+
+/// GitHub Releases client for Android APK self-updates.
+// keepAlive: service singleton, owns its HTTP connections.
+@Riverpod(keepAlive: true)
+GitHubReleasesClient githubReleases(Ref ref) => GitHubReleasesClient(
   userAgent: 'Biclou/${ref.watch(appEnvironmentProvider).appVersion}',
   adapter: ref.watch(httpStackProvider).adapter(),
 );

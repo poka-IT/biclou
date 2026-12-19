@@ -35,6 +35,7 @@ import '../account/links.dart';
 import '../ride/keep_screen_on.dart';
 import '../ride/ride_banner.dart';
 import '../station/station_panel.dart';
+import '../update/update_banner.dart';
 import 'base_map.dart';
 import 'health_banner.dart';
 import 'map_state.dart';
@@ -701,6 +702,7 @@ class _TopBar extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, 0),
               child: RideBanner(contract: contract),
             ),
+            if (!riding) const UpdateBanner(),
           ],
         ),
       ),

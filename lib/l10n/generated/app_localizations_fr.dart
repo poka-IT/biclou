@@ -839,6 +839,9 @@ class L10nFr extends L10n {
   String get planBikeElectric => 'Électrique';
 
   @override
+  String get planFavorites => 'Stations favorites';
+
+  @override
   String get planRecents => 'Récents';
 
   @override
@@ -3514,4 +3517,110 @@ class L10nFr extends L10n {
   @override
   String get payCardNoSite =>
       'Le site de l\'opérateur est inconnu : la carte ne peut pas être enregistrée ici.';
+
+  @override
+  String updateBannerTitle(String version) {
+    return 'Mise à jour disponible · $version';
+  }
+
+  @override
+  String get updateBannerBody => 'Touchez pour voir les nouveautés et installer';
+
+  @override
+  String get updateBannerDismiss => 'Ignorer cette mise à jour';
+
+  @override
+  String get updateSheetTitle => 'Nouvelle version disponible';
+
+  @override
+  String updateSheetVersions(String current, String latest) {
+    return '$current → $latest';
+  }
+
+  @override
+  String updateSheetVersionsSize(String current, String latest, String size) {
+    return '$current → $latest · $size';
+  }
+
+  @override
+  String get updateChangelogTitle => 'Dans cette version';
+
+  @override
+  String get updateDownloadInstall => 'Télécharger et installer';
+
+  @override
+  String get updateInstallNow => 'Installer maintenant';
+
+  @override
+  String get updateDownloading => 'Téléchargement…';
+
+  @override
+  String updateDownloadingProgress(String received, String total) {
+    return 'Téléchargement… $received / $total';
+  }
+
+  @override
+  String get updateVerifying => 'Vérification du fichier…';
+
+  @override
+  String get updatePermissionNeeded =>
+      'Autorisez Biclou à installer des applications dans les réglages Android, puis revenez ici.';
+
+  @override
+  String get updateOpenPermissionSettings => 'Autoriser l\'installation';
+
+  @override
+  String get updateLater => 'Plus tard';
+
+  @override
+  String get updateOpenGitHub => 'Ouvrir sur GitHub';
+
+  @override
+  String get updateReadyHint =>
+      'Si la fenêtre d\'installation s\'est fermée, touchez le bouton pour la rouvrir.';
+
+  @override
+  String get updateSettingsTitle => 'Mise à jour';
+
+  @override
+  String get updateSettingsCheck => 'Vérifier sur GitHub';
+
+  @override
+  String get updateSettingsChecking => 'Vérification…';
+
+  @override
+  String updateSettingsUpToDate(String version) {
+    return 'À jour ($version)';
+  }
+
+  @override
+  String updateSettingsAvailable(String version) {
+    return 'Version $version disponible';
+  }
+
+  @override
+  String updateUpToDateSnack(String version) {
+    return 'Biclou $version est déjà à jour.';
+  }
+
+  @override
+  String get updateErrorChecksumTitle => 'Fichier corrompu';
+
+  @override
+  String get updateErrorChecksumBody =>
+      'L\'empreinte du fichier téléchargé ne correspond pas à la version publiée. Réessayez ou téléchargez l\'APK sur GitHub.';
+
+  @override
+  String get updateErrorSignatureTitle => 'Signature incompatible';
+
+  @override
+  String get updateErrorSignatureBody =>
+      'La signature de cet APK ne correspond pas à l\'application installée. Téléchargez la mise à jour depuis votre source habituelle.';
+
+  @override
+  String get updateErrorTruncatedTitle => 'Téléchargement incomplet';
+
+  @override
+  String get updateErrorTruncatedBody =>
+      'Le téléchargement s\'est interrompu avant la fin. Réessayez avec une connexion stable.';
 }

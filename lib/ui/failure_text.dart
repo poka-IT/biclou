@@ -12,6 +12,8 @@ final class FailureText {
 /// Explains [f] to the user. [brand] is the city's service name
 /// (`vélôToulouse`), so that a server outage is attributed to it.
 FailureText describeFailure(L10n l, AppFailure f, {String brand = 'Le service'}) {
+  final update = _update(l, f.code);
+  if (update != null) return update;
   final business = _business(l, f.apiError);
   if (business != null) return business;
   return switch (f.kind) {
@@ -54,6 +56,16 @@ String? _reason(AppFailure f) {
   if (m != null && m.isNotEmpty && m.length < 200 && !m.contains('Exception')) return m;
   return f.code;
 }
+
+FailureText? _update(L10n l, String? code) => switch (code) {
+  'update.checksumMismatch' => FailureText(l.updateErrorChecksumTitle, l.updateErrorChecksumBody),
+  'update.signatureMismatch' => FailureText(
+    l.updateErrorSignatureTitle,
+    l.updateErrorSignatureBody,
+  ),
+  'update.truncated' => FailureText(l.updateErrorTruncatedTitle, l.updateErrorTruncatedBody),
+  _ => null,
+};
 
 FailureText? _business(L10n l, ApiError? e) => switch (e) {
   null => null,

@@ -117,6 +117,99 @@ abstract class _$Planner extends $Notifier<PlannerState> {
   }
 }
 
+/// Bookmarked stations of the signed-in account that exist in [contract],
+/// in bookmark order. Empty while signed out or while the profile loads.
+
+@ProviderFor(favoriteStationsForPlan)
+final favoriteStationsForPlanProvider = FavoriteStationsForPlanFamily._();
+
+/// Bookmarked stations of the signed-in account that exist in [contract],
+/// in bookmark order. Empty while signed out or while the profile loads.
+
+final class FavoriteStationsForPlanProvider
+    extends $FunctionalProvider<List<Station>, List<Station>, List<Station>>
+    with $Provider<List<Station>> {
+  /// Bookmarked stations of the signed-in account that exist in [contract],
+  /// in bookmark order. Empty while signed out or while the profile loads.
+  FavoriteStationsForPlanProvider._({
+    required FavoriteStationsForPlanFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'favoriteStationsForPlanProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$favoriteStationsForPlanHash();
+
+  @override
+  String toString() {
+    return r'favoriteStationsForPlanProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<List<Station>> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  List<Station> create(Ref ref) {
+    final argument = this.argument as String;
+    return favoriteStationsForPlan(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<Station> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<Station>>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is FavoriteStationsForPlanProvider &&
+        other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$favoriteStationsForPlanHash() =>
+    r'646062b99ac3c33aa22303e69132f82961d02b7e';
+
+/// Bookmarked stations of the signed-in account that exist in [contract],
+/// in bookmark order. Empty while signed out or while the profile loads.
+
+final class FavoriteStationsForPlanFamily extends $Family
+    with $FunctionalFamilyOverride<List<Station>, String> {
+  FavoriteStationsForPlanFamily._()
+    : super(
+        retry: null,
+        name: r'favoriteStationsForPlanProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Bookmarked stations of the signed-in account that exist in [contract],
+  /// in bookmark order. Empty while signed out or while the profile loads.
+
+  FavoriteStationsForPlanProvider call(String contract) =>
+      FavoriteStationsForPlanProvider._(argument: contract, from: this);
+
+  @override
+  String toString() => r'favoriteStationsForPlanProvider';
+}
+
 /// Stations of [contract] whose name matches the query: local, immediate.
 
 @ProviderFor(stationMatches)

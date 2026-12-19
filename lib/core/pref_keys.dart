@@ -28,6 +28,18 @@ abstract final class PrefKeys {
   /// Id of the trip whose rating invitation was closed on the map.
   static const ratingDismissed = 'ride.ratingDismissed';
 
+  /// Last time the GitHub APK updater checked for a release (UTC ISO-8601).
+  static const updateCheckedAt = 'update.checkedAt';
+
+  /// Version string whose map update banner the user dismissed.
+  static const updateDismissedVersion = 'update.dismissedVersion';
+
+  /// ETag of the last GitHub `/releases/latest` answer (for 304 checks).
+  static const updateEtag = 'update.etag';
+
+  /// Cached JSON of the last GitHub release seen, paired with [updateEtag].
+  static const updateCachedRelease = 'update.cachedRelease';
+
   static const all = {
     clientToken,
     city,
@@ -44,5 +56,9 @@ abstract final class PrefKeys {
     rideScreenOn,
     preferredBike,
     ratingDismissed,
+    updateCheckedAt,
+    updateDismissedVersion,
+    updateEtag,
+    updateCachedRelease,
   };
 }

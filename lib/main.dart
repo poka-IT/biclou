@@ -7,6 +7,7 @@ import 'app/app.dart';
 import 'app/bootstrap.dart';
 import 'core/log/log.dart';
 import 'l10n/generated/app_localizations.dart';
+import 'platform/app_updater.dart';
 import 'platform/geolocation.dart';
 import 'platform/ride_alerts.dart';
 import 'platform/screen_wake.dart';
@@ -45,6 +46,7 @@ Future<void> main() async {
         locationSourceProvider.overrideWithValue(const GeolocatorLocationSource()),
         screenWakeProvider.overrideWithValue(const WakelockScreenWake()),
         rideAlertsProvider.overrideWithValue(alerts),
+        appUpdaterProvider.overrideWithValue(const PlatformAppUpdater()),
       ],
       // Every network call has its own bounded retry policy (ApiClient);
       // providers must not multiply it.

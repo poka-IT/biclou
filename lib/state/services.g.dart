@@ -304,6 +304,61 @@ final class GeocoderProvider
 
 String _$geocoderHash() => r'0b8fe3889ce1d82a461a669b6cda2ae27f4beebe';
 
+/// GitHub Releases client for Android APK self-updates.
+// keepAlive: service singleton, owns its HTTP connections.
+
+@ProviderFor(githubReleases)
+final githubReleasesProvider = GithubReleasesProvider._();
+
+/// GitHub Releases client for Android APK self-updates.
+// keepAlive: service singleton, owns its HTTP connections.
+
+final class GithubReleasesProvider
+    extends
+        $FunctionalProvider<
+          GitHubReleasesClient,
+          GitHubReleasesClient,
+          GitHubReleasesClient
+        >
+    with $Provider<GitHubReleasesClient> {
+  /// GitHub Releases client for Android APK self-updates.
+  // keepAlive: service singleton, owns its HTTP connections.
+  GithubReleasesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'githubReleasesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$githubReleasesHash();
+
+  @$internal
+  @override
+  $ProviderElement<GitHubReleasesClient> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  GitHubReleasesClient create(Ref ref) {
+    return githubReleases(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GitHubReleasesClient value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GitHubReleasesClient>(value),
+    );
+  }
+}
+
+String _$githubReleasesHash() => r'4dec269d356242999897e1777dd1cff2cfe2333d';
+
 /// The package:http client of the map tiles and of the pictures of the
 /// news, where flutter_map and an image provider want one.
 // keepAlive: one connection pool for the whole process.

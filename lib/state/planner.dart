@@ -17,6 +17,7 @@ import '../domain/plan_places.dart';
 import '../domain/planner.dart';
 import '../domain/recent_places.dart';
 import '../domain/station_search.dart';
+import 'account_bookmarks.dart';
 import 'city.dart';
 import 'environment.dart';
 import 'location.dart';
@@ -255,6 +256,16 @@ class Planner extends _$Planner {
     }
     return true;
   }
+}
+
+/// Bookmarked stations of the signed-in account that exist in [contract],
+/// in bookmark order. Empty while signed out or while the profile loads.
+@riverpod
+List<Station> favoriteStationsForPlan(Ref ref, String contract) {
+  final bookmarks = ref.watch(stationBookmarksProvider.select((b) => b.value));
+  if (bookmarks == null || bookmarks.isEmpty) return const [];
+  final stations = ref.watch(stationsProvider(contract).select((v) => v.stations));
+  return favoriteStations(stations, bookmarks);
 }
 
 /// Stations of [contract] whose name matches the query: local, immediate.

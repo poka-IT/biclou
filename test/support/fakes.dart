@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:biclou/core/app_updater.dart';
 import 'package:biclou/core/error/failure.dart';
 import 'package:biclou/core/geo.dart';
 import 'package:biclou/core/kv_store.dart';
@@ -13,6 +14,7 @@ import 'package:biclou/data/geo/street_router.dart';
 import 'package:biclou/data/stations/bike.dart';
 import 'package:biclou/data/stations/station.dart';
 import 'package:biclou/data/stations/stations_api.dart';
+import 'package:biclou/data/update/github_releases.dart';
 import 'package:biclou/state/environment.dart';
 import 'package:biclou/state/routing.dart';
 import 'package:biclou/state/services.dart';
@@ -248,6 +250,97 @@ final class FakeRideAlerts implements RideAlerts {
   Future<void> close() => tapController.close();
 }
 
+/// In-memory [AppUpdater]: ineligible by default so unrelated widget tests
+/// stay quiet and never touch GitHub.
+final class FakeAppUpdater implements AppUpdater {
+  FakeAppUpdater({
+    this.info = const AppInstallInfo(
+      isAndroid: false,
+      compileEnabled: false,
+      isReleaseBuild: false,
+    ),
+    this.canInstall = true,
+    this.signatureMatches = true,
+    this.installError,
+  });
+
+  AppInstallInfo info;
+  bool canInstall;
+  bool signatureMatches;
+  Object? installError;
+  int permissionSettingsOpened = 0;
+  final installedPaths = <String>[];
+
+  @override
+  Future<AppInstallInfo> installInfo() async => info;
+
+  @override
+  Future<bool> canRequestPackageInstalls() async => canInstall;
+
+  @override
+  Future<void> openInstallPermissionSettings() async => permissionSettingsOpened++;
+
+  @override
+  Future<bool> verifyApkSignatureMatchesApp(String apkPath) async => signatureMatches;
+
+  @override
+  Future<void> installApk(String apkPath) async {
+    if (installError != null) throw installError!;
+    installedPaths.add(apkPath);
+  }
+}
+
+/// In-memory [GitHubReleasesClient] that never hits the network.
+final class FakeGitHubReleasesClient implements GitHubReleasesClient {
+  FakeGitHubReleasesClient({
+    this.fetchResult = const GitHubReleaseFetched(null),
+    this.fetchError,
+    this.apkBytes,
+    this.downloadError,
+  });
+
+  GitHubReleaseFetch fetchResult;
+  Object? fetchError;
+  List<int>? apkBytes;
+  Object? downloadError;
+  final fetchEtags = <String?>[];
+  final downloadedUrls = <Uri>[];
+
+  @override
+  String get baseUrl => GitHubReleasesClient.defaultBaseUrl;
+
+  @override
+  String get repo => GitHubReleasesClient.defaultRepo;
+
+  @override
+  String get userAgent => 'Biclou/test';
+
+  @override
+  Future<GitHubReleaseFetch> fetchLatest({String? etag, CancelToken? cancel}) async {
+    fetchEtags.add(etag);
+    if (fetchError != null) throw fetchError!;
+    return fetchResult;
+  }
+
+  @override
+  Future<File> downloadApk(
+    Uri url,
+    File destination, {
+    String? expectedSha256,
+    void Function(int received, int total)? onProgress,
+    CancelToken? cancel,
+  }) async {
+    downloadedUrls.add(url);
+    if (downloadError != null) throw downloadError!;
+    final bytes = apkBytes ?? const [0x50, 0x4B, 0x03, 0x04];
+    destination.parent.createSync(recursive: true);
+    onProgress?.call(bytes.length ~/ 2, bytes.length);
+    destination.writeAsBytesSync(bytes);
+    onProgress?.call(bytes.length, bytes.length);
+    return destination;
+  }
+}
+
 /// The platform seams plus the network services, all in memory. A
 /// provider built on [apiClientProvider] that a test does not replace gets
 /// [offlineApiClient], so a widget test never reaches the real API.
@@ -260,8 +353,11 @@ List<Override> testOverrides({
   StreetRouter? router,
   SecretStore? secrets,
   RideAlerts? alerts,
+  AppUpdater? updater,
+  GitHubReleasesClient? githubReleases,
+  AppEnvironment? env,
 }) => [
-  appEnvironmentProvider.overrideWithValue(testEnvironment()),
+  appEnvironmentProvider.overrideWithValue(env ?? testEnvironment()),
   // dart:io, as on Android: the services tests read are faked above it.
   httpStackProvider.overrideWithValue(HttpStack.io),
   preferencesProvider.overrideWithValue(prefs ?? MemoryKeyValueStore()),
@@ -269,10 +365,12 @@ List<Override> testOverrides({
   locationSourceProvider.overrideWithValue(location ?? FakeLocationSource()),
   screenWakeProvider.overrideWithValue(screen ?? FakeScreenWake()),
   rideAlertsProvider.overrideWithValue(alerts ?? FakeRideAlerts()),
+  appUpdaterProvider.overrideWithValue(updater ?? FakeAppUpdater()),
   apiClientProvider.overrideWithValue(api ?? offlineApiClient()),
   stationsApiProvider.overrideWithValue(stationsApi ?? FakeStationsApi()),
   diskCacheProvider.overrideWithValue(MemoryDiskCache()),
   streetRouterProvider.overrideWithValue(router ?? FakeStreetRouter()),
+  githubReleasesProvider.overrideWithValue(githubReleases ?? FakeGitHubReleasesClient()),
 ];
 
 /// Answers every leg at once with the straight segment, or fails with

@@ -52,3 +52,27 @@ String? stationNear(Iterable<Station> stations, LatLng here, {double maxMetres =
   }
   return name;
 }
+
+/// Stations of [stations] whose number is in [bookmarks], in the bookmark
+/// order, without duplicates. Numbers unknown to the current city are
+/// skipped.
+List<Station> favoriteStations(Iterable<Station> stations, Iterable<int> bookmarks) {
+  final byNumber = <int, Station>{for (final s in stations) s.number: s};
+  final seen = <int>{};
+  return [
+    for (final n in bookmarks)
+      if (seen.add(n) && byNumber[n] != null) byNumber[n]!,
+  ];
+}
+
+/// [recents] without stations whose number is already shown in
+/// [favoriteNumbers], so a bookmarked station chosen recently does not
+/// appear twice on the search screen.
+List<Place> recentsWithoutFavorites(List<Place> recents, Set<int> favoriteNumbers) {
+  if (favoriteNumbers.isEmpty) return recents;
+  return [
+    for (final p in recents)
+      if (!(p.kind == PlaceKind.station && p.station != null && favoriteNumbers.contains(p.station)))
+        p,
+  ];
+}

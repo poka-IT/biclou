@@ -9,6 +9,7 @@ import '../../core/format.dart';
 import '../../core/geo.dart';
 import '../../data/geo/place.dart';
 import '../../data/stations/station.dart';
+import '../../domain/plan_places.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/location.dart';
 import '../../state/planner.dart';
@@ -375,7 +376,44 @@ class _Results extends ConsumerWidget {
     }
 
     if (query.isEmpty) {
-      final recents = ref.watch(recentPlacesProvider);
+      final favorites = ref.watch(favoriteStationsForPlanProvider(contract));
+      final recents = recentsWithoutFavorites(ref.watch(recentPlacesProvider), {
+        for (final s in favorites) s.number,
+      });
+      if (favorites.isNotEmpty) {
+        children
+          ..add(SectionLabel(l.planFavorites))
+          ..add(
+            ResultGroup(
+              children: [
+                for (final st in favorites)
+                  ResultRow(
+                    key: Key('plan.favorite.${st.number}'),
+                    leading: IconTile(
+                      icon: LucideIcons.heart,
+                      color: Palette.brickLight,
+                      background: Palette.chipBrick,
+                    ),
+                    title: st.name,
+                    subtitle: _withDistance(
+                      l,
+                      st.address.isEmpty
+                          ? l.stationNumber(st.number)
+                          : l.stationNumberAddress(st.number, st.address),
+                      st.position,
+                    ),
+                    trailing: CompactCounts(
+                      mechanical: st.mechanical,
+                      electrical: st.electrical,
+                      docks: st.stands,
+                      dim: st.state != StationState.ok,
+                    ),
+                    onTap: () => onStation(st),
+                  ),
+              ],
+            ),
+          );
+      }
       if (recents.isNotEmpty) {
         children
           ..add(SectionLabel(l.planRecents))
@@ -401,6 +439,8 @@ class _Results extends ConsumerWidget {
               ],
             ),
           );
+      }
+      if (favorites.isNotEmpty || recents.isNotEmpty) {
         // The other way to a destination: a long press on the map.
         if (state.editing == PlannerField.destination) {
           children.add(
