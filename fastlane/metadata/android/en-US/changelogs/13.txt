@@ -1,0 +1,1 @@
+• Trip planner: your favorite stations now appear directly in origin and destination search, without duplicating recent places.
