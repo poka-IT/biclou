@@ -31,10 +31,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Tag matches pubspec.yaml
+      - name: Tag matches pubspec.yaml and release notes exist
         run: |
           version=$(sed -n 's/^version: *\([^+]*\)+.*/\1/p' pubspec.yaml)
+          build=$(sed -n 's/^version: *[^+]*+\([0-9]*\).*/\1/p' pubspec.yaml)
           test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME, pubspec.yaml $version"; exit 1; }
+          test -s "fastlane/release_notes/$version.md" || { echo "missing fastlane/release_notes/$version.md"; exit 1; }
+          test -s "fastlane/metadata/android/fr-FR/changelogs/$build.txt" || { echo "missing fr-FR changelog $build.txt"; exit 1; }
+          for f in fastlane/metadata/android/*/changelogs/"$build".txt; do
+            len=$(python3 -c 'import sys; print(len(open(sys.argv[1], encoding="utf-8").read().strip()))' "$f")
+            test "$len" -le 500 || { echo "$f: $len chars (max 500)"; exit 1; }
+          done
       - name: Flutter version
         id: fvm
         run: echo "flutter=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
@@ -96,15 +103,18 @@ jobs:
       - name: Google Play
         env:
           SUPPLY_JSON_KEY_DATA: ${{ secrets.SUPPLY_JSON_KEY_DATA }}
-          PLAY_TRACK: ${{ vars.PLAY_TRACK }}
-          PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS }}
+          PLAY_TRACK: ${{ vars.PLAY_TRACK || 'production' }}
+          PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
           BICLOU_UPLOAD_KEYSTORE_BASE64: ${{ secrets.BICLOU_UPLOAD_KEYSTORE_BASE64 }}
           BICLOU_UPLOAD_KEY_PASSWORD: ${{ secrets.BICLOU_UPLOAD_KEY_PASSWORD }}
         run: bundle exec fastlane android release
 
   ios:
     needs: check
-    runs-on: xcode-27
+    # macos-26 is the standard GA Apple Silicon runner pool; xcode-27 starved
+    # three times in December 2026 ("not acquired by Runner of type hosted").
+    # App Store Connect accepts Xcode 26 through April 2027.
+    runs-on: macos-26
     timeout-minutes: 60
     environment: stores
     permissions:
@@ -116,7 +126,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Xcode
-        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+        run: |
+          xcode=$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)
+          test -n "$xcode" || { echo "No Xcode installation found"; exit 1; }
+          echo "Using $xcode"
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
       - name: Flutter version
         id: fvm
         run: echo "flutter=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"

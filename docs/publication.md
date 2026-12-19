@@ -83,9 +83,9 @@ Sauvegarder le fichier `.jks` et son mot de passe ailleurs que sur ce Mac. Une c
 
 ### 4.1 Compte
 
-État au 2026-12-14 : compte personnel ouvert, statut de professionnel déclaré « non-trader ». L'app est créée dans la Play Console (« Biclou : vélo en libre-service », français, gratuite). L'utilisateur exploite Biclou par sa micro-entreprise et le compte doit passer en compte d'organisation (bouton « Change account type », page About you, grisé tant que la démarche n'est pas lancée). La conversion demande un numéro D-U-N-S ou le SIRET, un domaine vérifié dans Google Search Console et un profil de paiement professionnel ; l'obligation du test fermé de la section 4.2 ne vise que les comptes personnels (GP 14151465). Hypothèse : un compte converti en organisation en est libéré. Le test fermé se mène en parallèle.
+État au 2026-12-19 : la conversion en compte d'organisation (« poka ») a été validée par Google. L'obligation du test fermé (12 testeurs pendant 14 jours) est levée et la piste Production est active (177 pays et régions + reste du monde, déclaration « Location permissions » pour `ACCESS_FINE_LOCATION` au premier plan envoyée en revue le 2026-12-19). La variable CI `PLAY_TRACK` passe à `production` le 2026-12-19.
 
-Démarche lancée le 2026-12-14 :
+Historique de la démarche lancée le 2026-12-14 :
 
 - La console demande un numéro D-U-N-S ; le SIRET seul ne suffit pas (fenêtre « What you'll need to change your account type »). Elle demande aussi un téléphone et une e-mail publics pour la fiche développeur, et un téléphone et une e-mail de contact pour Google, chacun vérifié par un code.
 - La micro-entreprise a déjà un D-U-N-S, trouvé dans la recherche UPIK de Dun & Bradstreet (`dnb.com/de-de/upik.html`) : même nom, même code postal et mêmes numéros de voie que le siège du SIRET au répertoire SIRENE (`recherche-entreprises.api.gouv.fr`). L'adresse connue de Dun & Bradstreet et du SIRENE diffère de celle du profil de paiement personnel.
@@ -345,7 +345,7 @@ Un tag `v<version>` poussé lance `.github/workflows/release.yml` :
 
 1. `check` (Ubuntu) : le tag nomme la version de `pubspec.yaml`, puis `flutter analyze` et `flutter test`.
 2. `android` (Ubuntu, JDK 21) : `fastlane android github` (release GitHub avec l'APK signée et les notes de `fastlane/release_notes/<version>.md`), puis `fastlane android release` (App Bundle sur Google Play avec les notes de `changelogs/<versionCode>.txt` et la fiche).
-3. `ios` (image `xcode-27`, Xcode 27.2) : `fastlane ios release` (IPA signée sur App Store Connect, fiche, soumission à la revue). Une version précédente encore en revue en est retirée d'abord (`withdraw_from_review`), et la nouvelle prend sa place : deliver renomme la version en cours d'édition (`ensure_version!`, fastlane 2.243.0, `deliver/lib/deliver/runner.rb:78`) avant que son `reject_if_possible` la retire de la revue (ligne 82). Relevé le 2026-12-16 : la 1.0.8 en `WAITING_FOR_REVIEW` était la version en cours d'édition au moment de pousser la 1.0.9.
+3. `ios` (image `macos-26`, plus stable que le parc `xcode-27` saturé à trois reprises en décembre 2026 ; sélectionne le Xcode le plus récent installé, Xcode 26 accepté par App Store Connect jusqu'en avril 2027) : `fastlane ios release` (IPA signée sur App Store Connect, fiche, soumission à la revue). Une version précédente encore en revue en est retirée d'abord (`withdraw_from_review`), et la nouvelle prend sa place : deliver renomme la version en cours d'édition (`ensure_version!`, fastlane 2.243.0, `deliver/lib/deliver/runner.rb:78`) avant que son `reject_if_possible` la retire de la revue (ligne 82). Relevé le 2026-12-16 : la 1.0.8 en `WAITING_FOR_REVIEW` était la version en cours d'édition au moment de pousser la 1.0.9. Le jeton App Store Connect est rafraîchi après la construction de l'IPA, et la soumission reprend jusqu'à 3 fois sur erreur transitoire Apple sans renvoyer un build déjà arrivé. Côté Android, `fastlane android release` vérifie d'abord la piste cible et promeut automatiquement un `versionCode` déjà envoyé sur une autre piste (ex. `alpha` vers `production`) sans reconstruire l'App Bundle.
 
 Flutter suit `.fvmrc`, Ruby `.ruby-version` (4.0.6), fastlane `Gemfile.lock` (plateformes `arm64-darwin` et `x86_64-linux` comprises). Les actions sont épinglées par empreinte de commit, le jeton du dépôt n'a que les droits de chaque job (`permissions: {}` en tête), et `actions/checkout` ne garde pas le jeton (`persist-credentials: false`). Chaque voie saute ce qui est déjà publié (release GitHub existante, `versionCode` déjà sur une piste de Google Play, build déjà sur App Store Connect) : un run se relance sans doublon.
 
@@ -377,7 +377,7 @@ Pour remplacer un secret : `gh secret set <NOM> --env stores --repo poka-IT/bicl
 
 | Variable | Valeur au 2026-12-14 | Rôle |
 | --- | --- | --- |
-| `PLAY_TRACK` | `alpha` | piste Google Play ; `alpha` est le test fermé. Passe à `production` une fois l'accès accordé |
+| `PLAY_TRACK` | `production` depuis le 2026-12-19 (avant : `alpha`) | piste Google Play ; `production` depuis la validation du compte d'organisation et l'activation des 177 pays sur la piste Production |
 | `PLAY_RELEASE_STATUS` | `completed` depuis la première publication (2026-12-14) | `completed` publie la release sur la piste. `draft` la laisse en brouillon, seul statut que l'API accepte pour une app jamais publiée (mesuré le 2026-12-14 ; hypothèse, d'après les retours d'usage de fastlane supply : « Only releases with status draft may be created on draft app ») |
 | `IOS_SUBMIT` | absente depuis la 1.0.7 | `false` garde la version dans App Store Connect sans l'envoyer en revue (cas de la 1.0.6, faute de compte de démonstration) ; absente, chaque version part en revue |
 

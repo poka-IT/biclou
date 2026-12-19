@@ -58,9 +58,39 @@ end
 def store_notes(build)
   path = File.join(ANDROID_METADATA, "fr-FR/changelogs/#{build}.txt")
   UI.user_error!("missing release notes: #{path}") unless File.exist?(path)
-  text = File.read(path).strip
-  UI.user_error!("#{path}: #{text.length} characters, the stores take 500") if text.length > 500
-  text
+  Dir[File.join(ANDROID_METADATA, "*/changelogs/#{build}.txt")].each do |file|
+    length = File.read(file).strip.length
+    UI.user_error!("#{file}: #{length} characters, the stores take 500") if length > 500
+  end
+  File.read(path).strip
+end
+
+TRANSIENT_STORE_ERRORS = /
+  required\ agreement\ is\ missing\ or\ has\ expired |
+  too\ many\ requests |
+  temporarily\ unavailable |
+  service\ unavailable |
+  bad\ gateway |
+  gateway\ timeout |
+  internal\ server\ error |
+  \b(429|500|502|503|504)\b |
+  execution\ expired |
+  Net::ReadTimeout |
+  Net::OpenTimeout |
+  Errno::ECONNRESET
+/ix
+
+def with_retries(label, attempts: 3, delay: 30, retry_on: TRANSIENT_STORE_ERRORS)
+  attempt = 0
+  begin
+    attempt += 1
+    yield attempt
+  rescue StandardError => e
+    raise if attempt >= attempts || !(e.message.to_s =~ retry_on || e.class.name =~ retry_on)
+    UI.important("#{label}: transient failure on attempt #{attempt}/#{attempts} (#{e.class}: #{e.message.lines.first&.strip}), retrying in #{delay}s")
+    sleep(delay)
+    retry
+  end
 end
 
 # `flutter build <args>`, with the CARTO key of keys.json when there is one.
@@ -118,57 +148,88 @@ end
 # ---------------------------------------------------------------- Android
 
 platform :android do
-  desc "Signed App Bundle to a Google Play track (alpha, the closed test, by default)"
+  desc "Signed App Bundle to a Google Play track (production by default)"
   desc "Options: track:<internal|alpha|beta|production> status:<completed|draft>"
   lane :release do |options|
     name, build = pubspec_version
     check_tag(name)
     store_notes(build)
-    track = options[:track] || ENV["PLAY_TRACK"] || "alpha"
-    status = options[:status] || ENV["PLAY_RELEASE_STATUS"] || "completed"
+    track = options[:track] || ENV["PLAY_TRACK"].then { |v| v.to_s.empty? ? nil : v } || "production"
+    status = options[:status] || ENV["PLAY_RELEASE_STATUS"].then { |v| v.to_s.empty? ? nil : v } || "completed"
 
-    published = PLAY_TRACKS.flat_map do |t|
+    codes_on = lambda do |t|
       google_play_track_version_codes(package_name: APP_ID, track: t, **play_key)
     rescue StandardError
       []
     end
-    if published.include?(build)
-      UI.important("versionCode #{build} is already on Google Play: nothing to upload")
+
+    if codes_on.call(track).include?(build)
+      UI.important("versionCode #{build} is already on Google Play (#{track}): nothing to upload")
       next
     end
 
-    with_upload_key { flutter_build("appbundle", "--release") }
-    upload_to_play_store(
-      package_name: APP_ID,
-      track: track,
-      release_status: status,
-      # Release name in the console; without it a draft kept the name of the
-      # draft it replaced (1.0.6 holding versionCode 8, 2026-12-14).
-      version_name: name,
-      aab: File.join(ROOT, "build/app/outputs/bundle/release/app-release.aab"),
-      metadata_path: ANDROID_METADATA,
-      # The whole listing goes with the build; an unchanged image is not
-      # sent again (compared by checksum).
-      sync_image_upload: true,
-      **play_key
-    )
+    source_track = (PLAY_TRACKS - [track]).find { |t| codes_on.call(t).include?(build) }
+    if source_track
+      UI.important("versionCode #{build} is already on #{source_track}: promoting to #{track}")
+      with_retries("Google Play promote") do
+        upload_to_play_store(
+          package_name: APP_ID,
+          track: source_track,
+          track_promote_to: track,
+          track_promote_release_status: status,
+          version_code: build,
+          version_name: name,
+          skip_upload_aab: true,
+          skip_upload_apk: true,
+          metadata_path: ANDROID_METADATA,
+          sync_image_upload: true,
+          **play_key
+        )
+      end
+      next
+    end
+
+    with_upload_key do
+      with_retries("flutter build appbundle", attempts: 2, delay: 30) do
+        flutter_build("appbundle", "--release")
+      end
+    end
+    with_retries("Google Play upload") do
+      upload_to_play_store(
+        package_name: APP_ID,
+        track: track,
+        release_status: status,
+        # Release name in the console; without it a draft kept the name of the
+        # draft it replaced (1.0.6 holding versionCode 8, 2026-12-14).
+        version_name: name,
+        aab: File.join(ROOT, "build/app/outputs/bundle/release/app-release.aab"),
+        metadata_path: ANDROID_METADATA,
+        # The whole listing goes with the build; an unchanged image is not
+        # sent again (compared by checksum).
+        sync_image_upload: true,
+        **play_key
+      )
+    end
   end
 
   # supply needs a release on the track to touch the listing: the first one
   # goes with `release`.
   desc "Google Play listing only: texts, icon, feature graphic, screenshots"
-  desc "Options: track:<track holding a release> (alpha by default)"
+  desc "Options: track:<track holding a release> (production by default)"
   lane :metadata do |options|
-    upload_to_play_store(
-      package_name: APP_ID,
-      track: options[:track] || ENV["PLAY_TRACK"] || "alpha",
-      metadata_path: ANDROID_METADATA,
-      skip_upload_apk: true,
-      skip_upload_aab: true,
-      skip_upload_changelogs: true,
-      sync_image_upload: true,
-      **play_key
-    )
+    track = options[:track] || ENV["PLAY_TRACK"].then { |v| v.to_s.empty? ? nil : v } || "production"
+    with_retries("Google Play metadata") do
+      upload_to_play_store(
+        package_name: APP_ID,
+        track: track,
+        metadata_path: ANDROID_METADATA,
+        skip_upload_apk: true,
+        skip_upload_aab: true,
+        skip_upload_changelogs: true,
+        sync_image_upload: true,
+        **play_key
+      )
+    end
   end
 
   desc "Signed APK on the GitHub release v<version>, notes from fastlane/release_notes/<version>.md"
@@ -186,7 +247,11 @@ platform :android do
     notes_path = File.join(ROOT, "fastlane/release_notes/#{name}.md")
     UI.user_error!("missing release notes: #{notes_path}") unless File.exist?(notes_path)
 
-    with_upload_key { flutter_build("apk", "--release", "--dart-define=BICLOU_SELF_UPDATE=true") }
+    with_upload_key do
+      with_retries("flutter build apk", attempts: 2, delay: 30) do
+        flutter_build("apk", "--release", "--dart-define=BICLOU_SELF_UPDATE=true")
+      end
+    end
     apk = File.join(ROOT, "build/app/outputs/flutter-apk/Biclou-#{name}.apk")
     FileUtils.cp(File.join(ROOT, "build/app/outputs/flutter-apk/app-release.apk"), apk)
 
@@ -464,30 +529,44 @@ platform :ios do
       UI.important("build #{build} is already on App Store Connect: no new upload")
     end
 
-    withdraw_from_review(name) if submit
+    with_retries("App Store Connect release", attempts: 3, delay: 60) do |attempt|
+      # Refresh the 20-minute JWT after the IPA build and on each retry so
+      # build-processing polls never expire mid-flight.
+      api_key = asc_api_key
+      if ipa && attempt > 1
+        app = Spaceship::ConnectAPI::App.find(APP_ID)
+        present = Spaceship::ConnectAPI::Build.all(app_id: app.id, filter: { version: build.to_s }).any?
+        if present
+          UI.important("build #{build} is now on App Store Connect: skipping IPA re-upload")
+          ipa = nil
+        end
+      end
 
-    # deliver takes the build from the IPA it sends, or by number when the
-    # build is already there; never both.
-    binary = ipa ? { ipa: ipa } : { build_number: build.to_s, skip_binary_upload: true }
-    # "What's New" does not exist for the first version of an app.
-    first_version = Spaceship::ConnectAPI::App.find(APP_ID).get_live_app_store_version.nil?
-    upload_to_app_store(
-      **binary,
-      **listing_options,
-      api_key: api_key,
-      app_identifier: APP_ID,
-      app_version: name,
-      metadata_path: IOS_METADATA,
-      screenshots_path: IOS_SCREENSHOTS,
-      skip_screenshots: true,
-      release_notes: first_version ? nil : { "fr-FR" => notes },
-      submit_for_review: submit,
-      automatic_release: true,
-      reject_if_possible: true,
-      force: true,
-      precheck_include_in_app_purchases: false,
-      submission_information: { add_id_info_uses_idfa: false }
-    )
+      withdraw_from_review(name) if submit
+
+      # deliver takes the build from the IPA it sends, or by number when the
+      # build is already there; never both.
+      binary = ipa ? { ipa: ipa } : { build_number: build.to_s, skip_binary_upload: true }
+      # "What's New" does not exist for the first version of an app.
+      first_version = Spaceship::ConnectAPI::App.find(APP_ID).get_live_app_store_version.nil?
+      upload_to_app_store(
+        **binary,
+        **listing_options,
+        api_key: api_key,
+        app_identifier: APP_ID,
+        app_version: name,
+        metadata_path: IOS_METADATA,
+        screenshots_path: IOS_SCREENSHOTS,
+        skip_screenshots: true,
+        release_notes: first_version ? nil : { "fr-FR" => notes },
+        submit_for_review: submit,
+        automatic_release: true,
+        reject_if_possible: true,
+        force: true,
+        precheck_include_in_app_purchases: false,
+        submission_information: { add_id_info_uses_idfa: false }
+      )
+    end
   end
 
   desc "App Store listing only: texts and screenshots of fastlane/screenshots/ios"
