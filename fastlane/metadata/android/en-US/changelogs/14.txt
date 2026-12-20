@@ -1,0 +1,1 @@
+• Updates: the app now notifies you on the map and in Settings when a newer version is published on Google Play or the App Store, with release notes and a direct link to the store listing.

@@ -1,0 +1,1 @@
+• Mises à jour : l'application signale les nouvelles versions disponibles sur Google Play et sur l'App Store directement sur la carte et dans les Préférences, avec les notes de version et un lien direct vers la fiche du store.
