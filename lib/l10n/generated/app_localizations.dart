@@ -5606,6 +5606,24 @@ abstract class L10n {
   /// **'Ouvrir sur GitHub'**
   String get updateOpenGitHub;
 
+  /// No description provided for @updateOpenStore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettre à jour sur {store}'**
+  String updateOpenStore(String store);
+
+  /// No description provided for @updateStoreGooglePlay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Google Play'**
+  String get updateStoreGooglePlay;
+
+  /// No description provided for @updateStoreAppStore.
+  ///
+  /// In fr, this message translates to:
+  /// **'l\'App Store'**
+  String get updateStoreAppStore;
+
   /// No description provided for @updateReadyHint.
   ///
   /// In fr, this message translates to:
@@ -5623,6 +5641,12 @@ abstract class L10n {
   /// In fr, this message translates to:
   /// **'Vérifier sur GitHub'**
   String get updateSettingsCheck;
+
+  /// No description provided for @updateSettingsCheckStore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier sur {store}'**
+  String updateSettingsCheckStore(String store);
 
   /// No description provided for @updateSettingsChecking.
   ///

@@ -20,8 +20,9 @@ final class PlatformAppUpdater implements AppUpdater {
   @override
   Future<AppInstallInfo> installInfo() async {
     if (!Platform.isAndroid) {
-      return const AppInstallInfo(
+      return AppInstallInfo(
         isAndroid: false,
+        isIOS: Platform.isIOS,
         compileEnabled: _selfUpdateCompiled,
         isReleaseBuild: kReleaseMode,
       );

@@ -111,6 +111,39 @@ bool isUpdateAvailable({required String currentVersion, required AppRelease? rel
   return latest > current;
 }
 
+/// Resolves which update channel applies to this installation:
+/// - signed GitHub APK builds on Android -> [UpdateChannel.githubApk];
+/// - Google Play installations on Android -> [UpdateChannel.googlePlay];
+/// - App Store installations on iOS -> [UpdateChannel.appStore];
+/// - F-Droid, other stores, or unsigned sideloads -> [UpdateChannel.none].
+UpdateChannel resolveUpdateChannel(AppInstallInfo info) {
+  if (isEligibleForApkUpdate(info)) return UpdateChannel.githubApk;
+  if (info.isIOS) return UpdateChannel.appStore;
+  final installer = info.installerPackage?.trim().toLowerCase();
+  if (info.isAndroid && installer == 'com.android.vending') return UpdateChannel.googlePlay;
+  return UpdateChannel.none;
+}
+
+/// Whether [update] from Google Play or the App Store is strictly newer than
+/// [currentVersion].
+bool isStoreUpdateAvailable({required String currentVersion, required StoreUpdateInfo? update}) {
+  if (update == null) return false;
+  final current = AppVersion.parse(currentVersion);
+  final latest = AppVersion.parse(update.version);
+  if (current == null || latest == null) return false;
+  return latest > current;
+}
+
+/// Keeps store release notes short and clean; drops Play Store's fallback to
+/// the full app description.
+String sanitizeStoreNotes(String? rawNotes, {String? description}) {
+  final notes = rawNotes?.trim() ?? '';
+  if (notes.isEmpty) return '';
+  if (description != null && notes == description.trim()) return '';
+  if (notes.length > 800) return '';
+  return notes;
+}
+
 /// Whether a file inside the `updates/` cache directory should be deleted on
 /// startup: any incomplete `.part` file, or any APK whose version is already
 /// installed (or older).

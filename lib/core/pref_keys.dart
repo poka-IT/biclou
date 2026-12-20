@@ -40,6 +40,9 @@ abstract final class PrefKeys {
   /// Cached JSON of the last GitHub release seen, paired with [updateEtag].
   static const updateCachedRelease = 'update.cachedRelease';
 
+  /// Cached JSON of the last Play Store / App Store version seen.
+  static const updateCachedStoreRelease = 'update.cachedStoreRelease';
+
   static const all = {
     clientToken,
     city,
@@ -60,5 +63,6 @@ abstract final class PrefKeys {
     updateDismissedVersion,
     updateEtag,
     updateCachedRelease,
+    updateCachedStoreRelease,
   };
 }

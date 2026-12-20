@@ -206,4 +206,133 @@ void main() {
       expect(isStaleUpdateApk('other.txt', '1.0.11'), isFalse);
     });
   });
+
+  group('resolveUpdateChannel', () {
+    test('picks githubApk for signed Android GitHub APK builds', () {
+      expect(
+        resolveUpdateChannel(
+          const AppInstallInfo(
+            isAndroid: true,
+            compileEnabled: true,
+            isReleaseBuild: true,
+            installerPackage: 'com.google.android.packageinstaller',
+            signingCertSha256: uploadCertSha256,
+          ),
+        ),
+        UpdateChannel.githubApk,
+      );
+    });
+
+    test('picks googlePlay for Android installed from Google Play', () {
+      expect(
+        resolveUpdateChannel(
+          const AppInstallInfo(
+            isAndroid: true,
+            compileEnabled: false,
+            isReleaseBuild: true,
+            installerPackage: 'com.android.vending',
+          ),
+        ),
+        UpdateChannel.googlePlay,
+      );
+      expect(
+        resolveUpdateChannel(
+          const AppInstallInfo(
+            isAndroid: true,
+            compileEnabled: true,
+            isReleaseBuild: true,
+            installerPackage: 'com.android.vending',
+            signingCertSha256: uploadCertSha256,
+          ),
+        ),
+        UpdateChannel.googlePlay,
+      );
+    });
+
+    test('picks appStore on iOS', () {
+      expect(
+        resolveUpdateChannel(
+          const AppInstallInfo(
+            isAndroid: false,
+            isIOS: true,
+            compileEnabled: false,
+            isReleaseBuild: true,
+          ),
+        ),
+        UpdateChannel.appStore,
+      );
+    });
+
+    test('stays none for F-Droid, other stores, and non-GitHub sideloads', () {
+      for (final info in const [
+        AppInstallInfo(
+          isAndroid: true,
+          compileEnabled: false,
+          isReleaseBuild: true,
+          installerPackage: 'org.fdroid.fdroid',
+        ),
+        AppInstallInfo(
+          isAndroid: true,
+          compileEnabled: false,
+          isReleaseBuild: true,
+          installerPackage: 'org.fdroid.fdroid.privileged',
+        ),
+        AppInstallInfo(
+          isAndroid: true,
+          compileEnabled: false,
+          isReleaseBuild: true,
+          installerPackage: null,
+        ),
+        AppInstallInfo(
+          isAndroid: true,
+          compileEnabled: false,
+          isReleaseBuild: true,
+          installerPackage: 'com.sec.android.app.samsungapps',
+        ),
+        AppInstallInfo(
+          isAndroid: false,
+          isIOS: false,
+          compileEnabled: false,
+          isReleaseBuild: true,
+        ),
+      ]) {
+        expect(resolveUpdateChannel(info), UpdateChannel.none);
+      }
+    });
+  });
+
+  group('StoreUpdateInfo & isStoreUpdateAvailable', () {
+    final update = StoreUpdateInfo(
+      version: '1.0.13',
+      notes: '• Nouveau correctif',
+      storeUrl: Uri.parse('https://apps.apple.com/fr/app/id6847208932'),
+    );
+
+    test('round-trips JSON and rejects malformed payloads', () {
+      final decoded = StoreUpdateInfo.fromJson(update.toJson());
+      expect(decoded, isNotNull);
+      expect(decoded!.version, '1.0.13');
+      expect(decoded.notes, '• Nouveau correctif');
+      expect(decoded.storeUrl, update.storeUrl);
+      expect(StoreUpdateInfo.fromJson(null), isNull);
+      expect(StoreUpdateInfo.fromJson({'version': '1.0.13'}), isNull);
+      expect(StoreUpdateInfo.fromJson({'storeUrl': 'https://example.com'}), isNull);
+    });
+
+    test('isStoreUpdateAvailable is true only when store version is strictly newer', () {
+      expect(isStoreUpdateAvailable(currentVersion: '1.0.12', update: update), isTrue);
+      expect(isStoreUpdateAvailable(currentVersion: '1.0.12+13', update: update), isTrue);
+      expect(isStoreUpdateAvailable(currentVersion: '1.0.13', update: update), isFalse);
+      expect(isStoreUpdateAvailable(currentVersion: '1.0.14', update: update), isFalse);
+      expect(isStoreUpdateAvailable(currentVersion: '1.0.12', update: null), isFalse);
+    });
+
+    test('sanitizeStoreNotes drops blank, full-description fallback, or overly long text', () {
+      expect(sanitizeStoreNotes(null), '');
+      expect(sanitizeStoreNotes('   '), '');
+      expect(sanitizeStoreNotes('• Fix bug'), '• Fix bug');
+      expect(sanitizeStoreNotes('Full app desc', description: 'Full app desc'), '');
+      expect(sanitizeStoreNotes('a' * 801), '');
+    });
+  });
 }

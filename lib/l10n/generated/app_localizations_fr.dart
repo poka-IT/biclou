@@ -3576,6 +3576,17 @@ class L10nFr extends L10n {
   String get updateOpenGitHub => 'Ouvrir sur GitHub';
 
   @override
+  String updateOpenStore(String store) {
+    return 'Mettre à jour sur $store';
+  }
+
+  @override
+  String get updateStoreGooglePlay => 'Google Play';
+
+  @override
+  String get updateStoreAppStore => 'l\'App Store';
+
+  @override
   String get updateReadyHint =>
       'Si la fenêtre d\'installation s\'est fermée, touchez le bouton pour la rouvrir.';
 
@@ -3584,6 +3595,11 @@ class L10nFr extends L10n {
 
   @override
   String get updateSettingsCheck => 'Vérifier sur GitHub';
+
+  @override
+  String updateSettingsCheckStore(String store) {
+    return 'Vérifier sur $store';
+  }
 
   @override
   String get updateSettingsChecking => 'Vérification…';

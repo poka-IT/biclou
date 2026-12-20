@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_updater.dart';
 import '../../core/error/failure.dart';
 import '../../core/log/log.dart';
 import '../../domain/planner.dart';
@@ -129,7 +130,7 @@ class SettingsScreen extends ConsumerWidget {
     String currentVersion,
   ) async {
     final current = ref.read(appUpdateControllerProvider);
-    if (current.release != null) {
+    if (current.hasUpdate) {
       await showUpdateSheet(context);
       return;
     }
@@ -139,10 +140,15 @@ class SettingsScreen extends ConsumerWidget {
     await ref.read(appUpdateControllerProvider.notifier).checkNow();
     if (!context.mounted) return;
     final after = ref.read(appUpdateControllerProvider);
-    if (after.release != null) {
+    final brand = switch (after.channel) {
+      UpdateChannel.googlePlay => 'Google Play',
+      UpdateChannel.appStore => 'App Store',
+      _ => 'GitHub',
+    };
+    if (after.hasUpdate) {
       await showUpdateSheet(context);
     } else if (after.failure != null) {
-      showFailureSnack(context, after.failure!, brand: 'GitHub');
+      showFailureSnack(context, after.failure!, brand: brand);
     } else if (after.phase == UpdatePhase.upToDate) {
       messenger.showSnackBar(SnackBar(content: Text(l.updateUpToDateSnack(currentVersion))));
     }
@@ -208,12 +214,16 @@ class SettingsScreen extends ConsumerWidget {
                 subtitle: switch (update.phase) {
                   UpdatePhase.checking => l.updateSettingsChecking,
                   UpdatePhase.upToDate => l.updateSettingsUpToDate(env.appVersion),
-                  _ when update.release != null => l.updateSettingsAvailable(
-                    update.release!.version,
+                  _ when update.availableVersion != null => l.updateSettingsAvailable(
+                    update.availableVersion!,
                   ),
-                  _ => l.updateSettingsCheck,
+                  _ => switch (update.channel) {
+                    UpdateChannel.googlePlay => l.updateSettingsCheckStore(l.updateStoreGooglePlay),
+                    UpdateChannel.appStore => l.updateSettingsCheckStore(l.updateStoreAppStore),
+                    _ => l.updateSettingsCheck,
+                  },
                 },
-                value: update.release?.version,
+                value: update.availableVersion,
                 onTap: () => _checkOrOpenUpdate(context, ref, env.appVersion),
               ),
             MenuRow(

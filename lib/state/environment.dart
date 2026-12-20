@@ -121,3 +121,9 @@ RideAlerts rideAlerts(Ref ref) => throw UnimplementedError('override rideAlertsP
 // keepAlive: process-wide service.
 @Riverpod(keepAlive: true)
 AppUpdater appUpdater(Ref ref) => throw UnimplementedError('override appUpdaterProvider');
+
+/// Store version lookup seam (Google Play and App Store via `upgrader`).
+// keepAlive: process-wide service.
+@Riverpod(keepAlive: true)
+StoreUpdateLookup storeUpdateLookup(Ref ref) =>
+    throw UnimplementedError('override storeUpdateLookupProvider');

@@ -11,6 +11,7 @@ import 'platform/app_updater.dart';
 import 'platform/geolocation.dart';
 import 'platform/ride_alerts.dart';
 import 'platform/screen_wake.dart';
+import 'platform/store_update_lookup.dart';
 import 'platform/stores.dart';
 import 'platform/url_session.dart';
 import 'state/environment.dart';
@@ -47,6 +48,9 @@ Future<void> main() async {
         screenWakeProvider.overrideWithValue(const WakelockScreenWake()),
         rideAlertsProvider.overrideWithValue(alerts),
         appUpdaterProvider.overrideWithValue(const PlatformAppUpdater()),
+        storeUpdateLookupProvider.overrideWithValue(
+          UpgraderStoreUpdateLookup(clientFactory: http.client),
+        ),
       ],
       // Every network call has its own bounded retry policy (ApiClient);
       // providers must not multiply it.

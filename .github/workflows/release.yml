@@ -111,9 +111,71 @@ jobs:
 
   ios:
     needs: check
-    # macos-26 is the standard GA Apple Silicon runner pool; xcode-27 starved
-    # three times in December 2026 ("not acquired by Runner of type hosted").
-    # App Store Connect accepts Xcode 26 through April 2027.
+    # Primary iOS build uses xcode-27 (iOS 27 SDK) to satisfy Apple's April 2027
+    # SDK requirement with zero ITMS-90725 warnings. If the xcode-27 pool fails
+    # to acquire a runner, ios-fallback automatically runs on macos-26.
+    runs-on: xcode-27
+    continue-on-error: true
+    timeout-minutes: 60
+    environment: stores
+    permissions:
+      contents: read
+    outputs:
+      published: ${{ steps.publish.outputs.done }}
+    env:
+      FLUTTER: flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)
+          test -n "$xcode" || { echo "No Xcode installation found"; exit 1; }
+          echo "Using $xcode"
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+      - name: Flutter version
+        id: fvm
+        run: echo "flutter=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ steps.fvm.outputs.flutter }}
+          channel: stable
+          cache: true
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+      - name: CARTO key
+        env:
+          CARTO_KEY: ${{ secrets.CARTO_KEY }}
+        run: printf '{"CARTO_KEY":"%s"}' "$CARTO_KEY" > keys.json
+      - name: App Store
+        id: publish
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_SUBMIT: ${{ vars.IOS_SUBMIT }}
+          # App Review contact and demo account (fastlane/Fastfile,
+          # review_information); without them the texts are left alone.
+          REVIEW_FIRST_NAME: ${{ secrets.REVIEW_FIRST_NAME }}
+          REVIEW_LAST_NAME: ${{ secrets.REVIEW_LAST_NAME }}
+          REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
+          REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+          REVIEW_DEMO_USER: ${{ secrets.REVIEW_DEMO_USER }}
+          REVIEW_DEMO_PASSWORD: ${{ secrets.REVIEW_DEMO_PASSWORD }}
+        run: |
+          bundle exec fastlane ios release
+          echo "done=true" >> "$GITHUB_OUTPUT"
+
+  ios-fallback:
+    needs: [check, ios]
+    # Runs only if the primary xcode-27 job did not finish publishing (e.g.
+    # runner acquisition starvation). Skipped on every normal green run.
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.ios.outputs.published != 'true' }}
     runs-on: macos-26
     timeout-minutes: 60
     environment: stores
@@ -155,8 +217,6 @@ jobs:
           IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
           IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
           IOS_SUBMIT: ${{ vars.IOS_SUBMIT }}
-          # App Review contact and demo account (fastlane/Fastfile,
-          # review_information); without them the texts are left alone.
           REVIEW_FIRST_NAME: ${{ secrets.REVIEW_FIRST_NAME }}
           REVIEW_LAST_NAME: ${{ secrets.REVIEW_LAST_NAME }}
           REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}

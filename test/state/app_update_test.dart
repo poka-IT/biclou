@@ -54,8 +54,9 @@ void main() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
 
-  test('startup check does nothing when not eligible (Play Store / F-Droid / iOS)', () async {
+  test('startup check never queries GitHub on Google Play installs', () async {
     final github = FakeGitHubReleasesClient(fetchResult: GitHubReleaseFetched(_release('1.0.12')));
+    final storeLookup = FakeStoreUpdateLookup();
     final container = testContainer(
       overrides: testOverrides(
         env: _env(tempDir),
@@ -68,6 +69,7 @@ void main() {
             signingCertSha256: uploadCertSha256,
           ),
         ),
+        storeUpdateLookup: storeLookup,
         githubReleases: github,
       ),
     );
@@ -75,9 +77,10 @@ void main() {
 
     await container.read(appUpdateControllerProvider.notifier).checkOnStartup();
     final state = container.read(appUpdateControllerProvider);
-    expect(state.eligible, isFalse);
+    expect(state.channel, UpdateChannel.googlePlay);
     expect(state.showBanner, isFalse);
     expect(github.fetchEtags, isEmpty);
+    expect(storeLookup.requestedChannels, [UpdateChannel.googlePlay]);
   });
 
   test('startup check detects newer release, caches ETag and cleans stale APKs', () async {
@@ -275,5 +278,116 @@ void main() {
     expect(state.failure?.code, 'update.signatureMismatch');
     expect(updater.installedPaths, isEmpty);
     expect(File('${env.cacheDir.path}/updates/Biclou-1.0.12.apk').existsSync(), isFalse);
+  });
+
+  group('store channels (Google Play and App Store)', () {
+    const playInstall = AppInstallInfo(
+      isAndroid: true,
+      compileEnabled: false,
+      isReleaseBuild: true,
+      installerPackage: 'com.android.vending',
+    );
+    const iosInstall = AppInstallInfo(
+      isAndroid: false,
+      isIOS: true,
+      compileEnabled: false,
+      isReleaseBuild: true,
+    );
+    const fdroidInstall = AppInstallInfo(
+      isAndroid: true,
+      compileEnabled: false,
+      isReleaseBuild: true,
+      installerPackage: 'org.fdroid.fdroid',
+    );
+
+    test('Google Play checks Play Store on startup, caches update, and dismisses banner', () async {
+      final prefs = MemoryKeyValueStore();
+      final github = FakeGitHubReleasesClient();
+      final storeLookup = FakeStoreUpdateLookup(
+        result: StoreUpdateInfo(
+          version: '1.0.12',
+          notes: '• Favoris dans le planificateur',
+          storeUrl: Uri.parse('https://play.google.com/store/apps/details?id=legal.p2p.biclou'),
+        ),
+      );
+      final container = testContainer(
+        overrides: testOverrides(
+          env: _env(tempDir),
+          prefs: prefs,
+          updater: FakeAppUpdater(info: playInstall),
+          storeUpdateLookup: storeLookup,
+          githubReleases: github,
+        ),
+      );
+      addTearDown(container.dispose);
+
+      final ctrl = container.read(appUpdateControllerProvider.notifier);
+      await ctrl.checkOnStartup();
+
+      final state = container.read(appUpdateControllerProvider);
+      expect(state.channel, UpdateChannel.googlePlay);
+      expect(state.eligible, isTrue);
+      expect(state.isStoreManaged, isTrue);
+      expect(state.phase, UpdatePhase.available);
+      expect(state.availableVersion, '1.0.12');
+      expect(state.showBanner, isTrue);
+      expect(storeLookup.requestedChannels, [UpdateChannel.googlePlay]);
+      expect(github.fetchEtags, isEmpty);
+
+      await ctrl.dismissBanner();
+      expect(container.read(appUpdateControllerProvider).showBanner, isFalse);
+      expect(prefs.getString(PrefKeys.updateDismissedVersion), '1.0.12');
+    });
+
+    test('iOS App Store checks App Store on startup and reports failure on manual check', () async {
+      final storeLookup = FakeStoreUpdateLookup(
+        result: StoreUpdateInfo(
+          version: '1.0.12',
+          notes: '• Planificateur amélioré',
+          storeUrl: Uri.parse('https://apps.apple.com/fr/app/id6847208932'),
+        ),
+      );
+      final container = testContainer(
+        overrides: testOverrides(
+          env: _env(tempDir),
+          updater: FakeAppUpdater(info: iosInstall),
+          storeUpdateLookup: storeLookup,
+        ),
+      );
+      addTearDown(container.dispose);
+
+      final ctrl = container.read(appUpdateControllerProvider.notifier);
+      await ctrl.checkOnStartup();
+
+      expect(container.read(appUpdateControllerProvider).channel, UpdateChannel.appStore);
+      expect(container.read(appUpdateControllerProvider).availableVersion, '1.0.12');
+      expect(storeLookup.requestedChannels, [UpdateChannel.appStore]);
+
+      storeLookup.error = AppFailure(FailureKind.offline, operation: 'update.store.appStore');
+      await ctrl.checkNow();
+      expect(container.read(appUpdateControllerProvider).phase, UpdatePhase.failed);
+      expect(container.read(appUpdateControllerProvider).failure?.kind, FailureKind.offline);
+    });
+
+    test('F-Droid stays completely inactive and performs no network requests', () async {
+      final github = FakeGitHubReleasesClient();
+      final storeLookup = FakeStoreUpdateLookup();
+      final container = testContainer(
+        overrides: testOverrides(
+          env: _env(tempDir),
+          updater: FakeAppUpdater(info: fdroidInstall),
+          storeUpdateLookup: storeLookup,
+          githubReleases: github,
+        ),
+      );
+      addTearDown(container.dispose);
+
+      await container.read(appUpdateControllerProvider.notifier).checkOnStartup();
+      final state = container.read(appUpdateControllerProvider);
+      expect(state.channel, UpdateChannel.none);
+      expect(state.eligible, isFalse);
+      expect(github.fetchEtags, isEmpty);
+      expect(storeLookup.requestedChannels, isEmpty);
+    });
   });
 }

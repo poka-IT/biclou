@@ -6,6 +6,7 @@ import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../core/app_updater.dart';
 import '../core/error/failure.dart';
 import '../core/log/log.dart';
 import '../core/pref_keys.dart';
@@ -32,9 +33,10 @@ enum UpdatePhase {
 /// Immutable state exposed to the map banner, update sheet and settings.
 final class AppUpdateState {
   const AppUpdateState({
-    this.eligible = false,
+    this.channel = UpdateChannel.none,
     this.phase = UpdatePhase.idle,
     this.release,
+    this.storeUpdate,
     this.dismissedVersion,
     this.receivedBytes = 0,
     this.totalBytes = 0,
@@ -42,18 +44,38 @@ final class AppUpdateState {
     this.failure,
   });
 
-  /// True only for Android builds installed from a GitHub APK.
-  final bool eligible;
+  /// Active update channel for this installation (GitHub APK, Google Play,
+  /// App Store, or none for F-Droid / unmanaged sideloads).
+  final UpdateChannel channel;
   final UpdatePhase phase;
   final AppRelease? release;
+  final StoreUpdateInfo? storeUpdate;
   final String? dismissedVersion;
   final int receivedBytes;
   final int totalBytes;
   final String? downloadedPath;
   final AppFailure? failure;
 
+  /// True when an update channel is active for this installation.
+  bool get eligible => channel != UpdateChannel.none;
+
+  /// True for Google Play and App Store installations, where updates are
+  /// opened in the platform store rather than downloaded as an APK.
+  bool get isStoreManaged =>
+      channel == UpdateChannel.googlePlay || channel == UpdateChannel.appStore;
+
+  /// True when a newer version is available on the active channel.
+  bool get hasUpdate => release != null || storeUpdate != null;
+
+  /// Version string of the available update, regardless of channel.
+  String? get availableVersion => release?.version ?? storeUpdate?.version;
+
+  /// Short release notes for the available update.
+  String get availableNotes => release?.notes ?? storeUpdate?.notes ?? '';
+
   /// Whether the non-blocking update banner should show on the map.
-  bool get showBanner => eligible && release != null && dismissedVersion != release!.version;
+  bool get showBanner =>
+      eligible && availableVersion != null && dismissedVersion != availableVersion;
 
   /// Download completion from `0.0` to `1.0`, or null while total size is unknown.
   double? get progress => totalBytes > 0 ? (receivedBytes / totalBytes).clamp(0.0, 1.0) : null;
@@ -64,18 +86,20 @@ final class AppUpdateState {
       phase == UpdatePhase.verifying;
 
   AppUpdateState copyWith({
-    bool? eligible,
+    UpdateChannel? channel,
     UpdatePhase? phase,
     AppRelease? Function()? release,
+    StoreUpdateInfo? Function()? storeUpdate,
     String? Function()? dismissedVersion,
     int? receivedBytes,
     int? totalBytes,
     String? Function()? downloadedPath,
     AppFailure? Function()? failure,
   }) => AppUpdateState(
-    eligible: eligible ?? this.eligible,
+    channel: channel ?? this.channel,
     phase: phase ?? this.phase,
     release: release == null ? this.release : release(),
+    storeUpdate: storeUpdate == null ? this.storeUpdate : storeUpdate(),
     dismissedVersion: dismissedVersion == null ? this.dismissedVersion : dismissedVersion(),
     receivedBytes: receivedBytes ?? this.receivedBytes,
     totalBytes: totalBytes ?? this.totalBytes,
@@ -84,14 +108,14 @@ final class AppUpdateState {
   );
 }
 
-/// Coordinates startup checks, manual checks, APK downloads, checksum and
-/// signature verification, and launching Android's package installer.
+/// Coordinates startup checks, manual checks, store update prompts (Google
+/// Play and App Store), and GitHub APK download/verification/install.
 ///
-/// Inactive on iOS, Google Play and F-Droid installations.
+/// Inactive on F-Droid and other unmanaged installations.
 // keepAlive: holds update check and download progress across screens.
 @Riverpod(keepAlive: true)
 class AppUpdateController extends _$AppUpdateController {
-  bool _eligibilityChecked = false;
+  bool _channelResolved = false;
   bool _startupRan = false;
   bool _checking = false;
   CancelToken? _downloadCancel;
@@ -105,29 +129,42 @@ class AppUpdateController extends _$AppUpdateController {
     return const AppUpdateState();
   }
 
-  /// Runs once at app startup. Resolves eligibility, cleans stale cached APKs,
-  /// restores any cached newer release, and queries GitHub if the throttle
+  /// Runs once at app startup. Resolves the update channel, restores any
+  /// cached newer release, and queries the channel source if the throttle
   /// interval has elapsed. Network failures stay silent.
   Future<void> checkOnStartup() async {
     if (_startupRan) return;
     _startupRan = true;
-    final eligible = await _ensureEligibility();
-    if (!eligible || !ref.mounted) return;
+    final channel = await _ensureChannel();
+    if (channel == UpdateChannel.none || !ref.mounted) return;
 
     final env = ref.read(appEnvironmentProvider);
     final prefs = ref.read(preferencesProvider);
-    unawaited(_cleanStaleApks(env.cacheDir, env.appVersion));
-
     final dismissed = prefs.getString(PrefKeys.updateDismissedVersion);
-    final cached = _readCachedRelease();
-    if (isUpdateAvailable(currentVersion: env.appVersion, release: cached)) {
-      state = state.copyWith(
-        phase: UpdatePhase.available,
-        release: () => cached,
-        dismissedVersion: () => dismissed,
-      );
+
+    if (channel == UpdateChannel.githubApk) {
+      unawaited(_cleanStaleApks(env.cacheDir, env.appVersion));
+      final cached = _readCachedRelease();
+      if (isUpdateAvailable(currentVersion: env.appVersion, release: cached)) {
+        state = state.copyWith(
+          phase: UpdatePhase.available,
+          release: () => cached,
+          dismissedVersion: () => dismissed,
+        );
+      } else {
+        state = state.copyWith(dismissedVersion: () => dismissed);
+      }
     } else {
-      state = state.copyWith(dismissedVersion: () => dismissed);
+      final cached = _readCachedStoreUpdate();
+      if (isStoreUpdateAvailable(currentVersion: env.appVersion, update: cached)) {
+        state = state.copyWith(
+          phase: UpdatePhase.available,
+          storeUpdate: () => cached,
+          dismissedVersion: () => dismissed,
+        );
+      } else {
+        state = state.copyWith(dismissedVersion: () => dismissed);
+      }
     }
 
     final lastCheckedRaw = prefs.getString(PrefKeys.updateCheckedAt);
@@ -136,24 +173,24 @@ class AppUpdateController extends _$AppUpdateController {
       log.d('update', 'startup check throttled', {'lastCheckedAt': lastCheckedRaw});
       return;
     }
-    await _performCheck(silent: true);
+    await _performCheck(channel, silent: true);
   }
 
   /// Manual check triggered by the user from settings. Bypasses the throttle
   /// interval and reports errors or up-to-date status.
   Future<void> checkNow() async {
-    final eligible = await _ensureEligibility();
-    if (!eligible || !ref.mounted || _checking) return;
+    final channel = await _ensureChannel();
+    if (channel == UpdateChannel.none || !ref.mounted || _checking) return;
     if (state.phase == UpdatePhase.downloading || state.phase == UpdatePhase.verifying) return;
     state = state.copyWith(phase: UpdatePhase.checking, failure: () => null);
-    await _performCheck(silent: false);
+    await _performCheck(channel, silent: false);
   }
 
   /// Downloads (or reuses a verified cached) APK, verifies its SHA-256 and
   /// signing certificate, and hands it to Android's package installer.
   Future<void> downloadAndInstall() async {
     final release = state.release;
-    if (!state.eligible || release == null) return;
+    if (state.channel != UpdateChannel.githubApk || release == null) return;
     if (state.phase == UpdatePhase.downloading || state.phase == UpdatePhase.verifying) return;
 
     final env = ref.read(appEnvironmentProvider);
@@ -273,30 +310,39 @@ class AppUpdateController extends _$AppUpdateController {
   /// Hides the map banner for the currently offered version. The update stays
   /// accessible from settings.
   Future<void> dismissBanner() async {
-    final version = state.release?.version;
+    final version = state.availableVersion;
     if (version == null) return;
     state = state.copyWith(dismissedVersion: () => version);
     await ref.read(preferencesProvider).setString(PrefKeys.updateDismissedVersion, version);
   }
 
-  Future<bool> _ensureEligibility() async {
-    if (_eligibilityChecked) return state.eligible;
+  Future<UpdateChannel> _ensureChannel() async {
+    if (_channelResolved) return state.channel;
     final info = await ref.read(appUpdaterProvider).installInfo();
-    _eligibilityChecked = true;
-    final eligible = isEligibleForApkUpdate(info);
-    log.i('update', 'eligibility', {
-      'eligible': eligible,
+    _channelResolved = true;
+    final channel = resolveUpdateChannel(info);
+    log.i('update', 'channel', {
+      'channel': channel.name,
       'android': info.isAndroid,
+      'ios': info.isIOS,
       'compiled': info.compileEnabled,
       'installer': info.installerPackage,
     });
     if (ref.mounted) {
-      state = state.copyWith(eligible: eligible);
+      state = state.copyWith(channel: channel);
     }
-    return eligible;
+    return channel;
   }
 
-  Future<void> _performCheck({required bool silent}) async {
+  Future<void> _performCheck(UpdateChannel channel, {required bool silent}) async {
+    if (channel == UpdateChannel.githubApk) {
+      await _performGitHubCheck(silent: silent);
+    } else if (channel == UpdateChannel.googlePlay || channel == UpdateChannel.appStore) {
+      await _performStoreCheck(channel, silent: silent);
+    }
+  }
+
+  Future<void> _performGitHubCheck({required bool silent}) async {
     if (_checking) return;
     _checking = true;
     final env = ref.read(appEnvironmentProvider);
@@ -348,7 +394,60 @@ class AppUpdateController extends _$AppUpdateController {
         // Keep whatever cached release state was already displayed; never nag on startup.
         if (state.phase == UpdatePhase.checking) {
           state = state.copyWith(
-            phase: state.release != null ? UpdatePhase.available : UpdatePhase.idle,
+            phase: state.hasUpdate ? UpdatePhase.available : UpdatePhase.idle,
+          );
+        }
+      } else {
+        state = state.copyWith(phase: UpdatePhase.failed, failure: () => f);
+      }
+    } finally {
+      _checking = false;
+    }
+  }
+
+  Future<void> _performStoreCheck(UpdateChannel channel, {required bool silent}) async {
+    if (_checking) return;
+    _checking = true;
+    final env = ref.read(appEnvironmentProvider);
+    final prefs = ref.read(preferencesProvider);
+    try {
+      final raw = await ref.read(storeUpdateLookupProvider).fetchLatest(channel);
+      if (!ref.mounted) return;
+      await prefs.setString(PrefKeys.updateCheckedAt, clock.now().toUtc().toIso8601String());
+
+      final sanitized = raw == null
+          ? null
+          : StoreUpdateInfo(
+              version: raw.version,
+              notes: sanitizeStoreNotes(raw.notes),
+              storeUrl: raw.storeUrl,
+            );
+      if (sanitized != null) {
+        await prefs.setString(PrefKeys.updateCachedStoreRelease, jsonEncode(sanitized.toJson()));
+      } else {
+        await prefs.remove(PrefKeys.updateCachedStoreRelease);
+      }
+
+      if (!ref.mounted) return;
+      if (isStoreUpdateAvailable(currentVersion: env.appVersion, update: sanitized)) {
+        state = state.copyWith(
+          phase: UpdatePhase.available,
+          storeUpdate: () => sanitized,
+          failure: () => null,
+        );
+      } else {
+        state = state.copyWith(
+          phase: UpdatePhase.upToDate,
+          storeUpdate: () => null,
+          failure: () => null,
+        );
+      }
+    } on AppFailure catch (f) {
+      if (!ref.mounted) return;
+      if (silent) {
+        if (state.phase == UpdatePhase.checking) {
+          state = state.copyWith(
+            phase: state.hasUpdate ? UpdatePhase.available : UpdatePhase.idle,
           );
         }
       } else {
@@ -400,6 +499,16 @@ class AppUpdateController extends _$AppUpdateController {
     if (raw == null || raw.isEmpty) return null;
     try {
       return AppRelease.fromJson(jsonDecode(raw));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  StoreUpdateInfo? _readCachedStoreUpdate() {
+    final raw = ref.read(preferencesProvider).getString(PrefKeys.updateCachedStoreRelease);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return StoreUpdateInfo.fromJson(jsonDecode(raw));
     } catch (_) {
       return null;
     }

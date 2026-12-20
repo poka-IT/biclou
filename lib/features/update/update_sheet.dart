@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_updater.dart';
 import '../../core/format.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/app_update.dart';
@@ -30,9 +31,11 @@ class _UpdateSheet extends ConsumerWidget {
     final state = ref.watch(appUpdateControllerProvider);
     final currentVersion = ref.watch(appEnvironmentProvider.select((e) => e.appVersion));
     final release = state.release;
+    final storeUpdate = state.storeUpdate;
+    final version = state.availableVersion;
     final ctrl = ref.read(appUpdateControllerProvider.notifier);
 
-    if (release == null) {
+    if (version == null) {
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(Space.page, 0, Space.page, Space.xl),
@@ -41,11 +44,21 @@ class _UpdateSheet extends ConsumerWidget {
       );
     }
 
-    final subtitle = release.apkSize > 0
-        ? l.updateSheetVersionsSize(currentVersion, release.version, Fmt.fileSize(release.apkSize))
-        : l.updateSheetVersions(currentVersion, release.version);
-    final lines = _changelogLines(release.notes);
+    final subtitle = release != null && release.apkSize > 0
+        ? l.updateSheetVersionsSize(currentVersion, version, Fmt.fileSize(release.apkSize))
+        : l.updateSheetVersions(currentVersion, version);
+    final lines = _changelogLines(state.availableNotes);
     final failure = state.failure;
+    final storeLabel = switch (state.channel) {
+      UpdateChannel.googlePlay => l.updateStoreGooglePlay,
+      UpdateChannel.appStore => l.updateStoreAppStore,
+      _ => null,
+    };
+    final brand = switch (state.channel) {
+      UpdateChannel.googlePlay => 'Google Play',
+      UpdateChannel.appStore => 'App Store',
+      _ => 'GitHub',
+    };
 
     return SafeArea(
       child: ConstrainedBox(
@@ -111,7 +124,7 @@ class _UpdateSheet extends ConsumerWidget {
               ],
               if (failure != null) ...[
                 const SizedBox(height: Space.l),
-                FailureBanner(failure: failure, brand: 'GitHub'),
+                FailureBanner(failure: failure, brand: brand),
               ],
               if (state.phase == UpdatePhase.downloading) ...[
                 const SizedBox(height: Space.l),
@@ -171,54 +184,72 @@ class _UpdateSheet extends ConsumerWidget {
                 Text(l.updateReadyHint, style: TextStyles.secondary),
               ],
               const SizedBox(height: Space.l),
-              switch (state.phase) {
-                UpdatePhase.downloading => OutlinedButton(
-                  key: const Key('update.cancel'),
-                  onPressed: ctrl.cancelDownload,
-                  child: Text(l.cancel),
+              if (storeUpdate != null && storeLabel != null) ...[
+                FilledButton.icon(
+                  key: const Key('update.openStore'),
+                  onPressed: () => openExternal(context, storeUpdate.storeUrl),
+                  icon: const Icon(LucideIcons.externalLink, size: 18),
+                  label: Text(l.updateOpenStore(storeLabel)),
                 ),
-                UpdatePhase.verifying => const SizedBox.shrink(),
-                UpdatePhase.needsPermission => FilledButton(
-                  key: const Key('update.permission'),
-                  onPressed: () => unawaited(ctrl.openPermissionSettings()),
-                  child: Text(l.updateOpenPermissionSettings),
+                const SizedBox(height: Space.s),
+                TextButton(
+                  key: const Key('update.later'),
+                  onPressed: () {
+                    unawaited(ctrl.dismissBanner());
+                    Navigator.pop(context);
+                  },
+                  child: Text(l.updateLater),
                 ),
-                UpdatePhase.readyToInstall => FilledButton(
-                  key: const Key('update.install'),
-                  onPressed: () => unawaited(ctrl.downloadAndInstall()),
-                  child: Text(l.updateInstallNow),
-                ),
-                _ => FilledButton(
-                  key: const Key('update.download'),
-                  onPressed: () => unawaited(ctrl.downloadAndInstall()),
-                  child: Text(l.updateDownloadInstall),
-                ),
-              },
-              const SizedBox(height: Space.s),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton.icon(
-                      key: const Key('update.github'),
-                      onPressed: () => openExternal(context, release.htmlUrl),
-                      icon: const Icon(LucideIcons.externalLink, size: 16),
-                      label: Text(l.updateOpenGitHub),
-                    ),
+              ] else if (release != null) ...[
+                switch (state.phase) {
+                  UpdatePhase.downloading => OutlinedButton(
+                    key: const Key('update.cancel'),
+                    onPressed: ctrl.cancelDownload,
+                    child: Text(l.cancel),
                   ),
-                  if (state.phase != UpdatePhase.downloading &&
-                      state.phase != UpdatePhase.verifying)
+                  UpdatePhase.verifying => const SizedBox.shrink(),
+                  UpdatePhase.needsPermission => FilledButton(
+                    key: const Key('update.permission'),
+                    onPressed: () => unawaited(ctrl.openPermissionSettings()),
+                    child: Text(l.updateOpenPermissionSettings),
+                  ),
+                  UpdatePhase.readyToInstall => FilledButton(
+                    key: const Key('update.install'),
+                    onPressed: () => unawaited(ctrl.downloadAndInstall()),
+                    child: Text(l.updateInstallNow),
+                  ),
+                  _ => FilledButton(
+                    key: const Key('update.download'),
+                    onPressed: () => unawaited(ctrl.downloadAndInstall()),
+                    child: Text(l.updateDownloadInstall),
+                  ),
+                },
+                const SizedBox(height: Space.s),
+                Row(
+                  children: [
                     Expanded(
-                      child: TextButton(
-                        key: const Key('update.later'),
-                        onPressed: () {
-                          unawaited(ctrl.dismissBanner());
-                          Navigator.pop(context);
-                        },
-                        child: Text(l.updateLater),
+                      child: TextButton.icon(
+                        key: const Key('update.github'),
+                        onPressed: () => openExternal(context, release.htmlUrl),
+                        icon: const Icon(LucideIcons.externalLink, size: 16),
+                        label: Text(l.updateOpenGitHub),
                       ),
                     ),
-                ],
-              ),
+                    if (state.phase != UpdatePhase.downloading &&
+                        state.phase != UpdatePhase.verifying)
+                      Expanded(
+                        child: TextButton(
+                          key: const Key('update.later'),
+                          onPressed: () {
+                            unawaited(ctrl.dismissBanner());
+                            Navigator.pop(context);
+                          },
+                          child: Text(l.updateLater),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -232,7 +263,8 @@ List<String> _changelogLines(String notes) {
   for (final raw in notes.split('\n')) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) continue;
-    final stripped = trimmed.startsWith('- ') || trimmed.startsWith('* ')
+    final stripped =
+        trimmed.startsWith('- ') || trimmed.startsWith('* ') || trimmed.startsWith('• ')
         ? trimmed.substring(2).trim()
         : trimmed;
     if (stripped.isNotEmpty) out.add(stripped);

@@ -10,30 +10,31 @@ import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/layout.dart';
 import 'update_sheet.dart';
 
-/// Non-blocking banner on the map when a newer GitHub APK release is
-/// available for this sideloaded installation. Dismissing it hides the banner
-/// for that version while keeping the update reachable from Préférences.
+/// Non-blocking banner on the map when a newer release is available on the
+/// active update channel (GitHub APK, Google Play or App Store). Dismissing it
+/// hides the banner for that version while keeping the update reachable from
+/// Préférences.
 class UpdateBanner extends ConsumerWidget {
   const UpdateBanner({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(appUpdateControllerProvider);
-    if (!state.showBanner) return const SizedBox.shrink();
-    final release = state.release!;
+    final version = state.availableVersion;
+    if (!state.showBanner || version == null) return const SizedBox.shrink();
     final l = L10n.of(context);
     void dismiss() => unawaited(ref.read(appUpdateControllerProvider.notifier).dismissBanner());
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, 0),
       child: Dismissible(
-        key: ValueKey('update.banner.${release.version}'),
+        key: ValueKey('update.banner.$version'),
         onDismissed: (_) => dismiss(),
         child: TintedBanner(
           key: const Key('update.banner'),
           icon: LucideIcons.download,
           color: Palette.brick,
-          title: l.updateBannerTitle(release.version),
+          title: l.updateBannerTitle(version),
           subtitle: l.updateBannerBody,
           trailing: IconButton(
             key: const Key('update.banner.dismiss'),

@@ -70,6 +70,7 @@ dependencies:
   # nothing for Android. objective_c reads the domain of its NSError.
   cupertino_http: ^3.3.0
   objective_c: ^9.6.4
+  upgrader: ^14.0.0
 
 dev_dependencies:
   flutter_test:

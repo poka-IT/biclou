@@ -175,4 +175,84 @@ void main() {
     expect(find.byKey(const Key('settings.update')), findsOneWidget);
     expect(find.text('Version 1.0.12 disponible'), findsOneWidget);
   });
+
+  testWidgets('Google Play banner opens store sheet with Google Play action', (tester) async {
+    addTearDown(() => tester.pump(const Duration(seconds: 2)));
+    const playInstall = AppInstallInfo(
+      isAndroid: true,
+      compileEnabled: false,
+      isReleaseBuild: true,
+      installerPackage: 'com.android.vending',
+    );
+    final storeLookup = FakeStoreUpdateLookup(
+      result: StoreUpdateInfo(
+        version: '1.0.13',
+        notes: '• Planificateur plus rapide',
+        storeUrl: Uri.parse('https://play.google.com/store/apps/details?id=legal.p2p.biclou'),
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: testOverrides(
+          env: env(),
+          updater: FakeAppUpdater(info: playInstall),
+          storeUpdateLookup: storeLookup,
+        ),
+        retry: (_, _) => null,
+        child: _app(const Scaffold(body: UpdateBanner())),
+      ),
+    );
+    final container = ProviderScope.containerOf(tester.element(find.byType(UpdateBanner)));
+    await container.read(appUpdateControllerProvider.notifier).checkOnStartup();
+    await tester.pump();
+
+    expect(find.text('Mise à jour disponible · 1.0.13'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('update.banner')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1.0.11 → 1.0.13'), findsOneWidget);
+    expect(find.text('Planificateur plus rapide'), findsOneWidget);
+    expect(find.text('Mettre à jour sur Google Play'), findsOneWidget);
+    expect(find.byKey(const Key('update.download')), findsNothing);
+  });
+
+  testWidgets('iOS App Store banner opens store sheet with App Store action', (tester) async {
+    addTearDown(() => tester.pump(const Duration(seconds: 2)));
+    const iosInstall = AppInstallInfo(
+      isAndroid: false,
+      isIOS: true,
+      compileEnabled: false,
+      isReleaseBuild: true,
+    );
+    final storeLookup = FakeStoreUpdateLookup(
+      result: StoreUpdateInfo(
+        version: '1.0.13',
+        notes: '• Nouveau correctif iOS',
+        storeUrl: Uri.parse('https://apps.apple.com/fr/app/id6847208932'),
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: testOverrides(
+          env: env(),
+          updater: FakeAppUpdater(info: iosInstall),
+          storeUpdateLookup: storeLookup,
+        ),
+        retry: (_, _) => null,
+        child: _app(const Scaffold(body: UpdateBanner())),
+      ),
+    );
+    final container = ProviderScope.containerOf(tester.element(find.byType(UpdateBanner)));
+    await container.read(appUpdateControllerProvider.notifier).checkOnStartup();
+    await tester.pump();
+
+    expect(find.text('Mise à jour disponible · 1.0.13'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('update.banner')));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Mettre à jour sur l'App Store"), findsOneWidget);
+    expect(find.text('Nouveau correctif iOS'), findsOneWidget);
+  });
 }

@@ -398,3 +398,58 @@ final class AppUpdaterProvider
 }
 
 String _$appUpdaterHash() => r'81e14513789affda45143684196f0adb7a5fc5ba';
+
+/// Store version lookup seam (Google Play and App Store via `upgrader`).
+// keepAlive: process-wide service.
+
+@ProviderFor(storeUpdateLookup)
+final storeUpdateLookupProvider = StoreUpdateLookupProvider._();
+
+/// Store version lookup seam (Google Play and App Store via `upgrader`).
+// keepAlive: process-wide service.
+
+final class StoreUpdateLookupProvider
+    extends
+        $FunctionalProvider<
+          StoreUpdateLookup,
+          StoreUpdateLookup,
+          StoreUpdateLookup
+        >
+    with $Provider<StoreUpdateLookup> {
+  /// Store version lookup seam (Google Play and App Store via `upgrader`).
+  // keepAlive: process-wide service.
+  StoreUpdateLookupProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'storeUpdateLookupProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$storeUpdateLookupHash();
+
+  @$internal
+  @override
+  $ProviderElement<StoreUpdateLookup> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  StoreUpdateLookup create(Ref ref) {
+    return storeUpdateLookup(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(StoreUpdateLookup value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<StoreUpdateLookup>(value),
+    );
+  }
+}
+
+String _$storeUpdateLookupHash() => r'3c51cb236cfbdde1250da9415883df831ab9a3a6';

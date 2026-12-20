@@ -341,6 +341,22 @@ final class FakeGitHubReleasesClient implements GitHubReleasesClient {
   }
 }
 
+/// In-memory [StoreUpdateLookup] that never hits the network.
+final class FakeStoreUpdateLookup implements StoreUpdateLookup {
+  FakeStoreUpdateLookup({this.result, this.error});
+
+  StoreUpdateInfo? result;
+  Object? error;
+  final requestedChannels = <UpdateChannel>[];
+
+  @override
+  Future<StoreUpdateInfo?> fetchLatest(UpdateChannel channel) async {
+    requestedChannels.add(channel);
+    if (error != null) throw error!;
+    return result;
+  }
+}
+
 /// The platform seams plus the network services, all in memory. A
 /// provider built on [apiClientProvider] that a test does not replace gets
 /// [offlineApiClient], so a widget test never reaches the real API.
@@ -354,6 +370,7 @@ List<Override> testOverrides({
   SecretStore? secrets,
   RideAlerts? alerts,
   AppUpdater? updater,
+  StoreUpdateLookup? storeUpdateLookup,
   GitHubReleasesClient? githubReleases,
   AppEnvironment? env,
 }) => [
@@ -366,6 +383,7 @@ List<Override> testOverrides({
   screenWakeProvider.overrideWithValue(screen ?? FakeScreenWake()),
   rideAlertsProvider.overrideWithValue(alerts ?? FakeRideAlerts()),
   appUpdaterProvider.overrideWithValue(updater ?? FakeAppUpdater()),
+  storeUpdateLookupProvider.overrideWithValue(storeUpdateLookup ?? FakeStoreUpdateLookup()),
   apiClientProvider.overrideWithValue(api ?? offlineApiClient()),
   stationsApiProvider.overrideWithValue(stationsApi ?? FakeStationsApi()),
   diskCacheProvider.overrideWithValue(MemoryDiskCache()),
