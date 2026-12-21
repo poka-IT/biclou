@@ -4,7 +4,14 @@ Biclou est une application libre pour les vélos en libre-service JCDecaux Cyclo
 
 Biclou est une application indépendante. Elle n'est ni éditée ni approuvée par JCDecaux, Tisséo ou les villes concernées. Elle utilise votre propre compte chez l'opérateur, et vos trajets restent facturés par lui comme avec l'application officielle.
 
-Site : [biclou-city.fr](https://biclou-city.fr) · Licence : [GPL-3.0](LICENSE)
+Site : [biclou-city.fr](https://biclou-city.fr) · [Google Play](https://play.google.com/store/apps/details?id=legal.p2p.biclou) · [App Store](https://apps.apple.com/fr/app/biclou-v%C3%A9lo-en-libre-service/id6847208932) · Licence : [GPL-3.0](LICENSE)
+
+<p align="center">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/1.jpg" width="190" alt="Carte en direct des stations en thème sombre" />
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/3.jpg" width="190" alt="Planificateur de trajet avec vélo au départ et place à l'arrivée" />
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/5.jpg" width="190" alt="Surveillance des places à l'arrivée pendant le trajet" />
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/8.jpg" width="190" alt="Carte en thème clair" />
+</p>
 
 ## Quand s'en servir
 
@@ -33,8 +40,8 @@ Toulouse (vélôToulouse), Lyon (Vélo'v), Bruxelles (Villo!), Dublin (dublinbik
 
 | Plateforme | Où |
 | --- | --- |
-| Android | APK dans les [versions publiées](https://github.com/poka-IT/biclou/releases) ; Google Play et F-Droid en préparation |
-| iOS | App Store en préparation ; en attendant, compilation depuis les sources avec Xcode |
+| Android | [Google Play](https://play.google.com/store/apps/details?id=legal.p2p.biclou), APK signé dans les [versions publiées](https://github.com/poka-IT/biclou/releases/latest) (F-Droid en cours de revue : [fdroiddata!62313](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/62313)) |
+| iOS | [App Store](https://apps.apple.com/fr/app/biclou-v%C3%A9lo-en-libre-service/id6847208932) |
 
 ## Vie privée
 
