@@ -40,7 +40,7 @@ Toulouse (vélôToulouse), Lyon (Vélo'v), Bruxelles (Villo!), Dublin (dublinbik
 
 | Plateforme | Où |
 | --- | --- |
-| Android | [Google Play](https://play.google.com/store/apps/details?id=legal.p2p.biclou), APK signé dans les [versions publiées](https://github.com/poka-IT/biclou/releases/latest) (F-Droid en cours de revue : [fdroiddata!62313](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/62313)) |
+| Android | [Google Play](https://play.google.com/store/apps/details?id=legal.p2p.biclou), APK signé dans les [versions publiées](https://github.com/poka-IT/biclou/releases/latest) (recette F-Droid prête et validée en CI, resoumission prévue en juin 2027 pour la règle des 6 mois) |
 | iOS | [App Store](https://apps.apple.com/fr/app/biclou-v%C3%A9lo-en-libre-service/id6847208932) |
 
 ## Vie privée
